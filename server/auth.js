@@ -1,47 +1,31 @@
-/* Jetons de session (JWT) sans état — aucun stockage serveur nécessaire,
-   ce qui permet de survivre sans souci à un redémarrage après mise en veille
-   (comportement normal du forfait gratuit Render). */
+/* Jetons de session (JWT) : le navigateur les envoie dans l'en-tête
+   Authorization. Le rôle n'est jamais dans le jeton : il est relu en base à
+   chaque requête, donc retirer un vendeur prend effet immédiatement. */
 import jwt from "jsonwebtoken";
+import { col } from "./stockage.js";
 
 const SECRET = process.env.JWT_SECRET;
 if(!SECRET){
-  console.warn("ATTENTION : JWT_SECRET n'est pas défini — utilisation d'un secret de développement non sûr.");
+  if(process.env.NODE_ENV === "production") throw new Error("JWT_SECRET manquant en production.");
+  console.warn("JWT_SECRET absent : secret de développement utilisé.");
 }
-const EFFECTIVE_SECRET = SECRET || "dev-secret-ne-pas-utiliser-en-production";
-const EXPIRES_IN = "12h";
+const CLE = SECRET || "dev-secret-grimoires-local";
 
-export function signStaffToken(staff){
-  return jwt.sign(
-    { kind: "staff", staffId: staff.id, role: staff.role, name: staff.name },
-    EFFECTIVE_SECRET, { expiresIn: EXPIRES_IN }
-  );
+export function signer(steamId){
+  return jwt.sign({ steamId }, CLE, { expiresIn: "7d" });
 }
 
-export function signPlayerToken(card){
-  return jwt.sign(
-    { kind: "player", cardId: card.id, steamId: card.steamId, playerName: card.playerName },
-    EFFECTIVE_SECRET, { expiresIn: EXPIRES_IN }
-  );
-}
-
-export function verifyToken(token){
-  if(!token) return null;
-  try{ return jwt.verify(token, EFFECTIVE_SECRET); }
+export function lireSession(req){
+  const m = /^Bearer (.+)$/.exec(req.get("authorization") || "");
+  if(!m) return null;
+  try{ return jwt.verify(m[1], CLE); }
   catch{ return null; }
 }
 
-export function isCroupierOrAdmin(session){
-  return !!session && session.kind === "staff" && (session.role === "croupier" || session.role === "admin");
-}
-export function isHoteOrAdmin(session){
-  return !!session && session.kind === "staff" && (session.role === "hote" || session.role === "admin");
-}
-export function isAdmin(session){
-  return !!session && session.kind === "staff" && session.role === "admin";
-}
-export function isStaff(session){
-  return !!session && session.kind === "staff";
-}
-export function isPlayer(session){
-  return !!session && session.kind === "player";
+const ADMINS = (process.env.ADMIN_STEAM_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
+
+export async function roleDe(steamId){
+  if(ADMINS.includes(steamId)) return "admin";
+  const staff = await col("staff").get(steamId);
+  return staff?.role || "joueur";
 }

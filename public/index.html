@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <section class="hero">
+    <div>
+      <p class="titre pale" id="sous-titre" style="letter-spacing:.3em;font-size:.85rem"></p>
+      <h1 id="nom-jeu"></h1>
+      <p class="sous">Les figures de Yügen, gravées sur des cartes. Achète des boosters en jeu, ouvre-les ici, et complète ta collection : rois, démons, disciples et traîtres.</p>
+      <p style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px" id="actions"></p>
+    </div>
+    <div class="eventail" id="eventail"></div>
+  </section>
+
+  <section class="panneau" style="margin-top:20px">
+    <h2>Comment ça marche</h2>
+    <div class="etapes">
+      <div class="etape"><b>1. Connecte-toi</b>Avec ton compte Steam, celui du serveur. Ta collection y est liée.</div>
+      <div class="etape"><b>2. Paie en jeu</b>Trouve un vendeur sur le serveur et paie tes boosters en Yulles.</div>
+      <div class="etape"><b>3. Ouvre</b>Le vendeur crédite ton compte : tes boosters t'attendent ici, 7 cartes chacun.</div>
+      <div class="etape"><b>4. Collectionne</b>Chaque carte a une rareté, et peut sortir en Holographique ou en Éclat d'Or.</div>
+    </div>
+  </section>
+
+  <section class="grille-2" style="margin-top:20px">
+    <div class="panneau">
+      <h2>Tarifs</h2>
+      <p class="pale" style="margin:0">Booster de <span id="taille"></span> cartes</p>
+      <p class="prix" id="prix-booster" style="margin:0 0 14px"></p>
+      <p class="pale" style="margin:0">Commander la carte de ton personnage</p>
+      <p class="prix" id="prix-commande" style="margin:0"></p>
+      <p class="pale" style="font-size:.95rem">Paiement uniquement en jeu, auprès d'un vendeur.</p>
+    </div>
+    <div class="panneau">
+      <h2>Chances par booster</h2>
+      <p class="pale" style="margin-top:0">Probabilité d'avoir au moins une carte de cette rareté.</p>
+      <table id="chances"></table>
+    </div>
+  </section>
+
+  <section class="panneau" style="margin-top:20px">
+    <h2>Derniers grands tirages</h2>
+    <div class="tirages" id="tirages"><p class="pale">Aucun tirage Légendaire ou Mythique pour l'instant.</p></div>
+  </section>
+</main>
+
+<script type="module">
+import { initPage, obtenirRegles, api, yulles, echapper, toast } from "/assets/js/api.js";
+import { creerCarte, agrandir } from "/assets/js/carte.js";
+
+const moi = await initPage({ actif: "accueil" });
+const R = await obtenirRegles();
+const params = new URLSearchParams(location.search);
+if(params.get("erreur") === "steam") toast("Connexion Steam refusée, réessaie.", true);
+if(params.get("connexion")) toast("Connecte-toi d'abord avec Steam.");
+
+document.getElementById("nom-jeu").textContent = R.JEU.nom;
+document.getElementById("sous-titre").textContent = R.JEU.sousTitre.toUpperCase();
+document.getElementById("taille").textContent = R.BOOSTER.taille;
+document.getElementById("prix-booster").textContent = yulles(R.prix.booster);
+document.getElementById("prix-commande").textContent = yulles(R.prix.commande);
+document.getElementById("actions").innerHTML = moi
+  ? `<a class="btn" href="/ouvrir">Ouvrir mes boosters (${moi.boosters})</a><a class="btn sec" href="/collection">Ma collection</a>`
+  : `<a class="btn" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/codex">Voir les cartes</a>`;
+
+document.getElementById("chances").innerHTML = R.RARETES.slice().reverse().map(r =>
+  `<tr><td><span class="etiquette" style="color:${r.couleur}">${r.nom}</span></td><td style="text-align:right;font-family:Cinzel">${R.chances[r.id]} %</td></tr>`).join("");
+
+const cartes = await api("/api/cartes");
+const vedettes = cartes.filter(c => c.rarete === "mythique").slice(0, 3);
+const pos = [[-150, -46, -10], [0, -50, 0], [150, -46, 10]];
+const eventail = document.getElementById("eventail");
+vedettes.forEach((c, i) => {
+  const el = creerCarte(c, R, { inclinaison: false, finition: i === 1 ? "holo" : "normale" });
+  const [x, y, rot] = vedettes.length === 1 ? pos[1] : pos[i];
+  el.style.transform = `translate(calc(-50% + ${x}px), calc(${y}%)) rotate(${rot}deg)`;
+  el.style.zIndex = i === 1 ? 2 : 1;
+  el.style.cursor = "pointer";
+  el.addEventListener("click", () => agrandir(c, R, { finition: i === 1 ? "holo" : "normale" }));
+  eventail.append(el);
+});
+
+const tirages = await api("/api/tirages-recents");
+if(tirages.length){
+  const rar = Object.fromEntries(R.RARETES.map(r => [r.id, r]));
+  document.getElementById("tirages").innerHTML = tirages.map(t => `
+    <div class="tirage"><span class="etiquette" style="color:${rar[t.rarete].couleur}">${rar[t.rarete].nom}</span>
+    <span><b>${echapper(t.joueur)}</b> a obtenu <b>${echapper(t.carteNom)}</b>${t.finition !== "normale" ? ` <span class="pale">(${R.FINITIONS.find(f => f.id === t.finition).nom})</span>` : ""}</span>
+    <span class="pale" style="margin-left:auto;font-size:.85rem">${new Date(t.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span></div>`).join("");
+}
+</script>
+</body>
+</html>

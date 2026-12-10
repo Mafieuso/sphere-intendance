@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <h1>Le Codex</h1>
+  <p class="pale" id="intro"></p>
+  <div class="filtres" id="filtres"></div>
+  <div class="grille-cartes" id="grille"></div>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api } from "/assets/js/api.js";
+import { galerie } from "/assets/js/galerie.js";
+
+await initPage({ actif: "codex" });
+const R = await obtenirRegles();
+const cartes = await api("/api/cartes");
+document.getElementById("intro").textContent = `${cartes.length} cartes existent à ce jour. Clique sur une carte pour l'agrandir.`;
+galerie({ conteneur: document.getElementById("grille"), filtres: document.getElementById("filtres"), cartes, regles: R });
+</script>
+</body>
+</html>

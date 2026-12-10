@@ -1,0 +1,237 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap");
+
+:root{
+  --fond: #08070c;
+  --fond-2: #110f18;
+  --panneau: #16131f;
+  --ligne: #2b2638;
+  --texte: #e9e3d6;
+  --pale: #9c94a8;
+  --or: #d8b25a;
+  --or-vif: #ffd47a;
+  --sang: #b3122e;
+  --ok: #3fbf7f;
+  --rayon: 14px;
+}
+*{ box-sizing: border-box; }
+html,body{ margin: 0; }
+body{
+  background:
+    radial-gradient(1200px 600px at 50% -200px, #2a1430 0%, transparent 70%),
+    radial-gradient(900px 500px at 100% 100%, #0f2a1d55 0%, transparent 70%),
+    var(--fond);
+  color: var(--texte);
+  font: 18px/1.5 "Crimson Pro", Georgia, serif;
+  min-height: 100vh;
+}
+a{ color: var(--or); }
+h1,h2,h3,.titre{ font-family: "Cinzel", serif; letter-spacing: .04em; margin: 0 0 .5em; }
+h1{ font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 900; }
+h2{ font-size: 1.6rem; }
+.pale{ color: var(--pale); }
+.centre{ text-align: center; }
+.cache{ display: none !important; }
+
+/* ---------- barre de navigation ---------- */
+.nav{
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; gap: 18px; padding: 12px 24px;
+  background: #08070ccc; backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--ligne);
+}
+.nav .logo{ font-family: "Cinzel"; font-weight: 900; font-size: 1.25rem; color: var(--or); text-decoration: none; letter-spacing: .12em; }
+.nav .liens{ display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.nav .liens a{ color: var(--texte); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-family: "Cinzel"; font-size: .85rem; }
+.nav .liens a:hover, .nav .liens a.actif{ background: #ffffff10; color: var(--or-vif); }
+.nav .compte{ display: flex; align-items: center; gap: 10px; font-size: .95rem; }
+.pastille{ background: var(--sang); color: #fff; border-radius: 99px; padding: 0 8px; font: 700 .8rem "Cinzel"; }
+
+/* ---------- éléments ---------- */
+.page{ max-width: 1200px; margin: 0 auto; padding: 32px 24px 80px; }
+.panneau{ background: linear-gradient(180deg, var(--panneau), var(--fond-2)); border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 22px; }
+.grille-2{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.btn{
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 700 .95rem "Cinzel"; letter-spacing: .06em; text-decoration: none; cursor: pointer;
+  padding: 12px 22px; border-radius: 10px; border: 1px solid #ffd47a66; color: #1a1206;
+  background: linear-gradient(180deg, var(--or-vif), var(--or));
+  box-shadow: 0 6px 24px #d8b25a33, inset 0 1px 0 #fff8;
+  transition: transform .15s, box-shadow .15s, filter .15s;
+}
+.btn:hover{ transform: translateY(-1px); box-shadow: 0 10px 30px #d8b25a55; }
+.btn:disabled{ filter: grayscale(1) brightness(.6); cursor: not-allowed; transform: none; }
+.btn.sec{ background: #ffffff0d; color: var(--texte); border-color: var(--ligne); box-shadow: none; }
+.btn.danger{ background: linear-gradient(180deg, #e03a52, var(--sang)); color: #fff; border-color: #ff667f66; }
+.btn.petit{ padding: 6px 12px; font-size: .8rem; }
+input, select, textarea{
+  width: 100%; background: #0b0a10; color: var(--texte); border: 1px solid var(--ligne);
+  border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 1rem;
+}
+input:focus, select:focus, textarea:focus{ outline: 2px solid #d8b25a66; border-color: var(--or); }
+label{ display: block; font: 700 .78rem "Cinzel"; letter-spacing: .08em; color: var(--pale); margin: 12px 0 4px; text-transform: uppercase; }
+.ligne-champs{ display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 12px; }
+table{ width: 100%; border-collapse: collapse; font-size: .95rem; }
+th, td{ text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--ligne); }
+th{ font: 700 .75rem "Cinzel"; color: var(--pale); letter-spacing: .08em; text-transform: uppercase; }
+.etiquette{ display: inline-block; padding: 1px 10px; border-radius: 99px; font: 700 .72rem "Cinzel"; letter-spacing: .05em; border: 1px solid currentColor; }
+.onglets{ display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+.onglets button{ font: 700 .85rem "Cinzel"; background: #ffffff08; color: var(--pale); border: 1px solid var(--ligne); padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+.onglets button.actif{ color: var(--or-vif); border-color: var(--or); background: #d8b25a14; }
+.filtres{ display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.filtres select, .filtres input{ width: auto; min-width: 160px; }
+
+#toast{ position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); transition: transform .3s; z-index: 200;
+  background: var(--panneau); border: 1px solid var(--or); padding: 12px 22px; border-radius: 10px; font-family: "Cinzel"; }
+#toast.visible{ transform: translateX(-50%) translateY(0); }
+#toast.erreur{ border-color: var(--sang); }
+
+/* ---------- accueil ---------- */
+.hero{ display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; min-height: 70vh; }
+.hero .sous{ font-size: 1.3rem; color: var(--pale); max-width: 34em; }
+.hero .eventail{ position: relative; height: 460px; }
+.hero .eventail .carte{ position: absolute; left: 50%; top: 50%; --w: 230px; transition: transform .4s; }
+.etapes{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.etape{ border-left: 3px solid var(--or); padding: 6px 16px; }
+.etape b{ font-family: "Cinzel"; color: var(--or-vif); display: block; }
+.prix{ font: 900 2rem "Cinzel"; color: var(--or-vif); }
+.tirages{ display: flex; flex-direction: column; gap: 8px; }
+.tirage{ display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #ffffff06; border-radius: 8px; }
+@media (max-width: 860px){ .hero{ grid-template-columns: 1fr; } .hero .eventail{ height: 380px; } }
+
+/* =================== CARTE =================== */
+.carte{
+  --w: 240px; --rc: #a7aeb8; --fc: #8a7f6a;
+  width: var(--w); aspect-ratio: 63 / 88; position: relative; flex: none;
+  container-type: inline-size; border-radius: 5cqw; padding: 2.6cqw;
+  background: linear-gradient(150deg, var(--fc) 0%, #121018 45%, #121018 60%, var(--rc) 120%);
+  box-shadow: 0 0 0 .5cqw color-mix(in srgb, var(--rc) 70%, transparent), 0 2cqw 6cqw #000a;
+  transform-style: preserve-3d; transition: transform .2s ease-out, box-shadow .2s;
+  user-select: none; color: #f1ebdd;
+}
+.carte .c-cadre{
+  position: relative; height: 100%; border-radius: 3.4cqw; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #1d1926 0%, #0e0c13 100%);
+  border: .5cqw solid color-mix(in srgb, var(--fc) 60%, #000);
+}
+.c-tete{ display: flex; align-items: center; gap: 2cqw; padding: 2.4cqw 3cqw 1cqw; }
+.c-cout{
+  flex: none; width: 10cqw; height: 10cqw; border-radius: 50%; display: grid; place-items: center;
+  font: 900 5.6cqw/1 "Cinzel"; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #7cc6ff, #1f4fa8 70%); box-shadow: 0 0 0 .6cqw #0008, 0 0 3cqw #3f8cff88;
+}
+.c-noms{ flex: 1; min-width: 0; }
+.c-nom{ font: 900 6cqw/1.05 "Cinzel"; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 .4cqw 1cqw #000; }
+.c-titre{ font: italic 3.6cqw/1.2 "Crimson Pro"; color: #cfc4ad; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-embleme{ flex: none; font-size: 8cqw; line-height: 1; color: var(--fc); text-shadow: 0 0 2cqw var(--fc); filter: brightness(1.4); }
+.c-art{
+  position: relative; margin: 0 3cqw; aspect-ratio: 5 / 4; flex: none; border-radius: 2cqw; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fc) 45%, #000), #050407 80%);
+  box-shadow: inset 0 0 0 .5cqw #0009, 0 0 0 .4cqw color-mix(in srgb, var(--rc) 60%, transparent);
+}
+.c-art img{ width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
+.c-art .vide{ position: absolute; inset: 0; display: grid; place-items: center; font-size: 34cqw; color: color-mix(in srgb, var(--fc) 70%, #fff); opacity: .35; }
+.c-bandeau{
+  display: flex; justify-content: space-between; align-items: center; margin: 1.6cqw 3cqw 0; padding: .8cqw 2.4cqw;
+  font: 700 3.2cqw "Cinzel"; letter-spacing: .05em; border-radius: 1.4cqw;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fc) 55%, #000), #0000);
+}
+.c-gemme{ width: 3.4cqw; height: 3.4cqw; transform: rotate(45deg); background: var(--rc); box-shadow: 0 0 2cqw var(--rc); }
+.c-texte{ flex: 1; padding: 1.6cqw 3.4cqw 0; font-size: 3.7cqw; line-height: 1.25; overflow: hidden; }
+.c-texte b{ font-family: "Cinzel"; color: var(--or-vif); font-size: 3.4cqw; }
+.c-citation{ display: block; margin-top: 1.2cqw; font-style: italic; color: #a79f8f; font-size: 3.3cqw; }
+.c-pied{ display: flex; align-items: center; justify-content: space-between; padding: 1cqw 2.4cqw 2.2cqw; }
+.c-stat{
+  display: flex; align-items: center; gap: 1cqw; font: 900 5.4cqw/1 "Cinzel";
+  padding: 1cqw 2.4cqw; border-radius: 99px; background: #0009; border: .4cqw solid #ffffff22;
+}
+.c-stat.atk{ color: #ff8a7a; } .c-stat.def{ color: #8fd2ff; }
+.c-rarete{ font: 700 2.8cqw "Cinzel"; color: var(--rc); text-align: center; letter-spacing: .06em; line-height: 1.2; }
+.c-rarete small{ display: block; color: #8d8577; font-size: 2.5cqw; }
+
+/* reflets selon la rareté */
+.carte.r-epique, .carte.r-legendaire, .carte.r-mythique{ box-shadow: 0 0 0 .5cqw var(--rc), 0 0 7cqw color-mix(in srgb, var(--rc) 45%, transparent), 0 2cqw 6cqw #000a; }
+.carte.r-mythique::before{
+  content: ""; position: absolute; inset: -.7cqw; border-radius: 5.6cqw; z-index: -1;
+  background: conic-gradient(from var(--angle, 0deg), #ff2d55, #ffb21f, #b057ff, #3f8cff, #ff2d55);
+  filter: blur(1.4cqw); animation: tourne 4s linear infinite; opacity: .75;
+}
+@property --angle{ syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes tourne{ to{ --angle: 360deg; } }
+
+/* finitions */
+.c-reflet{ position: absolute; inset: 0; border-radius: 5cqw; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.carte.fin-holo .c-reflet{
+  opacity: .55; mix-blend-mode: color-dodge;
+  background:
+    linear-gradient(115deg, transparent 20%, #ff5fa255 30%, #5fe1ff55 40%, #c6ff5f55 50%, #ffd35f55 60%, transparent 70%);
+  background-size: 250% 250%; background-position: var(--mx, 50%) var(--my, 50%);
+}
+.carte.fin-or{ background: linear-gradient(150deg, #ffe29a, #8a5a12 35%, #2a1c08 55%, #ffd47a 110%); }
+.carte.fin-or .c-reflet{
+  opacity: .6; mix-blend-mode: overlay;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), #fff6 0%, #ffd47a33 25%, transparent 55%);
+}
+.carte.fin-or .c-nom{ color: #ffe6a8; }
+.c-finition{ position: absolute; top: 15%; right: -1cqw; transform: rotate(90deg) translateX(50%); transform-origin: right top;
+  font: 900 2.6cqw "Cinzel"; letter-spacing: .1em; padding: .4cqw 2cqw; border-radius: 1cqw; background: #000c; color: var(--or-vif); }
+
+/* carte non possédée dans la collection */
+.carte.absente{ filter: grayscale(1) brightness(.35); }
+.carte.absente:hover{ filter: grayscale(1) brightness(.55); }
+.compteur{ position: absolute; top: -8px; right: -8px; z-index: 3; background: var(--or); color: #1a1206; font: 900 .9rem "Cinzel"; border-radius: 99px; padding: 2px 9px; box-shadow: 0 2px 8px #000; }
+
+/* dos de carte */
+.dos{
+  position: absolute; inset: 0; border-radius: 5cqw; backface-visibility: hidden; transform: rotateY(180deg);
+  background:
+    radial-gradient(circle at 50% 50%, #d8b25a33 0 18%, transparent 19%),
+    repeating-conic-gradient(from 0deg, #1a1422 0 10deg, #120e18 10deg 20deg),
+    #120e18;
+  border: 2cqw solid #2a2135; box-shadow: inset 0 0 0 .8cqw var(--or);
+  display: grid; place-items: center;
+}
+.dos span{ font: 900 9cqw "Cinzel"; color: var(--or); text-shadow: 0 0 4cqw #d8b25a; letter-spacing: .1em; }
+
+.grille-cartes{ display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 20px; justify-items: center; }
+.grille-cartes .emplacement{ position: relative; cursor: pointer; }
+.grille-cartes .carte{ --w: 200px; }
+
+/* fiche agrandie */
+.voile{ position: fixed; inset: 0; z-index: 100; background: #000d; display: grid; place-items: center; padding: 20px; animation: apparait .2s; }
+.voile .carte{ --w: min(380px, 80vw); }
+@keyframes apparait{ from{ opacity: 0; } }
+
+/* =================== OUVERTURE =================== */
+.scene-booster{ display: grid; place-items: center; min-height: 420px; }
+.booster{
+  width: 240px; height: 360px; border-radius: 18px; position: relative; cursor: pointer;
+  background:
+    linear-gradient(160deg, #ffffff22, transparent 40%),
+    radial-gradient(circle at 50% 38%, #b3122e 0, #4a0a1a 45%, #12080e 80%);
+  border: 3px solid var(--or); box-shadow: 0 0 60px #b3122e66, 0 20px 60px #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  transition: transform .2s;
+}
+.booster:hover{ transform: translateY(-6px) rotate(-1deg); }
+.booster .em{ font-size: 90px; color: var(--or-vif); text-shadow: 0 0 30px #ffd47a; }
+.booster .nm{ font: 900 1.5rem "Cinzel"; color: var(--or-vif); letter-spacing: .15em; }
+.booster .ss{ font: 700 .75rem "Cinzel"; color: #f3d7a0; letter-spacing: .2em; }
+.booster.tremble{ animation: tremble .6s ease-in-out 2; }
+.booster.dechire{ animation: dechire .5s forwards; }
+@keyframes tremble{ 0%,100%{ transform: rotate(0) } 20%{ transform: rotate(-4deg) scale(1.03) } 40%{ transform: rotate(4deg) } 60%{ transform: rotate(-3deg) scale(1.05) } 80%{ transform: rotate(2deg) } }
+@keyframes dechire{ to{ transform: scale(1.5); opacity: 0; filter: brightness(3) blur(6px); } }
+
+.tirage-cartes{ display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; perspective: 1400px; }
+.retourne{ --w: 190px; container-type: inline-size; width: var(--w); aspect-ratio: 63/88; position: relative; cursor: pointer; transform-style: preserve-3d;
+  transition: transform .7s cubic-bezier(.2,.8,.2,1); transform: rotateY(180deg); animation: distribue .5s backwards; }
+.retourne .carte{ --w: 190px; position: absolute; inset: 0; backface-visibility: hidden; }
+.retourne.visible{ transform: rotateY(0); }
+.retourne:not(.visible):hover{ transform: rotateY(180deg) translateY(-8px); }
+@keyframes distribue{ from{ transform: rotateY(180deg) translateY(80px) scale(.6); opacity: 0; } }
+.retourne .halo{ position: absolute; inset: -20%; border-radius: 50%; pointer-events: none; opacity: 0; }
+.retourne.visible .halo{ animation: halo 1.2s ease-out; }
+@keyframes halo{ 0%{ opacity: .9; transform: scale(.4); } 100%{ opacity: 0; transform: scale(1.3); } }
+.badge-nouvelle{ position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%); z-index: 3; background: var(--ok); color: #04150c;
+  font: 900 .7rem "Cinzel"; padding: 2px 10px; border-radius: 99px; letter-spacing: .1em; opacity: 0; transition: opacity .3s .5s; }
+.retourne.visible .badge-nouvelle{ opacity: 1; }

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vente</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <h1>Comptoir de vente</h1>
+  <div class="onglets" id="onglets">
+    <button data-o="vendre" class="actif">Vendre des boosters</button>
+    <button data-o="commandes">Commandes de cartes</button>
+    <button data-o="ventes">Historique des ventes</button>
+  </div>
+
+  <section data-p="vendre" class="grille-2">
+    <div class="panneau">
+      <h2>1. Trouver le joueur</h2>
+      <input id="recherche" placeholder="Nom RP ou SteamID64">
+      <table style="margin-top:12px"><tbody id="joueurs"></tbody></table>
+      <p class="pale" style="font-size:.9rem">Le joueur n'apparaît pas ? Il doit s'être connecté au site une fois, ou entre directement son SteamID64 à droite.</p>
+    </div>
+    <form class="panneau" id="vente">
+      <h2>2. Créditer</h2>
+      <p class="pale" style="margin-top:0">Ne crédite qu'<b>après</b> avoir reçu les Yulles en jeu.</p>
+      <label>SteamID64</label>
+      <input name="steamId" id="steamId" required pattern="7656\d{13}" placeholder="7656119…">
+      <div class="pale" id="choisi" style="font-size:.95rem;min-height:1.4em"></div>
+      <div class="ligne-champs">
+        <div><label>Boosters</label><input name="boosters" id="nb" type="number" min="1" max="100" value="1" required></div>
+        <div><label>Yulles reçus</label><input name="yulles" id="montant" type="number" min="0"></div>
+      </div>
+      <label>Note (facultatif)</label>
+      <input name="note" maxlength="200">
+      <p style="margin-top:18px"><button class="btn">Créditer les boosters</button></p>
+    </form>
+  </section>
+
+  <section data-p="commandes" class="panneau cache">
+    <table><thead><tr><th>Date</th><th>Joueur</th><th>Personnage</th><th>Description</th><th>Statut</th><th>Note au joueur</th></tr></thead><tbody id="commandes"></tbody></table>
+  </section>
+
+  <section data-p="ventes" class="panneau cache">
+    <table><thead><tr><th>Date</th><th>Joueur</th><th>Boosters</th><th>Yulles</th><th>Vendeur</th><th>Note</th></tr></thead><tbody id="ventes"></tbody></table>
+  </section>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, yulles, echapper } from "/assets/js/api.js";
+
+await initPage({ actif: "staff", exige: "vendeur" });
+const R = await obtenirRegles();
+const $ = (id) => document.getElementById(id);
+const date = (t) => new Date(t).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+document.getElementById("onglets").addEventListener("click", (e) => {
+  const o = e.target.dataset.o;
+  if(!o) return;
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.o === o));
+  document.querySelectorAll("[data-p]").forEach(s => s.classList.toggle("cache", s.dataset.p !== o));
+  if(o === "commandes") chargerCommandes();
+  if(o === "ventes") chargerVentes();
+});
+
+const majMontant = () => $("montant").value = (Number($("nb").value) || 0) * R.prix.booster;
+$("nb").addEventListener("input", majMontant);
+majMontant();
+
+let minuteur;
+$("recherche").addEventListener("input", () => { clearTimeout(minuteur); minuteur = setTimeout(chercher, 250); });
+async function chercher(){
+  const liste = await api(`/api/staff/joueurs?q=${encodeURIComponent($("recherche").value)}`);
+  $("joueurs").innerHTML = liste.map(j => `<tr data-id="${j.steamId}" data-nom="${echapper(j.nom)}" style="cursor:pointer">
+    <td><b>${echapper(j.nom || "Sans nom")}</b><div class="pale" style="font-size:.8rem">${j.steamId}</div></td>
+    <td style="text-align:right">${j.boosters} booster(s) en attente</td></tr>`).join("") || `<tr><td class="pale">Aucun joueur.</td></tr>`;
+}
+$("joueurs").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if(!tr) return;
+  $("steamId").value = tr.dataset.id;
+  $("choisi").textContent = `→ ${tr.dataset.nom || "Sans nom"}`;
+});
+$("steamId").addEventListener("input", () => $("choisi").textContent = "");
+
+$("vente").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Créditer ${f.boosters} booster(s) au SteamID ${f.steamId} contre ${yulles(f.yulles)} ?`)) return;
+  try{
+    const j = await api("/api/staff/crediter", { methode: "POST", corps: f });
+    toast(`${f.boosters} booster(s) crédité(s) à ${j.nom || j.steamId}.`);
+    e.target.reset(); majMontant(); $("choisi").textContent = ""; chercher();
+  }catch(err){ toast(err.message, true); }
+});
+
+const STATUTS = { en_attente: "En attente de paiement", payee: "Payée", en_creation: "En création", livree: "Livrée", refusee: "Refusée" };
+async function chargerCommandes(){
+  const liste = await api("/api/staff/commandes");
+  $("commandes").innerHTML = liste.map(c => `<tr data-id="${c.id}">
+    <td>${date(c.le)}</td>
+    <td>${echapper(c.joueurNom)}<div class="pale" style="font-size:.8rem">${c.steamId}</div></td>
+    <td><b>${echapper(c.personnage)}</b><div class="pale">${R.FACTIONS.find(f => f.id === c.faction)?.nom || ""}</div></td>
+    <td style="max-width:320px;font-size:.9rem">${echapper(c.description)}${c.liens ? `<div><a href="${echapper(c.liens)}" target="_blank" rel="noopener noreferrer">Captures</a></div>` : ""}</td>
+    <td><select data-champ="statut">${Object.entries(STATUTS).map(([k, v]) => `<option value="${k}" ${k === c.statut ? "selected" : ""}>${v}</option>`).join("")}</select></td>
+    <td><input data-champ="noteStaff" value="${echapper(c.noteStaff)}" maxlength="500"></td></tr>`).join("") || `<tr><td class="pale" colspan="6">Aucune commande.</td></tr>`;
+}
+$("commandes").addEventListener("change", async (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  try{
+    await api(`/api/staff/commandes/${tr.dataset.id}`, { methode: "PUT", corps: { [e.target.dataset.champ]: e.target.value } });
+    toast("Commande mise à jour.");
+  }catch(err){ toast(err.message, true); }
+});
+
+async function chargerVentes(){
+  const liste = await api("/api/staff/ventes");
+  $("ventes").innerHTML = liste.map(v => `<tr><td>${date(v.le)}</td><td>${echapper(v.joueurNom || v.steamId)}</td><td>${v.boosters}</td><td>${yulles(v.yulles)}</td><td>${echapper(v.vendeurNom)}</td><td>${echapper(v.note)}</td></tr>`).join("")
+    || `<tr><td class="pale" colspan="6">Aucune vente.</td></tr>`;
+}
+chercher();
+</script>
+</body>
+</html>

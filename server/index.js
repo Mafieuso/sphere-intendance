@@ -1,60 +1,356 @@
+/* Grimoires — JCC de Yügen. Serveur Express : API JSON + site statique.
+   Toute décision qui compte (contenu d'un booster, crédit de boosters,
+   rôles) est prise ici, jamais dans le navigateur. */
 import express from "express";
-import http from "http";
 import path from "path";
 import { fileURLToPath } from "url";
-import { Server } from "socket.io";
+import { randomUUID } from "crypto";
 
-import { verifyToken } from "./auth.js";
-import { registerSteamAuthRoutes } from "./steamAuth.js";
-import { registerSessionHandlers } from "./handlers/session.js";
-import { registerCardHandlers, initCards } from "./handlers/cards.js";
-import { registerAuditHandlers, initLogs } from "./handlers/logs.js";
-import { registerCoinflipHandlers } from "./handlers/games/coinflip.js";
-import { registerDiceHandlers } from "./handlers/games/dice.js";
-import { registerRouletteHandlers, initRoulette } from "./handlers/games/roulette.js";
-import { registerBlackjackHandlers, initBlackjack } from "./handlers/games/blackjack.js";
-import { registerCrashHandlers, initCrash } from "./handlers/games/crash.js";
-import { registerJackpotHandlers, initJackpot } from "./handlers/jackpot.js";
+import { initStockage, col } from "./stockage.js";
+import { lireSession, roleDe } from "./auth.js";
+import { routesSteam } from "./steam.js";
+import { CARTES_DEPART } from "./cartes-depart.js";
+import {
+  JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, PRIX_DEFAUT,
+  rareteIds, factionIds, ouvrirBooster, chancesAffichees
+} from "./regles.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, "..");
+const RACINE = path.join(__dirname, "..");
 
 const app = express();
-app.set("trust proxy", 1); // Render est derrière un proxy HTTPS — nécessaire pour que req.protocol soit correct (realm/return_to Steam)
-const server = http.createServer(app);
-const io = new Server(server);
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "3mb" }));
 
-registerSteamAuthRoutes(app);
-app.use(express.static(ROOT, { extensions: ["html"] }));
+/* ---------- utilitaires ---------- */
+const erreur = (res, code, message) => res.status(code).json({ ok: false, error: message });
+const asyncRoute = (fn) => (req, res) => fn(req, res).catch((e) => {
+  console.error(e);
+  erreur(res, 500, "Erreur serveur.");
+});
+const texte = (v, max) => String(v ?? "").trim().slice(0, max);
+const entier = (v, min, max) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
+};
 
-initLogs(io);
-initCards(io);
-initRoulette(io);
-initBlackjack(io);
-initCrash(io);
-initJackpot(io);
+async function prix(){
+  const doc = await col("reglages").get("prix");
+  return { booster: doc?.booster ?? PRIX_DEFAUT.booster, commande: doc?.commande ?? PRIX_DEFAUT.commande };
+}
 
-io.on("connection", (socket) => {
-  socket.session = null;
+function joueurPublic(j){
+  return {
+    steamId: j._id, nom: j.nom || "", boosters: j.boosters || 0,
+    collection: j.collection || {}, ouverts: j.ouverts || 0, creeLe: j.creeLe
+  };
+}
 
-  socket.on("auth:token", (token, cb) => {
-    socket.session = verifyToken(token);
-    cb?.({ ok: !!socket.session });
+async function obtenirJoueur(steamId){
+  let j = await col("joueurs").get(steamId);
+  if(!j){
+    j = { _id: steamId, nom: "", boosters: 0, collection: {}, ouverts: 0, creeLe: Date.now() };
+    await col("joueurs").put(j);
+  }
+  return j;
+}
+
+/* Un seul traitement à la fois par joueur : deux clics rapides sur « Ouvrir »
+   ne peuvent pas consommer un booster deux fois ni en ouvrir un de trop. */
+const verrous = new Map();
+function sousVerrou(cle, fn){
+  const avant = verrous.get(cle) || Promise.resolve();
+  const suite = avant.catch(() => {}).then(fn);
+  verrous.set(cle, suite);
+  suite.finally(() => { if(verrous.get(cle) === suite) verrous.delete(cle); });
+  return suite;
+}
+
+/* ---------- authentification ---------- */
+async function session(req, res, next){
+  req.session = lireSession(req);
+  if(req.session) req.role = await roleDe(req.session.steamId);
+  next();
+}
+const connecte = (req, res, next) => req.session ? next() : erreur(res, 401, "Connecte-toi avec Steam.");
+const vendeur = (req, res, next) => ["vendeur", "admin"].includes(req.role) ? next() : erreur(res, 403, "Réservé aux vendeurs.");
+const admin = (req, res, next) => req.role === "admin" ? next() : erreur(res, 403, "Réservé à l'administration.");
+
+routesSteam(app);
+app.use("/api", session);
+
+/* ---------- public ---------- */
+app.get("/api/regles", asyncRoute(async (req, res) => {
+  res.json({ JEU, RARETES, FACTIONS, FINITIONS, BOOSTER: { taille: BOOSTER.taille }, chances: chancesAffichees(), prix: await prix() });
+}));
+
+app.get("/api/cartes", asyncRoute(async (req, res) => {
+  const tout = req.role === "admin" && req.query.tout === "1";
+  const cartes = (await col("cartes").find()).filter(c => tout || c.actif);
+  cartes.sort((a, b) => a.numero - b.numero);
+  res.json(cartes.map(({ _id, ...c }) => ({ id: _id, ...c })));
+}));
+
+app.get("/img/cartes/:id", asyncRoute(async (req, res) => {
+  const img = await col("images").get(req.params.id);
+  if(!img) return res.status(404).end();
+  res.set("Content-Type", img.type);
+  res.set("Cache-Control", "public, max-age=31536000, immutable");
+  res.send(Buffer.from(img.data, "base64"));
+}));
+
+/* Fil des belles ouvertures (Légendaire et Mythique) pour la page d'accueil. */
+app.get("/api/tirages-recents", asyncRoute(async (req, res) => {
+  const docs = await col("grandsTirages").find();
+  docs.sort((a, b) => b.le - a.le);
+  res.json(docs.slice(0, 12).map(({ _id, ...d }) => d));
+}));
+
+/* ---------- joueur ---------- */
+app.get("/api/moi", connecte, asyncRoute(async (req, res) => {
+  const j = await obtenirJoueur(req.session.steamId);
+  res.json({ ...joueurPublic(j), role: req.role });
+}));
+
+app.put("/api/moi/nom", connecte, asyncRoute(async (req, res) => {
+  const nom = texte(req.body.nom, 40);
+  if(nom.length < 2) return erreur(res, 400, "Nom trop court.");
+  const j = await obtenirJoueur(req.session.steamId);
+  j.nom = nom;
+  await col("joueurs").put(j);
+  res.json(joueurPublic(j));
+}));
+
+app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
+  const steamId = req.session.steamId;
+  const resultat = await sousVerrou(steamId, async () => {
+    const j = await obtenirJoueur(steamId);
+    if((j.boosters || 0) < 1) return { erreur: "Tu n'as aucun booster à ouvrir." };
+    const actives = await col("cartes").find({ actif: true });
+    if(!actives.length) return { erreur: "Le catalogue est vide pour l'instant." };
+
+    const tirage = ouvrirBooster(actives);
+    j.boosters -= 1;
+    j.ouverts = (j.ouverts || 0) + 1;
+    j.collection ||= {};
+    const nouveautes = new Set();
+    for(const t of tirage){
+      const cle = `${t.carteId}|${t.finition}`;
+      const dejaPossedee = Object.keys(j.collection).some(k => k.startsWith(t.carteId + "|") && j.collection[k] > 0);
+      if(!dejaPossedee && !nouveautes.has(t.carteId)) t.nouvelle = true;
+      nouveautes.add(t.carteId);
+      j.collection[cle] = (j.collection[cle] || 0) + 1;
+    }
+    await col("joueurs").put(j);
+
+    const le = Date.now();
+    await col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le });
+    const parId = Object.fromEntries(actives.map(c => [c._id, c]));
+    for(const t of tirage){
+      const carte = parId[t.carteId];
+      if(["legendaire", "mythique"].includes(carte.rarete) || t.finition === "or"){
+        await col("grandsTirages").put({
+          _id: randomUUID(), joueur: j.nom || "Un joueur", carteId: carte._id,
+          carteNom: carte.nom, rarete: carte.rarete, finition: t.finition, le
+        });
+      }
+    }
+    return { cartes: tirage, joueur: joueurPublic(j) };
   });
-  socket.on("auth:logout", () => { socket.session = null; });
+  if(resultat.erreur) return erreur(res, 400, resultat.erreur);
+  res.json(resultat);
+}));
 
-  registerSessionHandlers(io, socket);
-  registerCardHandlers(io, socket);
-  registerAuditHandlers(io, socket);
-  registerCoinflipHandlers(io, socket);
-  registerDiceHandlers(io, socket);
-  registerRouletteHandlers(io, socket);
-  registerBlackjackHandlers(io, socket);
-  registerCrashHandlers(io, socket);
-  registerJackpotHandlers(io, socket);
-});
+app.get("/api/commandes/miennes", connecte, asyncRoute(async (req, res) => {
+  const docs = await col("commandes").find({ steamId: req.session.steamId });
+  docs.sort((a, b) => b.le - a.le);
+  res.json(docs.map(({ _id, ...d }) => ({ id: _id, ...d })));
+}));
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Sphère de l'Intendance — serveur en écoute sur le port ${PORT}`);
-});
+app.post("/api/commandes", connecte, asyncRoute(async (req, res) => {
+  const personnage = texte(req.body.personnage, 60);
+  const description = texte(req.body.description, 1500);
+  const faction = factionIds.includes(req.body.faction) ? req.body.faction : "neutre";
+  if(personnage.length < 2 || description.length < 10) return erreur(res, 400, "Indique le personnage et une description.");
+  const enCours = (await col("commandes").find({ steamId: req.session.steamId }))
+    .filter(c => ["en_attente", "payee", "en_creation"].includes(c.statut));
+  if(enCours.length >= 3) return erreur(res, 400, "Tu as déjà 3 commandes en cours.");
+  const j = await obtenirJoueur(req.session.steamId);
+  const doc = {
+    _id: randomUUID(), steamId: j._id, joueurNom: j.nom || "", personnage, faction, description,
+    liens: texte(req.body.liens, 500), prix: (await prix()).commande,
+    statut: "en_attente", noteStaff: "", le: Date.now(), majLe: Date.now()
+  };
+  await col("commandes").put(doc);
+  res.json({ id: doc._id });
+}));
+
+/* ---------- vendeurs ---------- */
+app.get("/api/staff/joueurs", vendeur, asyncRoute(async (req, res) => {
+  const q = texte(req.query.q, 60).toLowerCase();
+  const tous = await col("joueurs").find();
+  const liste = tous
+    .filter(j => !q || j._id.includes(q) || (j.nom || "").toLowerCase().includes(q))
+    .sort((a, b) => (a.nom || "").localeCompare(b.nom || ""))
+    .slice(0, 30);
+  res.json(liste.map(joueurPublic));
+}));
+
+app.post("/api/staff/crediter", vendeur, asyncRoute(async (req, res) => {
+  const steamId = texte(req.body.steamId, 20);
+  if(!/^7656\d{13}$/.test(steamId)) return erreur(res, 400, "SteamID64 invalide (17 chiffres, commence par 7656).");
+  const boosters = entier(req.body.boosters, 1, 100);
+  if(!boosters) return erreur(res, 400, "Nombre de boosters invalide (1 à 100).");
+  const p = await prix();
+  const yulles = entier(req.body.yulles ?? boosters * p.booster, 0, 1e12);
+
+  const j = await sousVerrou(steamId, async () => {
+    const j = await obtenirJoueur(steamId);
+    if(!j.nom && req.body.nom) j.nom = texte(req.body.nom, 40);
+    j.boosters = (j.boosters || 0) + boosters;
+    await col("joueurs").put(j);
+    return j;
+  });
+  const staff = await col("staff").get(req.session.steamId);
+  await col("ventes").put({
+    _id: randomUUID(), steamId, joueurNom: j.nom || "", boosters, yulles,
+    note: texte(req.body.note, 200), vendeurId: req.session.steamId,
+    vendeurNom: staff?.nom || req.session.steamId, le: Date.now()
+  });
+  res.json(joueurPublic(j));
+}));
+
+app.get("/api/staff/ventes", vendeur, asyncRoute(async (req, res) => {
+  const docs = await col("ventes").find();
+  docs.sort((a, b) => b.le - a.le);
+  res.json(docs.slice(0, 100).map(({ _id, ...d }) => ({ id: _id, ...d })));
+}));
+
+app.get("/api/staff/commandes", vendeur, asyncRoute(async (req, res) => {
+  const docs = await col("commandes").find();
+  docs.sort((a, b) => b.le - a.le);
+  res.json(docs.map(({ _id, ...d }) => ({ id: _id, ...d })));
+}));
+
+const STATUTS = ["en_attente", "payee", "en_creation", "livree", "refusee"];
+app.put("/api/staff/commandes/:id", vendeur, asyncRoute(async (req, res) => {
+  const doc = await col("commandes").get(req.params.id);
+  if(!doc) return erreur(res, 404, "Commande introuvable.");
+  if(req.body.statut){
+    if(!STATUTS.includes(req.body.statut)) return erreur(res, 400, "Statut inconnu.");
+    doc.statut = req.body.statut;
+  }
+  if(req.body.noteStaff !== undefined) doc.noteStaff = texte(req.body.noteStaff, 500);
+  doc.majLe = Date.now();
+  await col("commandes").put(doc);
+  res.json({ ok: true });
+}));
+
+/* ---------- administration ---------- */
+function validerCarte(b, existante){
+  const nom = texte(b.nom, 50);
+  if(nom.length < 2) return { erreur: "Nom manquant." };
+  if(!rareteIds.includes(b.rarete)) return { erreur: "Rareté inconnue." };
+  if(!factionIds.includes(b.faction)) return { erreur: "Faction inconnue." };
+  return { carte: {
+    ...(existante || {}),
+    nom, titre: texte(b.titre, 70), faction: b.faction, rarete: b.rarete,
+    magie: texte(b.magie, 40),
+    numero: entier(b.numero, 1, 9999) ?? existante?.numero ?? 1,
+    cout: entier(b.cout, 0, 20) ?? 0,
+    attaque: entier(b.attaque, 0, 99) ?? 0,
+    defense: entier(b.defense, 0, 99) ?? 0,
+    capacite: { nom: texte(b.capacite?.nom, 40), texte: texte(b.capacite?.texte, 220) },
+    citation: texte(b.citation, 140),
+    serie: texte(b.serie, 60),
+    actif: !!b.actif
+  }};
+}
+
+const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "carte";
+
+app.post("/api/admin/cartes", admin, asyncRoute(async (req, res) => {
+  const { carte, erreur: e } = validerCarte(req.body);
+  if(e) return erreur(res, 400, e);
+  let id = slug(carte.nom);
+  while(await col("cartes").get(id)) id += "-2";
+  await col("cartes").put({ _id: id, ...carte, image: null, creeLe: Date.now() });
+  res.json({ id });
+}));
+
+app.put("/api/admin/cartes/:id", admin, asyncRoute(async (req, res) => {
+  const existante = await col("cartes").get(req.params.id);
+  if(!existante) return erreur(res, 404, "Carte introuvable.");
+  const { carte, erreur: e } = validerCarte(req.body, existante);
+  if(e) return erreur(res, 400, e);
+  await col("cartes").put(carte);
+  res.json({ ok: true });
+}));
+
+app.put("/api/admin/cartes/:id/image", admin, asyncRoute(async (req, res) => {
+  const carte = await col("cartes").get(req.params.id);
+  if(!carte) return erreur(res, 404, "Carte introuvable.");
+  const m = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(req.body.image || "");
+  if(!m) return erreur(res, 400, "Image invalide (webp, png ou jpeg).");
+  await col("images").put({ _id: carte._id, type: m[1], data: m[2], le: Date.now() });
+  carte.image = `/img/cartes/${carte._id}?v=${Date.now()}`;
+  await col("cartes").put(carte);
+  res.json({ image: carte.image });
+}));
+
+app.get("/api/admin/reglages", admin, asyncRoute(async (req, res) => res.json(await prix())));
+app.put("/api/admin/reglages", admin, asyncRoute(async (req, res) => {
+  const booster = entier(req.body.booster, 1, 1e12);
+  const commande = entier(req.body.commande, 1, 1e12);
+  if(!booster || !commande) return erreur(res, 400, "Prix invalides.");
+  await col("reglages").put({ _id: "prix", booster, commande });
+  res.json({ booster, commande });
+}));
+
+app.get("/api/admin/staff", admin, asyncRoute(async (req, res) => {
+  const docs = await col("staff").find();
+  res.json(docs.map(({ _id, ...d }) => ({ steamId: _id, ...d })));
+}));
+app.post("/api/admin/staff", admin, asyncRoute(async (req, res) => {
+  const steamId = texte(req.body.steamId, 20);
+  if(!/^7656\d{13}$/.test(steamId)) return erreur(res, 400, "SteamID64 invalide.");
+  const role = ["vendeur", "admin"].includes(req.body.role) ? req.body.role : "vendeur";
+  await col("staff").put({ _id: steamId, nom: texte(req.body.nom, 40) || steamId, role, le: Date.now() });
+  res.json({ ok: true });
+}));
+app.delete("/api/admin/staff/:steamId", admin, asyncRoute(async (req, res) => {
+  if(req.params.steamId === req.session.steamId) return erreur(res, 400, "Tu ne peux pas te retirer toi-même.");
+  await col("staff").del(req.params.steamId);
+  res.json({ ok: true });
+}));
+
+app.get("/api/admin/stats", admin, asyncRoute(async (req, res) => {
+  const [joueurs, ventes, commandes] = await Promise.all([col("joueurs").find(), col("ventes").find(), col("commandes").find()]);
+  res.json({
+    joueurs: joueurs.length,
+    boostersVendus: ventes.reduce((s, v) => s + v.boosters, 0),
+    yulles: ventes.reduce((s, v) => s + (v.yulles || 0), 0),
+    boostersOuverts: joueurs.reduce((s, j) => s + (j.ouverts || 0), 0),
+    boostersEnAttente: joueurs.reduce((s, j) => s + (j.boosters || 0), 0),
+    commandesEnCours: commandes.filter(c => ["en_attente", "payee", "en_creation"].includes(c.statut)).length
+  });
+}));
+
+app.use("/api", (req, res) => erreur(res, 404, "Route inconnue."));
+
+/* ---------- site ---------- */
+app.use(express.static(path.join(RACINE, "public"), { extensions: ["html"] }));
+
+export async function demarrer(){
+  await initStockage(RACINE);
+  if(!(await col("cartes").find()).length){
+    for(const carte of CARTES_DEPART) await col("cartes").put(carte);
+    console.log(`Catalogue initialisé : ${CARTES_DEPART.length} cartes.`);
+  }
+  const port = process.env.PORT || 3000;
+  app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
+}
+
+if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) demarrer();
+

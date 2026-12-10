@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<style>
+  .editeur{ display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+  .apercu{ position: sticky; top: 90px; display: grid; justify-items: center; gap: 12px; }
+  .apercu .carte{ --w: 300px; }
+  .vignette{ width: 50px; height: 40px; object-fit: cover; border-radius: 4px; background: #0008; display: block; }
+  .stats{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  @media (max-width: 900px){ .editeur{ grid-template-columns: 1fr; } .apercu{ position: static; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Administration</h1>
+  <div class="onglets" id="onglets">
+    <button data-o="cartes" class="actif">Cartes</button>
+    <button data-o="stats">Statistiques</button>
+    <button data-o="reglages">Prix</button>
+    <button data-o="staff">Équipe</button>
+  </div>
+
+  <section data-p="cartes">
+    <div class="editeur">
+      <form class="panneau" id="form">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 id="titre-form" style="margin:0">Nouvelle carte</h2>
+          <button type="button" class="btn sec petit" id="nouvelle">+ Nouvelle carte</button>
+        </div>
+        <div class="ligne-champs">
+          <div style="grid-column:span 2"><label>Nom</label><input name="nom" required maxlength="50"></div>
+          <div><label>N°</label><input name="numero" type="number" min="1"></div>
+        </div>
+        <label>Titre</label><input name="titre" maxlength="70" placeholder="ex. Roi de Clover">
+        <div class="ligne-champs">
+          <div><label>Faction</label><select name="faction" id="f-faction"></select></div>
+          <div><label>Rareté</label><select name="rarete" id="f-rarete"></select></div>
+          <div><label>Magie</label><input name="magie" maxlength="40"></div>
+        </div>
+        <div class="ligne-champs">
+          <div><label>Coût</label><input name="cout" type="number" min="0" max="20"></div>
+          <div><label>Attaque</label><input name="attaque" type="number" min="0" max="99"></div>
+          <div><label>Défense</label><input name="defense" type="number" min="0" max="99"></div>
+        </div>
+        <label>Capacité — nom</label><input name="capNom" maxlength="40">
+        <label>Capacité — effet</label><textarea name="capTexte" rows="2" maxlength="220"></textarea>
+        <label>Citation</label><input name="citation" maxlength="140">
+        <div class="ligne-champs">
+          <div style="grid-column:span 2"><label>Série</label><input name="serie" maxlength="60"></div>
+          <div><label>Dans les boosters</label><select name="actif"><option value="1">Oui</option><option value="0">Non (cachée)</option></select></div>
+        </div>
+        <label>Illustration (image Gemini, format 5:4 conseillé)</label>
+        <input type="file" id="image" accept="image/png,image/jpeg,image/webp">
+        <p style="margin-top:18px;display:flex;gap:10px"><button class="btn">Enregistrer</button></p>
+      </form>
+      <div class="apercu">
+        <div id="apercu"></div>
+        <select id="apercu-fin" style="width:auto"></select>
+      </div>
+    </div>
+    <div class="panneau" style="margin-top:24px">
+      <table><thead><tr><th></th><th>N°</th><th>Nom</th><th>Faction</th><th>Rareté</th><th>Stats</th><th>Boosters</th></tr></thead><tbody id="liste"></tbody></table>
+    </div>
+  </section>
+
+  <section data-p="stats" class="cache"><div class="stats" id="stats"></div></section>
+
+  <section data-p="reglages" class="cache">
+    <form class="panneau" id="prix" style="max-width:480px">
+      <label>Prix d'un booster (Yulles)</label><input name="booster" type="number" min="1" required>
+      <label>Prix d'une commande de carte (Yulles)</label><input name="commande" type="number" min="1" required>
+      <p style="margin-top:18px"><button class="btn">Enregistrer</button></p>
+    </form>
+  </section>
+
+  <section data-p="staff" class="cache grille-2">
+    <form class="panneau" id="ajout-staff">
+      <h2>Ajouter un membre</h2>
+      <label>SteamID64</label><input name="steamId" required pattern="7656\d{13}">
+      <label>Nom</label><input name="nom" maxlength="40">
+      <label>Rôle</label><select name="role"><option value="vendeur">Vendeur</option><option value="admin">Admin</option></select>
+      <p style="margin-top:18px"><button class="btn">Ajouter</button></p>
+    </form>
+    <div class="panneau"><h2>Équipe</h2><table><tbody id="staff"></tbody></table></div>
+  </section>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, yulles, echapper } from "/assets/js/api.js";
+import { creerCarte } from "/assets/js/carte.js";
+
+await initPage({ actif: "admin", exige: "admin" });
+const R = await obtenirRegles();
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+let cartes = [], enEdition = null, imageEnAttente = null;
+
+$("f-faction").innerHTML = R.FACTIONS.map(f => `<option value="${f.id}">${f.embleme} ${f.nom}</option>`).join("");
+$("f-rarete").innerHTML = R.RARETES.map(r => `<option value="${r.id}">${r.nom}</option>`).join("");
+$("apercu-fin").innerHTML = R.FINITIONS.map(f => `<option value="${f.id}">Aperçu : ${f.nom}</option>`).join("");
+
+$("onglets").addEventListener("click", (e) => {
+  const o = e.target.dataset.o;
+  if(!o) return;
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.o === o));
+  document.querySelectorAll("[data-p]").forEach(s => s.classList.toggle("cache", s.dataset.p !== o));
+  ({ stats: chargerStats, reglages: chargerPrix, staff: chargerStaff })[o]?.();
+});
+
+/* ----- cartes ----- */
+const lireForm = () => {
+  const f = Object.fromEntries(new FormData(form));
+  return {
+    nom: f.nom, numero: f.numero, titre: f.titre, faction: f.faction, rarete: f.rarete, magie: f.magie,
+    cout: f.cout, attaque: f.attaque, defense: f.defense,
+    capacite: { nom: f.capNom, texte: f.capTexte }, citation: f.citation, serie: f.serie, actif: f.actif === "1"
+  };
+};
+function apercu(){
+  const c = { ...lireForm(), image: imageEnAttente || enEdition?.image };
+  $("apercu").replaceChildren(creerCarte(c, R, { finition: $("apercu-fin").value }));
+}
+form.addEventListener("input", apercu);
+$("apercu-fin").addEventListener("change", apercu);
+
+function remplir(c){
+  enEdition = c; imageEnAttente = null; $("image").value = "";
+  $("titre-form").textContent = c ? `Modifier : ${c.nom}` : "Nouvelle carte";
+  const v = c || { numero: (Math.max(0, ...cartes.map(x => x.numero)) + 1), faction: "spade", rarete: "commune", cout: 1, attaque: 1, defense: 1, actif: true, serie: cartes.at(-1)?.serie || "" };
+  for(const [k, val] of Object.entries({
+    nom: v.nom, numero: v.numero, titre: v.titre, faction: v.faction, rarete: v.rarete, magie: v.magie,
+    cout: v.cout, attaque: v.attaque, defense: v.defense, capNom: v.capacite?.nom, capTexte: v.capacite?.texte,
+    citation: v.citation, serie: v.serie, actif: v.actif ? "1" : "0"
+  })) form.elements[k].value = val ?? "";
+  apercu();
+}
+$("nouvelle").addEventListener("click", () => remplir(null));
+
+/* L'image est réduite dans le navigateur (1200 px de large max, WebP) avant l'envoi. */
+$("image").addEventListener("change", async () => {
+  const fichier = $("image").files[0];
+  if(!fichier) return;
+  const img = await createImageBitmap(fichier);
+  const echelle = Math.min(1, 1200 / img.width);
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * echelle), height: Math.round(img.height * echelle) });
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  imageEnAttente = canvas.toDataURL("image/webp", 0.86);
+  apercu();
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try{
+    let id = enEdition?.id;
+    if(id) await api(`/api/admin/cartes/${id}`, { methode: "PUT", corps: lireForm() });
+    else id = (await api("/api/admin/cartes", { methode: "POST", corps: lireForm() })).id;
+    if(imageEnAttente) await api(`/api/admin/cartes/${id}/image`, { methode: "PUT", corps: { image: imageEnAttente } });
+    toast("Carte enregistrée.");
+    await chargerCartes();
+    remplir(cartes.find(c => c.id === id));
+  }catch(err){ toast(err.message, true); }
+});
+
+async function chargerCartes(){
+  cartes = await api("/api/cartes?tout=1");
+  const rar = Object.fromEntries(R.RARETES.map(r => [r.id, r]));
+  const fac = Object.fromEntries(R.FACTIONS.map(f => [f.id, f]));
+  $("liste").innerHTML = cartes.map(c => `<tr data-id="${c.id}" style="cursor:pointer">
+    <td>${c.image ? `<img class="vignette" src="${echapper(c.image)}" alt="">` : `<div class="vignette"></div>`}</td>
+    <td>${c.numero}</td><td><b>${echapper(c.nom)}</b><div class="pale" style="font-size:.85rem">${echapper(c.titre)}</div></td>
+    <td>${fac[c.faction]?.embleme} ${fac[c.faction]?.nom}</td>
+    <td><span class="etiquette" style="color:${rar[c.rarete].couleur}">${rar[c.rarete].nom}</span></td>
+    <td>${c.cout} · ⚔${c.attaque} · 🛡${c.defense}</td><td>${c.actif ? "Oui" : "<span class='pale'>Cachée</span>"}</td></tr>`).join("");
+}
+$("liste").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-id]");
+  if(tr){ remplir(cartes.find(c => c.id === tr.dataset.id)); window.scrollTo({ top: 0, behavior: "smooth" }); }
+});
+
+/* ----- statistiques ----- */
+async function chargerStats(){
+  const s = await api("/api/admin/stats");
+  $("stats").innerHTML = [
+    ["Joueurs inscrits", s.joueurs], ["Boosters vendus", s.boostersVendus], ["Yulles encaissés", yulles(s.yulles)],
+    ["Boosters ouverts", s.boostersOuverts], ["Boosters pas encore ouverts", s.boostersEnAttente], ["Commandes en cours", s.commandesEnCours]
+  ].map(([t, v]) => `<div class="panneau"><div class="pale">${t}</div><div class="prix" style="font-size:1.5rem">${v}</div></div>`).join("");
+}
+
+/* ----- prix ----- */
+async function chargerPrix(){
+  const p = await api("/api/admin/reglages");
+  $("prix").booster.value = p.booster; $("prix").commande.value = p.commande;
+}
+$("prix").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try{ await api("/api/admin/reglages", { methode: "PUT", corps: Object.fromEntries(new FormData(e.target)) }); toast("Prix enregistrés."); }
+  catch(err){ toast(err.message, true); }
+});
+
+/* ----- équipe ----- */
+async function chargerStaff(){
+  const liste = await api("/api/admin/staff");
+  $("staff").innerHTML = liste.map(s => `<tr><td><b>${echapper(s.nom)}</b><div class="pale" style="font-size:.8rem">${s.steamId}</div></td>
+    <td>${s.role === "admin" ? "Admin" : "Vendeur"}</td><td style="text-align:right"><button class="btn danger petit" data-retirer="${s.steamId}">Retirer</button></td></tr>`).join("")
+    || `<tr><td class="pale">Aucun membre ajouté. Les admins principaux sont définis sur Render (ADMIN_STEAM_IDS).</td></tr>`;
+}
+$("staff").addEventListener("click", async (e) => {
+  const id = e.target.dataset.retirer;
+  if(!id || !confirm("Retirer ce membre de l'équipe ?")) return;
+  try{ await api(`/api/admin/staff/${id}`, { methode: "DELETE" }); chargerStaff(); }
+  catch(err){ toast(err.message, true); }
+});
+$("ajout-staff").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try{ await api("/api/admin/staff", { methode: "POST", corps: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); chargerStaff(); toast("Membre ajouté."); }
+  catch(err){ toast(err.message, true); }
+});
+
+await chargerCartes();
+remplir(cartes[0] || null);
+</script>
+</body>
+</html>

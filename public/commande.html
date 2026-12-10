@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commander une carte</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <h1>Commander la carte de ton personnage</h1>
+  <div class="grille-2">
+    <form class="panneau" id="form">
+      <p class="pale" style="margin-top:0">Ton personnage rejoint le jeu : une carte à son image, ajoutée au Codex et que tout le monde pourra tirer dans les boosters.</p>
+      <p class="prix" id="prix" style="margin:0"></p>
+      <p class="pale" style="font-size:.95rem">Envoie ta demande ici, puis paie un vendeur en jeu. La création commence une fois le paiement validé.</p>
+      <label>Nom du personnage</label>
+      <input name="personnage" maxlength="60" required>
+      <label>Faction</label>
+      <select name="faction" id="faction"></select>
+      <label>Qui est-il ? (rôle, pouvoir, caractère, ce qui doit apparaître sur la carte)</label>
+      <textarea name="description" rows="6" maxlength="1500" required></textarea>
+      <label>Liens vers des captures en jeu (facultatif)</label>
+      <input name="liens" maxlength="500" placeholder="https://…">
+      <p style="margin-top:18px"><button class="btn">Envoyer la demande</button></p>
+    </form>
+    <div class="panneau">
+      <h2>Mes commandes</h2>
+      <div id="liste"><p class="pale">Aucune commande.</p></div>
+    </div>
+  </div>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, yulles, echapper } from "/assets/js/api.js";
+
+await initPage({ actif: "commande", exige: "joueur" });
+const R = await obtenirRegles();
+document.getElementById("prix").textContent = yulles(R.prix.commande);
+document.getElementById("faction").innerHTML = R.FACTIONS.map(f => `<option value="${f.id}">${f.embleme} ${f.nom}</option>`).join("");
+
+const STATUTS = {
+  en_attente: ["En attente de paiement", "#ffb21f"], payee: ["Payée", "#3f8cff"],
+  en_creation: ["En création", "#b057ff"], livree: ["Livrée", "#3fbf7f"], refusee: ["Refusée", "#ff2d55"]
+};
+
+async function charger(){
+  const liste = await api("/api/commandes/miennes");
+  if(!liste.length) return;
+  document.getElementById("liste").innerHTML = liste.map(c => `
+    <div style="padding:12px 0;border-bottom:1px solid var(--ligne)">
+      <b>${echapper(c.personnage)}</b> <span class="etiquette" style="color:${STATUTS[c.statut][1]}">${STATUTS[c.statut][0]}</span>
+      <div class="pale" style="font-size:.9rem">${new Date(c.le).toLocaleDateString("fr-FR")} · ${yulles(c.prix)}</div>
+      ${c.noteStaff ? `<div style="font-size:.95rem;margin-top:4px">${echapper(c.noteStaff)}</div>` : ""}
+    </div>`).join("");
+}
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  try{
+    await api("/api/commandes", { methode: "POST", corps: f });
+    e.target.reset();
+    toast("Demande envoyée. Va voir un vendeur en jeu pour payer.");
+    charger();
+  }catch(err){ toast(err.message, true); }
+});
+charger();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma collection</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <h1>Ma collection</h1>
+  <div class="panneau" style="display:flex;gap:30px;flex-wrap:wrap;align-items:center;margin-bottom:24px">
+    <div><span class="prix" id="avancement"></span><div class="pale">cartes différentes</div></div>
+    <div><span class="prix" id="total"></span><div class="pale">cartes au total</div></div>
+    <div><span class="prix" id="ouverts"></span><div class="pale">boosters ouverts</div></div>
+    <div style="flex:1;min-width:200px">
+      <div style="height:12px;background:#0008;border-radius:99px;overflow:hidden;border:1px solid var(--ligne)">
+        <div id="barre" style="height:100%;background:linear-gradient(90deg,var(--or),var(--or-vif));width:0;transition:width 1s"></div>
+      </div>
+    </div>
+  </div>
+  <div class="filtres" id="filtres"></div>
+  <div class="grille-cartes" id="grille"></div>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api } from "/assets/js/api.js";
+import { galerie } from "/assets/js/galerie.js";
+
+const moi = await initPage({ actif: "collection", exige: "joueur" });
+const R = await obtenirRegles();
+const cartes = await api("/api/cartes");
+const ids = new Set(cartes.map(c => c.id));
+const possedees = new Set(Object.entries(moi.collection).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0]).filter(id => ids.has(id)));
+const total = Object.values(moi.collection).reduce((a, b) => a + b, 0);
+
+document.getElementById("avancement").textContent = `${possedees.size} / ${cartes.length}`;
+document.getElementById("total").textContent = total;
+document.getElementById("ouverts").textContent = moi.ouverts;
+requestAnimationFrame(() => document.getElementById("barre").style.width = `${cartes.length ? possedees.size / cartes.length * 100 : 0}%`);
+
+galerie({ conteneur: document.getElementById("grille"), filtres: document.getElementById("filtres"), cartes, regles: R, collection: moi.collection });
+</script>
+</body>
+</html>
