@@ -52,6 +52,7 @@ export async function initPage({ actif, exige } = {}){
   const liens = [
     ["/", "Accueil", "accueil"],
     ["/codex", "Codex", "codex"],
+    ["/demo", "Démo", "demo"],
     ...(moi ? [["/ouvrir", "Boosters", "ouvrir"], ["/collection", "Ma collection", "collection"], ["/commande", "Commander une carte", "commande"]] : []),
     ...(moi && ["vendeur", "admin"].includes(moi.role) ? [["/staff", "Vente", "staff"]] : []),
     ...(moi?.role === "admin" ? [["/admin", "Admin", "admin"]] : [])
@@ -65,6 +66,9 @@ export async function initPage({ actif, exige } = {}){
       ? `<span>${echapper(moi.nom || "Sans nom")}</span><button class="btn sec petit" id="deco">Quitter</button>`
       : `<a class="btn petit" href="/auth/steam">Connexion Steam</a>`}</div>`;
   document.body.prepend(nav);
+  document.body.classList.add("avec-fond");
+  import("./fx.js").then(m => m.fondAnime());
+  animerEntrees();
   nav.querySelector("#deco")?.addEventListener("click", deconnecter);
 
   if(exige === "joueur" && !moi){ location.href = "/?connexion=1"; return null; }
@@ -92,4 +96,10 @@ function demanderNom(moi){
       location.reload();
     }catch(err){ toast(err.message, true); }
   });
+}
+
+/* Les blocs marqués .revele apparaissent en glissant quand ils entrent à l'écran. */
+export function animerEntrees(racine = document){
+  const obs = new IntersectionObserver((entrees) => entrees.forEach(e => { if(e.isIntersecting){ e.target.classList.add("vu"); obs.unobserve(e.target); } }), { threshold: .12 });
+  racine.querySelectorAll(".revele:not(.vu)").forEach(el => obs.observe(el));
 }

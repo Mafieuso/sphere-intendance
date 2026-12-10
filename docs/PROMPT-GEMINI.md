@@ -64,3 +64,59 @@ STRICTLY NO: text, letters, numbers, logos, watermark, signature, card frame, bo
 | Shinta Akawa | Akawa clan | — | `three-quarter view turned toward the left edge, calm guarded stance` |
 
 Les deux Akawa sont pensés en miroir : posés côte à côte dans une collection, ils se regardent. Les lignes « — » de magie sont à compléter dès que tu me dis quelle magie ils ont.
+
+---
+
+## Images de décor du site
+
+À envoyer dans **Admin → Décor** (l'image est enregistrée dès qu'elle est choisie).
+Sans image, le site garde son décor dessiné.
+
+### 1. Le booster (portrait 2:3)
+
+```
+Product packaging art for a sealed trading card booster pack, portrait 2:3, front view, filling the whole frame.
+Dark fantasy style, painted, highly detailed. A heavy black-and-crimson foil wrapper with ornate gold filigree borders,
+an ancient leather grimoire in the center bursting open with magical light, four floating glowing sigils around it:
+a spade, a clover, a diamond and a heart. Smoke, embers and arcane runes in the background.
+Leave the central area slightly darker so text can be placed over it.
+No text, no letters, no logo, no watermark, no hands, no table, no mockup background: only the pack front itself.
+```
+
+### 2. Le dos des cartes (63:88, portrait)
+
+```
+The back side of a fantasy trading card, portrait ratio 63:88, perfectly symmetrical, flat front view, filling the whole frame.
+Deep midnight-purple background with an ornate gold border and corner ornaments, a large circular arcane seal in the center
+made of gold lines, with four small emblems around it (spade, clover, diamond, heart), subtle starry texture and faint runes.
+Elegant, premium, mysterious. No text, no letters, no logo, no watermark, no card shadow, no background around the card.
+```
+
+### 3. Le fond du site (paysage 16:9)
+
+```
+Wide cinematic dark fantasy background, 16:9 landscape. A vast ancient magical library at night, endless shelves of grimoires,
+floating glowing pages and drifting embers, soft crimson and gold light, deep shadows, mist.
+Very dark overall and low contrast so text stays readable on top of it. No characters, no text, no watermark.
+```
+
+### 4. Cartes communes (mobs et bas gradés)
+
+Même modèle que les personnages (en haut de ce fichier), avec ces poses :
+
+| Carte | [POSE ET SCÈNE] |
+|---|---|
+| Sanglier corrompu | a huge wild boar with blackened, cracked skin oozing purple corruption, glowing red eyes, charging through a rotten forest |
+| Champignon | a small mushroom creature with a big spotted cap and tiny legs, releasing a cloud of glowing spores in a damp undergrowth |
+| Escargot | a giant snail with a crystal-veined shell slowly crossing a misty swamp, slime glistening |
+| Serpent | a long serpent with emerald scales coiled on broken ruins, fangs dripping venom, ready to strike |
+| Golem | a massive stone golem covered in moss and glowing runes, standing guard in front of an ancient gate |
+| Requin des mers | a monstrous shark leaping out of a dark stormy sea, rows of teeth, lightning in the sky |
+| Servant Sombre | a hooded servant in ragged black robes, head bowed, holding a candle in a dark Spade hall |
+| Fidèle Sombre (3e classe) | a young cultist in simple black and crimson robes kneeling in prayer before a spade sigil |
+| Fidèle Sombre (2e classe) | a confident cultist in finer black and crimson robes, shadow magic swirling around one hand |
+| Habitant de Clover | a cheerful villager of Clover in simple clothes carrying a basket in a sunny green market street |
+| Chevalier Mage Novice (3e classe) | a young knight-mage in light green-and-silver armor, nervously holding a wand and a training sword |
+| Chevalier Mage (2e classe) | a knight-mage in green-and-silver armor casting a small green spell, standing in formation |
+
+Si tu as une capture du mob ou du PNJ en jeu, joins-la à Gemini : il gardera la bonne apparence.

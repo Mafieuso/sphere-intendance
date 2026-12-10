@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démo</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <h1 class="centre">Booster de démonstration</h1>
+  <p class="centre pale" style="margin-top:-6px">Gratuit et illimité. Rien n'est gardé : les vraies cartes s'obtiennent avec des boosters achetés en jeu.</p>
+  <div id="racine"></div>
+</main>
+<script type="module">
+import { initPage, api, jeton } from "/assets/js/api.js";
+import { pageOuverture } from "/assets/js/page-ouverture.js";
+
+await initPage({ actif: "demo" });
+await pageOuverture({
+  racine: document.getElementById("racine"),
+  sousTitre: "DÉMONSTRATION",
+  restants: () => Infinity,
+  obtenirTirage: async () => (await api("/api/demo/ouvrir", { methode: "POST", corps: {} })).cartes,
+  apresOuverture: {
+    liens: jeton()
+      ? `<a class="btn sec" href="/ouvrir">Mes vrais boosters</a>`
+      : `<a class="btn sec" href="/auth/steam">Se connecter avec Steam</a>`,
+    vide: () => ""
+  }
+});
+</script>
+</body>
+</html>

@@ -7,128 +7,35 @@
 <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
-<main class="page centre">
-  <h1>Ouvrir un booster</h1>
-  <p class="pale" id="reste"></p>
-
-  <div class="scene-booster" id="scene">
-    <div class="booster" id="booster" title="Clique pour ouvrir">
-      <span class="ss" id="b-sous"></span>
-      <span class="em">♠♣</span>
-      <span class="nm" id="b-nom"></span>
-      <span class="ss" id="b-taille"></span>
-    </div>
-    <div id="vide" class="panneau cache" style="max-width:520px">
-      <h2>Aucun booster</h2>
-      <p class="pale">Pour en obtenir, trouve un vendeur sur le serveur et paie en Yulles. Il les créditera sur ton compte, et ils apparaîtront ici.</p>
-      <p class="prix" id="prix"></p>
-      <a class="btn sec" href="/codex">Voir toutes les cartes</a>
-    </div>
-  </div>
-
-  <div id="resultat" class="cache">
-    <div class="tirage-cartes" id="tirage"></div>
-    <p style="margin-top:34px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-      <button class="btn sec" id="tout">Tout révéler</button>
-      <button class="btn cache" id="encore">Ouvrir le suivant</button>
-      <a class="btn sec cache" id="voir" href="/collection">Voir ma collection</a>
-    </p>
-  </div>
+<main class="page">
+  <h1 class="centre">Ouvrir un booster</h1>
+  <div id="racine"></div>
 </main>
-
 <script type="module">
-import { initPage, obtenirRegles, api, toast, yulles } from "/assets/js/api.js";
-import { creerCarte } from "/assets/js/carte.js";
+import { initPage, api, yulles } from "/assets/js/api.js";
+import { pageOuverture } from "/assets/js/page-ouverture.js";
 
 let moi = await initPage({ actif: "ouvrir", exige: "joueur" });
-const R = await obtenirRegles();
-const catalogue = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
-const $ = (id) => document.getElementById(id);
-$("b-nom").textContent = R.JEU.nom.toUpperCase();
-$("b-sous").textContent = "BOOSTER";
-$("b-taille").textContent = `${R.BOOSTER.taille} CARTES`;
-$("prix").textContent = `${yulles(R.prix.booster)} le booster`;
+const majPastille = () => { const p = document.querySelector('.nav a[href="/ouvrir"] .pastille'); if(p) p.textContent = moi.boosters || ""; };
 
-function majReste(){
-  $("reste").textContent = moi.boosters
-    ? `Il te reste ${moi.boosters} booster${moi.boosters > 1 ? "s" : ""} à ouvrir.`
-    : "Tu n'as plus de booster à ouvrir.";
-  const p = document.querySelector('.nav a[href="/ouvrir"] .pastille');
-  if(p) p.textContent = moi.boosters || "";
-}
-
-function afficherScene(){
-  $("resultat").classList.add("cache");
-  $("scene").classList.remove("cache");
-  const b = $("booster");
-  b.className = "booster";
-  b.classList.toggle("cache", !moi.boosters);
-  $("vide").classList.toggle("cache", !!moi.boosters);
-  majReste();
-}
-
-let enCours = false;
-$("booster").addEventListener("click", async () => {
-  if(enCours) return;
-  enCours = true;
-  const b = $("booster");
-  b.classList.add("tremble");
-  try{
-    const [res] = await Promise.all([
-      api("/api/boosters/ouvrir", { methode: "POST", corps: {} }),
-      new Promise(r => setTimeout(r, 1200))
-    ]);
+await pageOuverture({
+  racine: document.getElementById("racine"),
+  restants: () => moi.boosters,
+  obtenirTirage: async () => {
+    const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: {} });
     moi = { ...moi, ...res.joueur };
-    b.classList.replace("tremble", "dechire");
-    await new Promise(r => setTimeout(r, 450));
-    montrerTirage(res.cartes);
-  }catch(e){
-    toast(e.message, true);
-    b.classList.remove("tremble");
-  }finally{ enCours = false; }
+    majPastille();
+    return res.cartes;
+  },
+  apresOuverture: {
+    liens: `<a class="btn sec" href="/collection">Voir ma collection</a>`,
+    vide: (R) => `<div class="panneau centre" style="max-width:520px">
+      <h2>Aucun booster</h2>
+      <p class="pale">Trouve un vendeur sur le serveur et paie en Yulles : il créditera ton compte et tes boosters apparaîtront ici.</p>
+      <p class="prix">${yulles(R.prix.booster)}</p>
+      <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="/demo">Essayer la démo</a><a class="btn sec" href="/codex">Voir les cartes</a></p></div>`
+  }
 });
-
-function montrerTirage(cartes){
-  $("scene").classList.add("cache");
-  $("resultat").classList.remove("cache");
-  $("encore").classList.add("cache");
-  $("voir").classList.add("cache");
-  $("tout").classList.remove("cache");
-  const zone = $("tirage");
-  zone.innerHTML = "";
-  let restantes = cartes.length;
-
-  cartes.forEach((t, i) => {
-    const c = catalogue[t.carteId];
-    const rarete = R.RARETES.find(r => r.id === c.rarete);
-    const slot = document.createElement("div");
-    slot.className = "retourne";
-    slot.style.animationDelay = `${i * 90}ms`;
-    slot.innerHTML = `<div class="halo" style="background:radial-gradient(circle, ${rarete.couleur}cc, transparent 65%)"></div><div class="dos"><span>${R.JEU.nom[0]}</span></div>`;
-    slot.prepend(creerCarte(c, R, { finition: t.finition }));
-    if(t.nouvelle) slot.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);
-    slot.addEventListener("click", () => {
-      if(slot.classList.contains("visible")) return;
-      slot.classList.add("visible");
-      if(--restantes === 0) fini();
-    });
-    zone.append(slot);
-  });
-  majReste();
-}
-
-function fini(){
-  $("tout").classList.add("cache");
-  $("voir").classList.remove("cache");
-  $("encore").classList.toggle("cache", !moi.boosters);
-}
-
-$("tout").addEventListener("click", () => {
-  [...document.querySelectorAll(".retourne:not(.visible)")].forEach((s, i) => setTimeout(() => s.click(), i * 160));
-});
-$("encore").addEventListener("click", afficherScene);
-
-afficherScene();
 </script>
 </body>
 </html>

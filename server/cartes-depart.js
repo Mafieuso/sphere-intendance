@@ -1,4 +1,5 @@
-/* Première série, insérée seulement si le catalogue est vide. Les raretés,
+/* Cartes de départ : celles qui manquent au catalogue sont ajoutées au démarrage
+   (une carte déjà présente n'est jamais écrasée). Les raretés,
    statistiques et capacités sont des propositions : tout se modifie ensuite
    depuis l'espace Admin, sans toucher au code. */
 const SERIE = "Série 1 — L'Éveil";
@@ -46,5 +47,31 @@ export const CARTES_DEPART = [
     "Gagne +2 d'attaque tant que Shinta Akawa est en jeu."),
   c(11, "shinta-akawa", "Shinta Akawa", "Clan Akawa", "clover", "peu_commune", "—",
     3, 3, 4, "Lien du sang",
-    "Gagne +2 de défense tant que Shigi Akawa est en jeu.")
+    "Gagne +2 de défense tant que Shigi Akawa est en jeu."),
+
+  /* ---------- Série 1 : le menu fretin ---------- */
+  c(12, "sanglier-corrompu", "Sanglier corrompu", "Bête des terres souillées", "neutre", "commune", "Corruption",
+    2, 3, 2, "Charge aveugle", "Attaque la carte adverse la plus faible."),
+  c(13, "champignon", "Champignon", "Mob des sous-bois", "neutre", "commune", "Spores",
+    1, 1, 2, "Nuage de spores", "Quand il est détruit, la carte qui l'a détruit perd 1 d'attaque."),
+  c(14, "escargot", "Escargot", "Mob des marais", "neutre", "commune", "—",
+    1, 1, 3, "Carapace", "Ne peut pas attaquer le tour où il entre en jeu."),
+  c(15, "serpent", "Serpent", "Mob des ruines", "neutre", "commune", "Venin",
+    2, 2, 1, "Morsure venimeuse", "La carte qu'il blesse perd 1 de défense."),
+  c(16, "golem", "Golem", "Gardien de pierre", "neutre", "peu_commune", "Terre",
+    4, 3, 6, "Inébranlable", "Ne peut pas être déplacé ni renvoyé."),
+  c(17, "requin-des-mers", "Requin des mers", "Prédateur des abysses", "neutre", "peu_commune", "Eau",
+    4, 5, 2, "Frénésie", "Gagne +2 d'attaque contre une carte déjà blessée."),
+  c(18, "servant-sombre", "Servant Sombre", "Serviteur de Spade", "spade", "commune", "—",
+    1, 2, 1, "Sacrifice", "Peut être détruit pour donner +1 d'attaque à une carte Spade."),
+  c(19, "fidele-sombre-3", "Fidèle Sombre", "Troisième classe", "spade", "commune", "Ombre",
+    2, 2, 2, "Ferveur", "Gagne +1 d'attaque si vous contrôlez une autre carte Spade."),
+  c(20, "fidele-sombre-2", "Fidèle Sombre", "Deuxième classe", "spade", "peu_commune", "Ombre",
+    3, 4, 3, "Ferveur ardente", "Les autres Fidèles Sombres gagnent +1 d'attaque."),
+  c(21, "habitant-de-clover", "Habitant de Clover", "Citoyen du royaume", "clover", "commune", "—",
+    1, 1, 2, "Solidarité", "Gagne +1 de défense pour chaque autre Habitant de Clover."),
+  c(22, "chevalier-mage-novice-3", "Chevalier Mage Novice", "Troisième classe", "clover", "commune", "Mana",
+    2, 2, 3, "Premier serment", "Gagne +1 d'attaque si vous contrôlez une carte Clover Rare ou mieux."),
+  c(23, "chevalier-mage-2", "Chevalier Mage", "Deuxième classe", "clover", "peu_commune", "Mana",
+    3, 3, 4, "Formation", "Les Chevaliers Mages Novices gagnent +1 de défense.")
 ];

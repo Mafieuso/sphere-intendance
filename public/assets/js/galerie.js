@@ -2,7 +2,7 @@
 import { creerCarte, agrandir } from "./carte.js";
 
 export function galerie({ conteneur, filtres, cartes, regles, collection = null }){
-  const ordreFin = ["or", "holo", "normale"];
+  const ordreFin = ["obsidienne", "or", "arcenciel", "inversee", "holo", "normale"];
   const possession = (id) => {
     if(!collection) return null;
     const parFin = {};
@@ -31,6 +31,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
       const absente = !!p && p.total === 0;
       const slot = document.createElement("div");
       slot.className = "emplacement";
+      slot.style.animationDelay = `${Math.min(liste.indexOf(c), 20) * 45}ms`;
       slot.append(creerCarte(c, regles, { finition: p?.meilleure || "normale", compte: p?.total || 0, absente }));
       if(p && p.total){
         const detail = ordreFin.filter(f => p.parFin[f]).map(f => `${regles.FINITIONS.find(x => x.id === f).nom} ×${p.parFin[f]}`).join(" · ");

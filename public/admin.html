@@ -22,6 +22,7 @@
     <button data-o="stats">Statistiques</button>
     <button data-o="reglages">Prix</button>
     <button data-o="staff">Équipe</button>
+    <button data-o="decor">Décor</button>
   </div>
 
   <section data-p="cartes">
@@ -75,6 +76,27 @@
       <label>Prix d'une commande de carte (Yulles)</label><input name="commande" type="number" min="1" required>
       <p style="margin-top:18px"><button class="btn">Enregistrer</button></p>
     </form>
+  </section>
+
+  <section data-p="decor" class="cache">
+    <div class="grille-2" id="decors">
+      <div class="panneau">
+        <h3>Booster (format portrait 2:3)</h3>
+        <img src="/img/site/booster" alt="" style="width:100%;max-height:240px;object-fit:contain;background:#0006;border-radius:8px;min-height:80px" data-apercu="booster">
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-decor="booster" style="margin-top:12px">
+      </div>
+      <div class="panneau">
+        <h3>Dos des cartes (format 63:88)</h3>
+        <img src="/img/site/dos" alt="" style="width:100%;max-height:240px;object-fit:contain;background:#0006;border-radius:8px;min-height:80px" data-apercu="dos">
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-decor="dos" style="margin-top:12px">
+      </div>
+      <div class="panneau">
+        <h3>Fond du site (paysage 16:9)</h3>
+        <img src="/img/site/fond" alt="" style="width:100%;max-height:240px;object-fit:contain;background:#0006;border-radius:8px;min-height:80px" data-apercu="fond">
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-decor="fond" style="margin-top:12px">
+      </div>
+    </div>
+    <p class="pale">Les prompts Gemini de ces images sont dans docs/PROMPT-GEMINI.md. L'image est enregistrée dès qu'elle est choisie.</p>
   </section>
 
   <section data-p="staff" class="cache grille-2">
@@ -138,6 +160,20 @@ function remplir(c){
   apercu();
 }
 $("nouvelle").addEventListener("click", () => remplir(null));
+
+document.querySelectorAll("[data-decor]").forEach(input => input.addEventListener("change", async () => {
+  const f = input.files[0];
+  if(!f) return;
+  const img = await createImageBitmap(f);
+  const echelle = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * echelle), height: Math.round(img.height * echelle) });
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  try{
+    await api(`/api/admin/decor/${input.dataset.decor}`, { methode: "PUT", corps: { image: canvas.toDataURL("image/webp", 0.86) } });
+    document.querySelector(`[data-apercu="${input.dataset.decor}"]`).src = `/img/site/${input.dataset.decor}?v=${Date.now()}`;
+    toast("Image enregistrée.");
+  }catch(e){ toast(e.message, true); }
+}));
 
 /* L'image est réduite dans le navigateur (1200 px de large max, WebP) avant l'envoi. */
 $("image").addEventListener("change", async () => {

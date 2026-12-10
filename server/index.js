@@ -99,6 +99,31 @@ app.get("/img/cartes/:id", asyncRoute(async (req, res) => {
   res.send(Buffer.from(img.data, "base64"));
 }));
 
+/* Images de décor (booster, dos des cartes, fond) envoyées depuis /admin.
+   Sans image, on renvoie un pixel transparent : le site garde son décor dessiné. */
+const DECORS = ["booster", "dos", "fond"];
+const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
+app.get("/img/site/:nom", asyncRoute(async (req, res) => {
+  const img = DECORS.includes(req.params.nom) ? await col("images").get("site-" + req.params.nom) : null;
+  res.set("Cache-Control", "public, max-age=300");
+  if(!img){ res.set("Content-Type", "image/gif"); return res.send(PIXEL); }
+  res.set("Content-Type", img.type);
+  res.send(Buffer.from(img.data, "base64"));
+}));
+
+/* Booster de démonstration : même tirage que les vrais, rien n'est enregistré. */
+let demoCompteur = new Map();
+setInterval(() => demoCompteur.clear(), 60_000).unref();
+app.post("/api/demo/ouvrir", asyncRoute(async (req, res) => {
+  const ip = req.ip || "?";
+  const n = (demoCompteur.get(ip) || 0) + 1;
+  demoCompteur.set(ip, n);
+  if(n > 30) return erreur(res, 429, "Doucement ! Réessaie dans une minute.");
+  const actives = await col("cartes").find({ actif: true });
+  if(!actives.length) return erreur(res, 400, "Le catalogue est vide pour l'instant.");
+  res.json({ cartes: ouvrirBooster(actives) });
+}));
+
 /* Fil des belles ouvertures (Légendaire et Mythique) pour la page d'accueil. */
 app.get("/api/tirages-recents", asyncRoute(async (req, res) => {
   const docs = await col("grandsTirages").find();
@@ -148,7 +173,7 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
     const parId = Object.fromEntries(actives.map(c => [c._id, c]));
     for(const t of tirage){
       const carte = parId[t.carteId];
-      if(["legendaire", "mythique"].includes(carte.rarete) || t.finition === "or"){
+      if(["legendaire", "mythique", "divine", "interdite"].includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition)){
         await col("grandsTirages").put({
           _id: randomUUID(), joueur: j.nom || "Un joueur", carteId: carte._id,
           carteNom: carte.nom, rarete: carte.rarete, finition: t.finition, le
@@ -299,6 +324,14 @@ app.put("/api/admin/cartes/:id/image", admin, asyncRoute(async (req, res) => {
   res.json({ image: carte.image });
 }));
 
+app.put("/api/admin/decor/:nom", admin, asyncRoute(async (req, res) => {
+  if(!DECORS.includes(req.params.nom)) return erreur(res, 404, "Décor inconnu.");
+  const m = /^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(req.body.image || "");
+  if(!m) return erreur(res, 400, "Image invalide.");
+  await col("images").put({ _id: "site-" + req.params.nom, type: m[1], data: m[2], le: Date.now() });
+  res.json({ ok: true });
+}));
+
 app.get("/api/admin/reglages", admin, asyncRoute(async (req, res) => res.json(await prix())));
 app.put("/api/admin/reglages", admin, asyncRoute(async (req, res) => {
   const booster = entier(req.body.booster, 1, 1e12);
@@ -344,10 +377,10 @@ app.use(express.static(path.join(RACINE, "public"), { extensions: ["html"] }));
 
 export async function demarrer(){
   await initStockage(RACINE);
-  if(!(await col("cartes").find()).length){
-    for(const carte of CARTES_DEPART) await col("cartes").put(carte);
-    console.log(`Catalogue initialisé : ${CARTES_DEPART.length} cartes.`);
-  }
+  const existantes = new Set((await col("cartes").find()).map(c => c._id));
+  const manquantes = CARTES_DEPART.filter(c => !existantes.has(c._id));
+  for(const carte of manquantes) await col("cartes").put(carte);
+  if(manquantes.length) console.log(`Catalogue : ${manquantes.length} carte(s) de départ ajoutée(s).`);
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
 }

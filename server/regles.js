@@ -13,9 +13,12 @@ export const RARETES = [
   { id: "commune",     nom: "Commune",     couleur: "#a7aeb8", ordre: 1 },
   { id: "peu_commune", nom: "Peu commune", couleur: "#4fc27f", ordre: 2 },
   { id: "rare",        nom: "Rare",        couleur: "#3f8cff", ordre: 3 },
-  { id: "epique",      nom: "Épique",      couleur: "#b057ff", ordre: 4 },
-  { id: "legendaire",  nom: "Légendaire",  couleur: "#ffb21f", ordre: 5 },
-  { id: "mythique",    nom: "Mythique",    couleur: "#ff2d55", ordre: 6 }
+  { id: "super_rare",  nom: "Super Rare",  couleur: "#22d3c5", ordre: 4 },
+  { id: "epique",      nom: "Épique",      couleur: "#b057ff", ordre: 5 },
+  { id: "legendaire",  nom: "Légendaire",  couleur: "#ffb21f", ordre: 6 },
+  { id: "mythique",    nom: "Mythique",    couleur: "#ff2d55", ordre: 7 },
+  { id: "divine",      nom: "Divine",      couleur: "#fff1b0", ordre: 8 },
+  { id: "interdite",   nom: "Interdite",   couleur: "#ff3cf0", ordre: 9 }
 ];
 
 export const FACTIONS = [
@@ -29,15 +32,18 @@ export const FACTIONS = [
 /* Finition tirée pour chaque carte, indépendamment de sa rareté : un même
    personnage peut sortir en version holographique ou dorée. */
 export const FINITIONS = [
-  { id: "normale", nom: "Normale",       poids: 90 },
-  { id: "holo",    nom: "Holographique", poids: 9 },
-  { id: "or",      nom: "Éclat d'Or",    poids: 1 }
+  { id: "normale",    nom: "Normale",       poids: 80 },
+  { id: "holo",       nom: "Holographique", poids: 11 },
+  { id: "inversee",   nom: "Holo inversé",  poids: 5 },
+  { id: "arcenciel",  nom: "Arc-en-ciel",   poids: 2.5 },
+  { id: "or",         nom: "Éclat d'Or",    poids: 1.2 },
+  { id: "obsidienne", nom: "Obsidienne",    poids: 0.3 }
 ];
 
 /* 7 cartes par booster. Chaque emplacement a ses propres chances (en %). */
-const BASE    = { commune: 62, peu_commune: 28, rare: 10 };
-const AVANCE  = { peu_commune: 50, rare: 35, epique: 13, legendaire: 2 };
-const VEDETTE = { rare: 52, epique: 32, legendaire: 13, mythique: 3 };
+const BASE    = { commune: 70, peu_commune: 25, rare: 5 };
+const AVANCE  = { peu_commune: 45, rare: 35, super_rare: 15, epique: 5 };
+const VEDETTE = { rare: 40, super_rare: 28, epique: 18, legendaire: 9, mythique: 3.5, divine: 1.2, interdite: 0.3 };
 
 export const BOOSTER = {
   taille: 7,

@@ -18,17 +18,30 @@
     <div class="eventail" id="eventail"></div>
   </section>
 
-  <section class="panneau" style="margin-top:20px">
+  <section class="panneau bandeau-demo revele" style="margin-top:20px">
+    <div style="position:relative">
+      <h2 style="margin:0 0 6px">Ouvre un booster gratuitement</h2>
+      <p class="pale" style="margin:0">Déchire le paquet, retourne les cartes, tente l'Interdite. Démo illimitée, sans compte.</p>
+    </div>
+    <a class="btn" href="/demo" style="position:relative">Essayer la démo ✦</a>
+  </section>
+
+  <section class="revele" style="margin-top:30px">
+    <h2 class="centre">Les cartes de Yügen</h2>
+    <div class="defile"><div class="defile-piste" id="defile"></div></div>
+  </section>
+
+  <section class="panneau revele" style="margin-top:20px">
     <h2>Comment ça marche</h2>
     <div class="etapes">
       <div class="etape"><b>1. Connecte-toi</b>Avec ton compte Steam, celui du serveur. Ta collection y est liée.</div>
       <div class="etape"><b>2. Paie en jeu</b>Trouve un vendeur sur le serveur et paie tes boosters en Yulles.</div>
       <div class="etape"><b>3. Ouvre</b>Le vendeur crédite ton compte : tes boosters t'attendent ici, 7 cartes chacun.</div>
-      <div class="etape"><b>4. Collectionne</b>Chaque carte a une rareté, et peut sortir en Holographique ou en Éclat d'Or.</div>
+      <div class="etape"><b>4. Collectionne</b>9 raretés, de Commune à Interdite, et 6 finitions : Holo, Holo inversé, Arc-en-ciel, Éclat d'Or, Obsidienne…</div>
     </div>
   </section>
 
-  <section class="grille-2" style="margin-top:20px">
+  <section class="grille-2 revele" style="margin-top:20px">
     <div class="panneau">
       <h2>Tarifs</h2>
       <p class="pale" style="margin:0">Booster de <span id="taille"></span> cartes</p>
@@ -44,14 +57,14 @@
     </div>
   </section>
 
-  <section class="panneau" style="margin-top:20px">
+  <section class="panneau revele" style="margin-top:20px">
     <h2>Derniers grands tirages</h2>
     <div class="tirages" id="tirages"><p class="pale">Aucun tirage Légendaire ou Mythique pour l'instant.</p></div>
   </section>
 </main>
 
 <script type="module">
-import { initPage, obtenirRegles, api, yulles, echapper, toast } from "/assets/js/api.js";
+import { initPage, obtenirRegles, api, yulles, echapper, toast, animerEntrees } from "/assets/js/api.js";
 import { creerCarte, agrandir } from "/assets/js/carte.js";
 
 const moi = await initPage({ actif: "accueil" });
@@ -67,13 +80,14 @@ document.getElementById("prix-booster").textContent = yulles(R.prix.booster);
 document.getElementById("prix-commande").textContent = yulles(R.prix.commande);
 document.getElementById("actions").innerHTML = moi
   ? `<a class="btn" href="/ouvrir">Ouvrir mes boosters (${moi.boosters})</a><a class="btn sec" href="/collection">Ma collection</a>`
-  : `<a class="btn" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/codex">Voir les cartes</a>`;
+  : `<a class="btn" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/demo">Essayer la démo</a>`;
 
 document.getElementById("chances").innerHTML = R.RARETES.slice().reverse().map(r =>
   `<tr><td><span class="etiquette" style="color:${r.couleur}">${r.nom}</span></td><td style="text-align:right;font-family:Cinzel">${R.chances[r.id]} %</td></tr>`).join("");
 
 const cartes = await api("/api/cartes");
-const vedettes = cartes.filter(c => c.rarete === "mythique").slice(0, 3);
+const ordreR = R.RARETES.map(r => r.id);
+const vedettes = [...cartes].sort((a, b) => ordreR.indexOf(b.rarete) - ordreR.indexOf(a.rarete)).slice(0, 3);
 const pos = [[-150, -46, -10], [0, -50, 0], [150, -46, 10]];
 const eventail = document.getElementById("eventail");
 vedettes.forEach((c, i) => {
@@ -85,6 +99,18 @@ vedettes.forEach((c, i) => {
   el.addEventListener("click", () => agrandir(c, R, { finition: i === 1 ? "holo" : "normale" }));
   eventail.append(el);
 });
+
+/* Défilé de toutes les cartes (doublé pour boucler sans saut). */
+const defile = document.getElementById("defile");
+const melange = [...cartes].sort(() => Math.random() - .5);
+for(const c of [...melange, ...melange]){
+  const fin = Math.random() < .2 ? "holo" : "normale";
+  const el = creerCarte(c, R, { finition: fin });
+  el.style.cursor = "pointer";
+  el.addEventListener("click", () => agrandir(c, R, { finition: fin }));
+  defile.append(el);
+}
+animerEntrees();
 
 const tirages = await api("/api/tirages-recents");
 if(tirages.length){
