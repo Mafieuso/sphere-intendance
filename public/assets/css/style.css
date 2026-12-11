@@ -1044,3 +1044,5 @@ html.reduit #braises{ display: none !important; }
 .pack-zone.ouvert .pack3d::after{ opacity: 0; transition: opacity .3s; }
 .badge-nombre{ position: absolute; right: -8px; top: -8px; z-index: 5; min-width: 30px; padding: 3px 8px; border-radius: 999px; text-align: center;
   font: 800 .85rem "Cinzel"; color: #1a1206; background: linear-gradient(180deg, #ffe39a, #d8a83e); box-shadow: 0 3px 10px #000a; }
+.choix-morceau{ width: 100%; margin: 4px 0 8px; padding: 7px 10px; border-radius: 10px; background: #0d0b14; color: var(--texte);
+  border: 1px solid var(--ligne); font: 600 .95rem "Crimson Pro", Georgia, serif; }

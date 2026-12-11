@@ -197,7 +197,11 @@ async function ouvrirReglages(bouton){
   p.className = "panneau-reglages";
   const ligne = (cle, titre, aide) => `<label class="interrupteur"><input type="checkbox" data-r="${cle}" ${A.reglage(cle) === "1" ? "checked" : ""}><span class="glissiere"></span><span><b>${titre}</b>${aide ? `<small>${aide}</small>` : ""}</span></label>`;
   p.innerHTML = `<h3>Ambiance</h3>
-    ${ligne("musique", "Musique", "« Les Pages de Yügen », thème original")}
+    ${ligne("musique", "Musique", "Trois morceaux originaux")}
+    <select data-m aria-label="Morceau" class="choix-morceau">
+      <option value="auto" ${A.reglage("morceau") === "auto" ? "selected" : ""}>Enchaîner les trois morceaux</option>
+      ${A.MORCEAUX_LISTE.map(m => `<option value="${m.id}" ${A.reglage("morceau") === m.id ? "selected" : ""}>${m.nom}</option>`).join("")}
+    </select>
     <input type="range" min="0" max="1" step=".05" value="${A.reglage("volMusique")}" data-v="volMusique" aria-label="Volume de la musique">
     ${ligne("son", "Effets sonores", "Clics, révélations, récompenses")}
     <input type="range" min="0" max="1" step=".05" value="${A.reglage("volSon")}" data-v="volSon" aria-label="Volume des effets">
@@ -210,6 +214,7 @@ async function ouvrirReglages(bouton){
   p.style.right = `${Math.max(10, innerWidth - r.right)}px`;
   p.addEventListener("change", (e) => {
     if(e.target.dataset.r) A.regler(e.target.dataset.r, e.target.checked ? "1" : "0");
+    if(e.target.dataset.m !== undefined){ A.regler("morceau", e.target.value); if(A.reglage("musique") !== "1"){ A.regler("musique", "1"); p.querySelector('[data-r="musique"]').checked = true; } }
     if(e.target.dataset.r === "son" && e.target.checked) A.ui.succes();
   });
   p.addEventListener("input", (e) => { if(e.target.dataset.v){ A.regler(e.target.dataset.v, e.target.value); if(e.target.dataset.v === "volSon") A.ui.puce(); } });
