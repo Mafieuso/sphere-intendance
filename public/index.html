@@ -110,7 +110,7 @@ document.querySelectorAll("#compteurs b").forEach(b => {
 /* Factions */
 document.getElementById("factions").innerHTML = R.FACTIONS.map(f => {
   const n = cartes.filter(c => c.faction === f.id).length;
-  return n ? `<a class="faction" href="/codex?faction=${f.id}" style="--fc:${f.couleur}"><span class="faction-embleme">${f.embleme}</span><b>${f.nom}</b><small>${n} carte${n > 1 ? "s" : ""}</small></a>` : "";
+  return n ? `<a class="faction" href="/codex?faction=${f.id}" style="--fc:${f.couleur};--img:url(/img/site/${f.id})"><span class="faction-embleme">${f.embleme}</span><b>${f.nom}</b><small>${n} carte${n > 1 ? "s" : ""}</small></a>` : "";
 }).join("");
 const ordreR = R.RARETES.map(r => r.id);
 const vedettes = [...cartes].sort((a, b) => ordreR.indexOf(b.rarete) - ordreR.indexOf(a.rarete)).slice(0, 3);

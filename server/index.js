@@ -1,3 +1,4 @@
+import { existsSync } from "fs";
 /* Grimoires — JCC de Yügen. Serveur Express : API JSON + site statique.
    Toute décision qui compte (contenu d'un booster, crédit de boosters,
    rôles) est prise ici, jamais dans le navigateur. */
@@ -101,16 +102,17 @@ app.get("/img/cartes/:id", asyncRoute(async (req, res) => {
 
 /* Images de décor (booster, dos des cartes, fond) envoyées depuis /admin.
    Sans image, on renvoie un pixel transparent : le site garde son décor dessiné. */
-const DECORS = ["booster", "dos", "fond"];
-const DECOR_FICHIERS = { booster: "booster.webp", dos: "dos.jpg", fond: "fond.webp" };
+const DECORS = ["booster", "dos", "fond", "accueil", "spade", "clover", "diamond", "heart"];
+/* image livrée avec le site pour chaque décor : le premier fichier trouvé parmi ces extensions */
+const decorFichier = (nom) => ["webp", "jpg", "png"].map(ext => path.join(RACINE, "public", "assets", "img", `${nom}.${ext}`)).find(f => existsSync(f));
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 app.get("/img/site/:nom", asyncRoute(async (req, res) => {
   const img = DECORS.includes(req.params.nom) ? await col("images").get("site-" + req.params.nom) : null;
   res.set("Cache-Control", "public, max-age=300");
   if(!img){
     /* Pas d'image envoyée depuis l'admin : celle livrée avec le site, sinon un pixel vide. */
-    const fichier = DECOR_FICHIERS[req.params.nom];
-    if(fichier) return res.sendFile(path.join(RACINE, "public", "assets", "img", fichier));
+    const fichier = decorFichier(req.params.nom);
+    if(fichier) return res.sendFile(fichier);
     res.set("Content-Type", "image/gif"); return res.send(PIXEL);
   }
   res.set("Content-Type", img.type);
