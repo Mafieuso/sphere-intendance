@@ -14,7 +14,7 @@ import { CARTES_DEPART } from "./cartes-depart.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
-  rareteIds, factionIds, ouvrirBooster, chancesAffichees
+  rareteIds, factionIds, ouvrirBooster, chancesAffichees, chancesExactes
 } from "./regles.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -86,7 +86,7 @@ const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, 
 
 /* ---------- public ---------- */
 app.get("/api/regles", asyncRoute(async (req, res) => {
-  res.json({ JEU, RARETES, FACTIONS, FINITIONS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie }, chances: chancesAffichees(), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
+  res.json({ JEU, RARETES, FACTIONS, FINITIONS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie }, chances: chancesAffichees(), chancesExactes: chancesExactes(), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
 }));
 
 app.get("/api/cartes", asyncRoute(async (req, res) => {

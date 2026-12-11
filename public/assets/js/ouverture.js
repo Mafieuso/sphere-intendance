@@ -7,6 +7,7 @@ import { creerCarte } from "./carte.js";
 import { explosion, etincellesLigne, flash, son } from "./fx.js";
 import { jouerRevelation } from "./revelations.js";
 import { etoufferMusique } from "./audio.js";
+import { meriteChance, etapesChance, compteurChance } from "./chance.js";
 
 const attendre = (ms) => new Promise(r => setTimeout(r, ms));
 const centre = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -136,7 +137,11 @@ export function revelation({ scene, tirage, catalogue, regles, onFin }){
     const { t, c, rar } = s._info;
     s.classList.add("actif");
     if(s._info.niveau >= 5) etoufferMusique(3 + s._info.niveau - 5);
+    /* très bonne carte : on montre d'abord sa chance de tirage, qui s'effondre étape par étape */
+    let fermer = null;
+    if(meriteChance(c, t, regles)) fermer = await compteurChance(s, etapesChance({ c, t, regles, catalogue }), { rapide });
     await jouerRevelation(s, { rarete: c.rarete, finition: t.finition, couleur: rar.couleur, rar, rapide });
+    fermer?.();
     if(t.nouvelle) s.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);
   }
 

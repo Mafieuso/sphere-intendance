@@ -166,6 +166,8 @@ export const son = {
   whoosh(){ bruit(.35, { vol: .12, filtre: 1200 }); },
   carte(){ note(520, 0, .08, { type: "triangle", vol: .06 }); },
   retourne(){ bruit(.12, { vol: .1, filtre: 2500 }); },
+  tic(h = 0){ note(620 + h * 1100, 0, .04, { type: "triangle", vol: .04 }); },
+  verrou(fort = 1){ note(92, 0, .55, { type: "sine", vol: .26 * fort }); bruit(.2, { vol: .16 * fort, filtre: 650 }); note(740 + fort * 200, 0, .45, { type: "triangle", vol: .06 * fort }); },
   suspense(){ note(110, 0, 1.1, { type: "sawtooth", vol: .05, glisse: 330 }); },
   rarete(niveau){
     const gammes = [[523], [523, 659], [523, 659, 784], [523, 659, 784, 988], [523, 659, 784, 1047], [392, 523, 659, 784, 1047], [262, 392, 523, 659, 784, 1047, 1319], [262, 330, 392, 523, 659, 784, 1047, 1319, 1568], [131, 156, 196, 233, 311, 370, 466, 622]];

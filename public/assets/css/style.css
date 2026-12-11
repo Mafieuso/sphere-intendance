@@ -1046,3 +1046,104 @@ html.reduit #braises{ display: none !important; }
   font: 800 .85rem "Cinzel"; color: #1a1206; background: linear-gradient(180deg, #ffe39a, #d8a83e); box-shadow: 0 3px 10px #000a; }
 .choix-morceau{ width: 100%; margin: 4px 0 8px; padding: 7px 10px; border-radius: 10px; background: #0d0b14; color: var(--texte);
   border: 1px solid var(--ligne); font: 600 .95rem "Crimson Pro", Georgia, serif; }
+
+/* --- compteur de chance avant une très bonne carte --- */
+.chance-tirage{ --ct: #ffd47a; position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0; z-index: 80; width: max-content; max-width: 92vw;
+  padding: 12px 22px 14px; border-radius: 16px; text-align: center; pointer-events: none;
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--ct) 22%, transparent), transparent 70%), #0c0a12f0;
+  border: 1px solid color-mix(in srgb, var(--ct) 60%, transparent);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--ct) 35%, transparent), 0 14px 40px #000c;
+  animation: ct-entre .45s cubic-bezier(.2,1.4,.4,1) backwards; transition: opacity .8s, translate .8s, border-color .4s; }
+@keyframes ct-entre{ from{ opacity: 0; translate: -50% 20px; scale: .8; } }
+.chance-tirage.part{ opacity: 0; translate: -50% -30px; }
+.ct-titre{ font: 700 .72rem "Cinzel"; letter-spacing: .25em; text-transform: uppercase; color: var(--pale); }
+.ct-valeur{ display: flex; align-items: baseline; justify-content: center; gap: .35em; margin-top: 2px;
+  font: 900 2.3rem/1.05 "Cinzel"; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px var(--ct); }
+.ct-sur{ font-size: .5em; color: var(--pale); text-shadow: none; }
+.ct-n{ color: var(--ct); min-width: 2ch; }
+.ct-pct{ font: 600 1rem "Crimson Pro", serif; color: var(--pale); font-variant-numeric: tabular-nums; }
+.chance-tirage.verrou .ct-valeur{ animation: ct-verrou .5s cubic-bezier(.2,1.8,.4,1); }
+@keyframes ct-verrou{ 0%{ scale: 1.35; filter: brightness(2); } 100%{ scale: 1; } }
+.ct-etapes{ display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.ct-puce{ display: flex; flex-direction: column; padding: 4px 10px; border-radius: 10px; background: #ffffff0d; border: 1px solid color-mix(in srgb, var(--ct) 50%, transparent);
+  animation: ct-entre .35s cubic-bezier(.2,1.6,.4,1) backwards; translate: 0 0; }
+.ct-puce b{ font: 700 .8rem "Cinzel"; color: var(--ct); }
+.ct-puce small{ font-size: .75rem; color: var(--pale); }
+/* la finition se voit dans le compteur */
+.chance-tirage.fin-holo .ct-n, .ct-puce.fin-holo b{ background: linear-gradient(90deg, #7ff6ff, #ff9df5, #fff59d, #7ff6ff); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ct-irise 2s linear infinite; }
+.chance-tirage.fin-inversee .ct-n, .ct-puce.fin-inversee b{ color: #0c0a12; -webkit-text-stroke: 1px #fff; text-shadow: 0 0 14px #fff; }
+.chance-tirage.fin-arcenciel .ct-n, .ct-puce.fin-arcenciel b{ background: linear-gradient(90deg, #ff3b3b, #ffb21f, #f9f871, #4fc27f, #3f8cff, #b057ff, #ff3b3b); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ct-irise 1.2s linear infinite; }
+.chance-tirage.fin-or{ border-color: #ffd47a; box-shadow: 0 0 50px #ffb21f88, 0 14px 40px #000c; }
+.chance-tirage.fin-or .ct-n, .ct-puce.fin-or b{ background: linear-gradient(180deg, #fff6d0, #ffd47a 45%, #b8862b 60%, #ffe39a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 0 10px #ffb21f); }
+.chance-tirage.fin-obsidienne{ border-color: #9a5cff; box-shadow: 0 0 50px #6a2cffaa, inset 0 0 30px #000, 0 14px 40px #000c; }
+.chance-tirage.fin-obsidienne .ct-n, .ct-puce.fin-obsidienne b{ color: #120a1e; -webkit-text-stroke: 1.5px #b88cff; text-shadow: 0 0 16px #9a5cff, 0 0 30px #6a2cff; }
+@keyframes ct-irise{ to{ background-position: 200% 0; } }
+.slot.suspense-2{ animation-duration: .09s; }
+.slot.suspense-3{ animation-duration: .06s; }
+.slot.suspense-3 .dos{ box-shadow: inset 0 0 0 .8cqw var(--rc), 0 0 60px var(--rc), 0 0 140px var(--rc); }
+@media (max-width: 600px){ .ct-valeur{ font-size: 1.7rem; } }
+
+/* --- auras des grandes cartes --- */
+.c-aura{ --af: .5; --ai: 4cqw; position: absolute; inset: calc(var(--ai) * -1); z-index: -1; pointer-events: none;
+  border-radius: 14cqw; transform: translateZ(-2px); transition: opacity .6s; }
+.c-aura::before, .c-aura::after{ content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.c-aura::before{ background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 80%, transparent) 55%, transparent 100%);
+  filter: blur(calc(var(--ai) * .7)); opacity: calc(.3 + .5 * var(--af)); animation: aura-pouls 2.8s ease-in-out infinite; }
+.c-aura::after{ inset: 0 8%;
+  background-image: radial-gradient(circle, var(--rc) 0 .7cqw, transparent 1cqw), radial-gradient(circle, #fff 0 .45cqw, transparent .75cqw);
+  background-size: 13cqw 19cqw, 23cqw 29cqw; background-position: 0 0, 6cqw 11cqw;
+  -webkit-mask: linear-gradient(transparent, #000 25%, #000 75%, transparent); mask: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+  opacity: calc(var(--af) * .9); animation: aura-braises 4s linear infinite; mix-blend-mode: screen; }
+@keyframes aura-pouls{ 50%{ scale: 1.05; opacity: calc(.45 + .55 * var(--af)); } }
+@keyframes aura-braises{ to{ background-position: 0 -38cqw, 6cqw -47cqw; } }
+.carte.r-epique .c-aura{ --af: .45; --ai: 3.5cqw; }
+.carte.r-legendaire .c-aura{ --af: .75; --ai: 5cqw; }
+.carte.r-mythique .c-aura{ --af: 1; --ai: 7cqw; }
+.carte.r-divine .c-aura, .carte.r-interdite .c-aura{ --af: 1.25; --ai: 9cqw; }
+/* finitions : l'aura change de nature et grandit */
+.carte:not(.fin-normale) .c-aura{ inset: calc((var(--ai) + 2cqw) * -1); }
+.carte.fin-holo .c-aura::before{ background: conic-gradient(from var(--angle, 0deg), #7ff6ff, #ff9df5, #fff59d, #9dffb0, #7ff6ff);
+  -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent);
+  animation: tourne 5s linear infinite, aura-pouls 2.8s ease-in-out infinite; }
+.carte.fin-inversee .c-aura::before{ background: conic-gradient(from var(--angle, 0deg), #000, var(--rc), #fff, var(--rc), #000);
+  -webkit-mask: radial-gradient(closest-side, #000 60%, transparent); mask: radial-gradient(closest-side, #000 60%, transparent);
+  animation: tourne 3.5s linear infinite reverse, aura-pouls 2s ease-in-out infinite; }
+.carte.fin-arcenciel .c-aura::before{ background: conic-gradient(from var(--angle, 0deg), #ff3b3b, #ffb21f, #f9f871, #4fc27f, #3f8cff, #b057ff, #ff3b3b);
+  -webkit-mask: radial-gradient(closest-side, #000 58%, transparent); mask: radial-gradient(closest-side, #000 58%, transparent);
+  opacity: .95; animation: tourne 2.4s linear infinite, aura-pouls 1.6s ease-in-out infinite; }
+.carte.fin-arcenciel .c-aura::after{ animation: aura-braises 2.6s linear infinite, aura-teinte 3s linear infinite; }
+@keyframes aura-teinte{ to{ filter: hue-rotate(360deg); } }
+.carte.fin-or .c-aura::before{ background:
+    repeating-conic-gradient(from var(--angle, 0deg), #fff1b0 0 3deg, transparent 3deg 15deg),
+    radial-gradient(closest-side, #ffd47a 40%, #b8862b 65%, transparent);
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent);
+  filter: blur(calc(var(--ai) * .25)); opacity: 1; animation: tourne 14s linear infinite, aura-pouls 2.4s ease-in-out infinite; }
+.carte.fin-or .c-aura::after{ background-image: radial-gradient(circle, #ffe39a 0 .7cqw, transparent 1cqw), radial-gradient(circle, #fff 0 .5cqw, transparent .8cqw); opacity: 1; }
+.carte.fin-obsidienne .c-aura::before{ background: radial-gradient(closest-side, #05020a 45%, #6a2cff 68%, #b88cff 76%, transparent);
+  filter: blur(calc(var(--ai) * .35)); opacity: 1; animation: aura-vacille 1.8s steps(6) infinite, aura-pouls 3s ease-in-out infinite; }
+.carte.fin-obsidienne .c-aura::after{ background-image: radial-gradient(circle, #b88cff 0 .7cqw, transparent 1cqw), radial-gradient(circle, #000 0 .9cqw, transparent 1.2cqw);
+  mix-blend-mode: normal; opacity: 1; animation-duration: 3s; }
+@keyframes aura-vacille{ 0%, 100%{ opacity: 1; } 30%{ opacity: .75; } 55%{ opacity: .95; } 80%{ opacity: .7; } }
+.carte.r-divine .c-aura::after{ background-image: radial-gradient(circle, #fff1b0 0 .8cqw, transparent 1.1cqw), radial-gradient(circle, #fff 0 .5cqw, transparent .8cqw); }
+.carte.r-interdite .c-aura{ animation: aura-glitch 2.2s steps(1) infinite; }
+@keyframes aura-glitch{ 0%, 100%{ translate: 0 0; filter: none; } 47%{ translate: 1.5cqw -1cqw; filter: hue-rotate(60deg); } 49%{ translate: -1cqw .5cqw; } 51%{ translate: 0 0; filter: none; } }
+/* jamais visible tant que la carte est face cachée : ça trahirait la rareté */
+.slot:not(.visible) .c-aura{ opacity: 0; }
+.slot .c-aura{ backface-visibility: hidden; }
+.mini .c-aura::after{ display: none; }
+html.reduit .c-aura::after{ display: none; }
+html.reduit .c-aura, html.reduit .c-aura::before{ animation: none; }
+/* aura : halo en rectangle arrondi qui déborde franchement du cadre */
+.c-aura::before{ inset: calc(var(--ai) * .5); border-radius: 7cqw; background: var(--rc); filter: blur(calc(var(--ai) * .45)); }
+.carte.r-epique .c-aura{ --ai: 4cqw; }
+.carte.r-legendaire .c-aura{ --ai: 6cqw; }
+.carte.r-mythique .c-aura{ --ai: 8cqw; }
+.carte.r-divine .c-aura, .carte.r-interdite .c-aura{ --ai: 10cqw; }
+.carte.fin-holo .c-aura::before, .carte.fin-inversee .c-aura::before, .carte.fin-arcenciel .c-aura::before, .carte.fin-or .c-aura::before{
+  inset: 0; border-radius: 12cqw; filter: blur(calc(var(--ai) * .22));
+  -webkit-mask: radial-gradient(farthest-corner, #000 58%, transparent 74%); mask: radial-gradient(farthest-corner, #000 58%, transparent 74%); }
+.carte.fin-obsidienne .c-aura::before{ inset: calc(var(--ai) * .3); border-radius: 9cqw; background: #6a2cff;
+  box-shadow: 0 0 0 calc(var(--ai) * .25) #b88cff88, inset 0 0 calc(var(--ai)) #05020a; filter: blur(calc(var(--ai) * .3)); }
+.carte.fin-holo .c-aura::before, .carte.fin-inversee .c-aura::before, .carte.fin-arcenciel .c-aura::before{
+  inset: calc(var(--ai) * .3); border-radius: 8cqw; -webkit-mask: none; mask: none; filter: blur(calc(var(--ai) * .38)) saturate(1.3); }
+.carte.fin-inversee .c-aura::before{ filter: blur(calc(var(--ai) * .3)) contrast(1.4); }

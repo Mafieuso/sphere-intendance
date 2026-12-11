@@ -11,7 +11,9 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   el.className = `carte r-${rarete.id} f-${faction.id} fin-${finition}${absente ? " absente" : ""}`;
   el.style.setProperty("--rc", rarete.couleur);
   el.style.setProperty("--fc", faction.couleur);
-  el.innerHTML = `
+  /* aura autour des grandes cartes, plus forte selon la finition */
+  const aura = rarete.ordre >= 5 || ["arcenciel", "or", "obsidienne"].includes(finition);
+  el.innerHTML = `${aura ? `<div class="c-aura" aria-hidden="true"></div>` : ""}
     <div class="c-cadre">
       <div class="c-tete">
         <div class="c-cout" title="Coût">${c.cout ?? 0}</div>

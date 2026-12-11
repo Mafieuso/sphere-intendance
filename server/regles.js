@@ -100,6 +100,17 @@ export function ouvrirBooster(cartesActives, { garanti = false } = {}){
   });
 }
 
+/* Même calcul sans arrondi, pour le compteur « 1 sur N » des grandes cartes. */
+export function chancesExactes(){
+  const res = {};
+  for(const r of rareteIds){
+    let aucune = 1;
+    for(const e of BOOSTER.emplacements) aucune *= 1 - (e[r] || 0) / 100;
+    res[r] = 1 - aucune;
+  }
+  return res;
+}
+
 /* Chance réelle d'obtenir au moins une carte de chaque rareté par booster,
    affichée sur le site pour la transparence. */
 export function chancesAffichees(){
