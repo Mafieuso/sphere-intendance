@@ -19,6 +19,8 @@
     <div class="eventail" id="eventail"></div>
   </section>
 
+  <section class="aujourdhui cache" id="aujourdhui"></section>
+
   <div class="fil-direct" id="fil-direct"><span class="fil-label"><i></i>EN DIRECT</span><div class="fil-piste"><div class="fil-defile" id="fil-defile"></div></div></div>
 
   <section class="bandeau-demo revele">
@@ -160,6 +162,23 @@ if(tirages.length){
     <div class="tirage"><span class="etiquette" style="color:${rar[t.rarete].couleur}">${rar[t.rarete].nom}</span>
     <span><b>${echapper(t.joueur)}</b> a obtenu <b>${echapper(t.carteNom)}</b>${t.finition !== "normale" ? ` <span class="pale">(${R.FINITIONS.find(f => f.id === t.finition).nom})</span>` : ""}</span>
     <span class="pale" style="margin-left:auto;font-size:.85rem">${new Date(t.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span></div>`).join("");
+}
+
+/* « Aujourd'hui » : ce qu'il reste à faire pour le joueur connecté */
+if(moi){
+  const quetesFinies = (moi.quetes || []).filter(q => q.finie).length;
+  const items = [
+    ["/quotidien", "✧", "Récompense du jour", !moi.quotidienDispo, moi.quotidienDispo ? "à récupérer" : "récupérée"],
+    ["/quotidien", "🔮", "Pioche du destin", !moi.piocheDispo, moi.piocheDispo ? "une carte t'attend" : "faite"],
+    ["/quotidien", "📜", "Quêtes du jour", quetesFinies >= 3, `${quetesFinies}/3`],
+    ["/ouvrir", "🎴", "Boosters", moi.boosters === 0, moi.boosters ? `${moi.boosters} à ouvrir` : "aucun en attente"],
+    ...(moi.echangesRecus ? [["/echanges", "⇄", "Échanges reçus", false, `${moi.echangesRecus} en attente`]] : [])
+  ];
+  const restant = items.filter(i => !i[3]).length;
+  const z = document.getElementById("aujourdhui");
+  z.innerHTML = `<div class="aujourdhui-tete"><b>Aujourd'hui, ${echapper(moi.nom || "voyageur")}</b><span class="pale">${restant ? `${restant} chose${restant > 1 ? "s" : ""} à faire` : "Tout est fait, reviens demain !"}</span></div>
+    <div class="aujourdhui-liste">${items.map(([h, ic, t, fait, d]) => `<a class="a-faire ${fait ? "fait" : ""}" href="${h}"><span class="a-ic">${fait ? "✔" : ic}</span><span><b>${t}</b><small>${d}</small></span></a>`).join("")}</div>`;
+  z.classList.remove("cache");
 }
 
 /* fil en direct : grands tirages, fabrications et échanges de tous les joueurs */

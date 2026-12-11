@@ -1001,3 +1001,20 @@ html.reduit #braises{ display: none !important; }
 .interrupteur b{ font: 700 .9rem "Cinzel"; letter-spacing: .03em; }
 .interrupteur.compact{ font: 700 .8rem "Cinzel"; color: var(--pale); }
 .tuiles-jeu{ grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+
+/* --- accueil : « Aujourd'hui » --- */
+.aujourdhui{ margin-top: 14px; padding: 16px 18px; border-radius: 16px; border: 1px solid #ffd47a44;
+  background: radial-gradient(circle at 0% 0%, #d8b25a1f, transparent 50%), #110f18e6; box-shadow: 0 10px 30px #0008; }
+.aujourdhui-tete{ display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.aujourdhui-tete b{ font-family: "Cinzel"; color: var(--or-vif); }
+.aujourdhui-liste{ display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.a-faire{ display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; text-decoration: none; color: var(--texte);
+  background: #ffffff08; border: 1px solid var(--ligne); transition: transform .2s, border-color .2s, box-shadow .2s; }
+.a-faire:not(.fait){ border-color: #ffd47a66; box-shadow: 0 0 16px #d8b25a22; }
+.a-faire:not(.fait) .a-ic{ animation: flotte 2.2s ease-in-out infinite; }
+.a-faire:hover{ transform: translateY(-3px); border-color: var(--or-vif); }
+.a-faire.fait{ opacity: .55; }
+.a-faire.fait .a-ic{ color: var(--ok); }
+.a-ic{ font-size: 1.4rem; width: 28px; text-align: center; }
+.a-faire b{ display: block; font-size: .95rem; }
+.a-faire small{ color: var(--pale); }
