@@ -90,15 +90,38 @@ routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, 
 routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 
 /* ---------- public ---------- */
+/* Rareté secrète : ses cartes et la rareté elle-même n'existent pour un joueur
+   qu'une fois qu'il en a obtenu une. Ailleurs, seul le Codex montre une carte scellée. */
+const RARETES_SECRETES = ["hacker"];
+async function secretsConnus(req){
+  if(!req.session) return new Set();
+  const j = await col("joueurs").get(req.session.steamId);
+  const ids = new Set(Object.entries(j?.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0]));
+  const secretes = (await col("cartes").find()).filter(c => RARETES_SECRETES.includes(c.rarete));
+  return new Set(secretes.filter(c => ids.has(c._id)).map(c => c.rarete).concat(secretes.filter(c => ids.has(c._id)).map(c => c._id)));
+}
+const sansSecret = (objet, connus) => Object.fromEntries(Object.entries(objet).filter(([r]) => !RARETES_SECRETES.includes(r) || connus.has(r)));
+
 app.get("/api/regles", asyncRoute(async (req, res) => {
-  res.json({ JEU, RARETES, FACTIONS, FINITIONS, TYPES, ELEMENTS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie }, chances: chancesAffichees(), chancesExactes: chancesExactes(), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
+  const connus = await secretsConnus(req);
+  res.set("Cache-Control", "no-store");
+  res.json({ JEU, RARETES: RARETES.filter(r => !RARETES_SECRETES.includes(r.id) || connus.has(r.id)), FACTIONS, FINITIONS, TYPES, ELEMENTS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie },
+    chances: sansSecret(chancesAffichees(), connus), chancesExactes: sansSecret(chancesExactes(), connus), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
 }));
 
 app.get("/api/cartes", asyncRoute(async (req, res) => {
   const tout = req.role === "admin" && req.query.tout === "1";
+  const connus = tout ? null : await secretsConnus(req);
   const cartes = (await col("cartes").find()).filter(c => tout || c.actif);
   cartes.sort((a, b) => a.numero - b.numero);
-  res.json(cartes.map(({ _id, ...c }) => ({ id: _id, ...c })));
+  const liste = [];
+  for(const { _id, ...c } of cartes){
+    if(tout || !RARETES_SECRETES.includes(c.rarete) || connus.has(_id)) liste.push({ id: _id, ...c });
+    /* le Codex garde une place scellée, sans rien dévoiler de la carte */
+    else if(req.query.codex === "1") liste.push({ id: "scellee-" + liste.length, secrete: true, numero: 9999, nom: "???", titre: "Carte scellée", type: "personnage", faction: "scellee", rarete: "scellee" });
+  }
+  res.set("Cache-Control", "no-store");
+  res.json(liste);
 }));
 
 app.get("/img/cartes/:id", asyncRoute(async (req, res) => {

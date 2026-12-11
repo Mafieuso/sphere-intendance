@@ -19,8 +19,9 @@ import { galerie } from "/assets/js/galerie.js";
 
 await initPage({ actif: "codex" });
 const R = await obtenirRegles();
-const cartes = await api("/api/cartes");
-document.getElementById("intro").textContent = `${cartes.length} cartes existent à ce jour. Clique sur une carte pour l'agrandir.`;
+const cartes = await api("/api/cartes?codex=1");
+const scellees = cartes.filter(c => c.secrete).length;
+document.getElementById("intro").textContent = `${cartes.length} cartes existent à ce jour${scellees ? `, dont ${scellees} encore scellée${scellees > 1 ? "s" : ""}` : ""}. Clique sur une carte pour l'agrandir.`;
 galerie({ conteneur: document.getElementById("grille"), filtres: document.getElementById("filtres"), cartes, regles: R });
 </script>
 </body>

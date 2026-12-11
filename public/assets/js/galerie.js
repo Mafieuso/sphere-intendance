@@ -77,7 +77,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
         const detail = ordreFin.filter(f => p.parFin[f]).map(f => `${regles.FINITIONS.find(x => x.id === f).nom} ×${p.parFin[f]}`).join(" · ");
         slot.insertAdjacentHTML("beforeend", `<p class="pale centre" style="font-size:.85rem;margin:8px 0 0">${detail}</p>`);
       }
-      slot.addEventListener("click", () => !absente && agrandir(c, regles, {
+      slot.addEventListener("click", () => !absente && !c.secrete && agrandir(c, regles, {
         liste: liste.filter(x => !collection || possession(x.id).total > 0),
         finitionDe: (x) => possession(x.id)?.meilleure || "normale",
         possession: collection ? (x) => { const q = possession(x.id); return `<b>Tu en as ${q.total}</b><br>${ordreFin.filter(f => q.parFin[f]).map(f => `${regles.FINITIONS.find(y => y.id === f).nom} ×${q.parFin[f]}`).join(" · ")}`; } : null

@@ -13,7 +13,16 @@ export function miseEnForme(texte){
     .replace(/(\d+) (dégâts?)/g, '<span class="k-deg">$1 $2</span>');
 }
 
+/* carte scellée du Codex : rien n'est dévoilé tant que le joueur ne l'a pas obtenue */
+function carteScellee(){
+  const el = document.createElement("div");
+  el.className = "carte scellee";
+  el.innerHTML = `<div class="sc-sceau" aria-hidden="true">?</div><div class="sc-nom">Carte scellée</div><div class="sc-texte">Elle ne se révèle qu'à celui qui l'obtient.</div>`;
+  return el;
+}
+
 export function creerCarte(c, regles, { finition = "normale", compte = 0, absente = false, inclinaison = true } = {}){
+  if(c.secrete) return carteScellee();
   const rarete = regles.RARETES.find(r => r.id === c.rarete) || regles.RARETES[0];
   const faction = regles.FACTIONS.find(f => f.id === c.faction) || regles.FACTIONS.at(-1);
   const fin = regles.FINITIONS.find(f => f.id === finition);

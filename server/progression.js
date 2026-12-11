@@ -395,6 +395,8 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
     const { a, donne = [], demande = [] } = req.body || {};
     if(!lotValide(donne) || !lotValide(demande) || !(donne.length + demande.length)) return erreur(res, 400, "Choisis au moins une carte (6 maximum de chaque côté).");
     if(a === req.session.steamId) return erreur(res, 400, "Tu ne peux pas échanger avec toi-même.");
+    const secretes = new Set((await col("cartes").find({ rarete: "hacker" })).map(c => c._id));
+    if([...donne, ...demande].some(cle => secretes.has(cle.split("|")[0]))) return erreur(res, 400, "Cette carte ne s'échange pas.");
     const cible = await col("joueurs").get(texte(a, 20));
     if(!cible || !cible.nom) return erreur(res, 404, "Joueur introuvable.");
     if(!possede(cible, demande)) return erreur(res, 400, "Ce joueur n'a plus certaines des cartes demandées.");

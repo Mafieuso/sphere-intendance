@@ -104,8 +104,14 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
     avant = possedees?.() ?? null;
     try{
       /* dès que le tirage arrive, le paquet prend la couleur de sa meilleure carte */
-      const demande = obtenirTirage(choix).then((brut) => {
+      const demande = obtenirTirage(choix).then(async (brut) => {
         const toutes = (Array.isArray(brut[0]) ? brut : [brut]).flat();
+        if(toutes.some(t => !catalogue[t.carteId])){
+          const [cartes, regles] = await Promise.all([api("/api/cartes"), api("/api/regles")]);
+          for(const c of cartes) catalogue[c.id] = c;
+          Object.assign(R, regles);
+          Object.assign(rangDe, Object.fromEntries(R.RARETES.map(r => [r.id, r.ordre])));
+        }
         const top = toutes.reduce((m, t) => (valeur(t) > valeur(m) ? t : m), toutes[0]);
         const rar = R.RARETES.find(r => r.id === catalogue[top.carteId].rarete);
         zone.style.setProperty("--lueur", rar.couleur);

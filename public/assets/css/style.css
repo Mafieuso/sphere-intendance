@@ -1951,3 +1951,12 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
 
 /* halos tournants retirés : ils dessinaient de grands rectangles colorés qui tournoyaient derrière les cartes */
 .c-aura, .carte.r-mythique::before, .carte.r-divine::before, .carte.r-interdite::before{ display: none !important; }
+
+/* carte scellée du Codex */
+.carte.scellee{ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqw; text-align: center; padding: 0 10%; cursor: default;
+  background: repeating-linear-gradient(0deg, #ffffff06 0 2px, transparent 2px 4px), radial-gradient(circle at 50% 40%, #1b1724, #050408 70%);
+  box-shadow: 0 0 0 .5cqw #3a3445, 0 0 0 1.2cqw #0b0a10, 0 2cqw 6cqw #000a; }
+.sc-sceau{ width: 34cqw; height: 34cqw; border-radius: 50%; display: grid; place-items: center; font: 700 22cqw "Cinzel", serif; color: #6d6680;
+  border: .6cqw solid #3a3445; box-shadow: inset 0 0 6cqw #000, 0 0 4cqw #0008; text-shadow: .4cqw 0 #3b2a4d, -.4cqw 0 #1f3a40; animation: glitch 4s steps(1) infinite; }
+.sc-nom{ font: 700 6.5cqw "Cinzel", serif; color: #8d8577; letter-spacing: .08em; }
+.sc-texte{ font-size: 4.2cqw; color: #6b6474; font-style: italic; }
