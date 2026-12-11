@@ -1760,3 +1760,29 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
   .table .case[data-cote="moi"].rang-0{ --y: 58%; } .table .case[data-cote="moi"].rang-1{ --y: 71%; } .table .case[data-cote="moi"].rang-2{ --y: 80.5%; }
   .table .chemin{ top: 35%; bottom: 35%; }
 }
+
+/* ================= PLATEAU ILLUSTRÉ (image 4:3, cases calées sur ses cadres) ================= */
+@media (min-width: 761px){
+  .table{ background: url(/assets/img/plateau.webp) center / 100% 100% no-repeat, #0c0a10; }
+  .table::before{ display: none; }
+  .table .case[data-ligne="0"]{ left: 37.8%; } .table .case[data-ligne="1"]{ left: 50%; } .table .case[data-ligne="2"]{ left: 62.2%; }
+  .table .case.rang-0{ --w: 9.6%; --h: 17.4%; }
+  .table .case.rang-1{ --w: 6.8%; --h: 12%; }
+  .table .case.rang-2{ --w: 5.1%; --h: 9.6%; }
+  .table .case[data-cote="adv"].rang-2{ --y: 7.3%; } .table .case[data-cote="adv"].rang-1{ --y: 20.1%; } .table .case[data-cote="adv"].rang-0{ --y: 36.9%; }
+  .table .case[data-cote="moi"].rang-0{ --y: 63.3%; } .table .case[data-cote="moi"].rang-1{ --y: 79.9%; } .table .case[data-cote="moi"].rang-2{ --y: 92.6%; }
+  /* les cadres sont dans l'image : les cases vides deviennent invisibles */
+  .table .case, .table .case:not(.rang-0){ border-color: transparent; background: none; box-shadow: none; }
+  .table .case:empty::after, .table .case.rang-0:empty::after{ content: none; }
+  .table .case.libre-pose{ border-color: #6ff0a8; background: #6ff0a81a; }
+  .table .chemin{ top: 45.6%; bottom: 45.6%; background: none; }
+  .table .chemin.duel{ background: none; }
+  /* portraits dans les médaillons, plaques dans les panneaux de gauche */
+  .table .heros{ left: 2.6%; width: 16%; gap: 1.2cqw; }
+  #heros-adv{ top: 8.6%; } #heros-moi{ bottom: 8.4%; }
+  .table .portrait{ width: 8.4cqw; height: 8.4cqw; font-size: 3.8cqw; }
+  #heros-adv{ top: 9%; } #heros-moi{ bottom: 8.8%; }
+  /* journal et boutons dans les panneaux de droite */
+  .table .journal{ right: 2.4%; top: 6%; width: 14.8%; height: 37%; background: #0c0a1099; }
+  .cote-droit{ right: 2.6%; width: 14.4%; top: 72%; }
+}
