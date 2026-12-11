@@ -166,7 +166,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
   async function preparerPioche(j){
     const jour = jourDe();
     if(j.pioche?.jour === jour) return j.pioche;
-    const recentes = (await col("ouvertures").find()).filter(o => o.steamId !== j._id).sort((a, b) => b.le - a.le).slice(0, 40);
+    const recentes = (await col("ouvertures").find()).filter(o => o.steamId !== j._id && !o.infini).sort((a, b) => b.le - a.le).slice(0, 40);
     let cartes, source = null;
     if(recentes.length){
       const o = recentes[randomInt(recentes.length)];

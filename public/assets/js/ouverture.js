@@ -193,12 +193,12 @@ export function revelation({ scene, tirage, catalogue, regles, onFin }){
 }
 
 /* Récapitulatif final, cartes qui arrivent en éventail. */
-export function recapitulatif(conteneur, resultat, regles){
+export function recapitulatif(conteneur, resultat, regles, { pas = 90 } = {}){
   conteneur.innerHTML = "";
   resultat.forEach(({ t, c }, i) => {
     const w = document.createElement("div");
     w.className = "recap-carte";
-    w.style.animationDelay = `${i * 90}ms`;
+    w.style.animationDelay = `${i * pas}ms`;
     w.append(creerCarte(c, regles, { finition: t.finition }));
     if(t.nouvelle) w.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);
     conteneur.append(w);

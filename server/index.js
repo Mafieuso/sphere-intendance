@@ -164,51 +164,62 @@ app.put("/api/moi/nom", connecte, asyncRoute(async (req, res) => {
   res.json(joueurPublic(j));
 }));
 
+/* Ouvre 1, 5 ou 10 boosters d'un coup ({ nombre }). Chaque booster est tiré séparément :
+   le Sceau du destin compte booster par booster. */
+const NOMBRES_OUVERTURE = [1, 5, 10];
 app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
   const steamId = req.session.steamId;
+  const nombre = NOMBRES_OUVERTURE.includes(Number(req.body?.nombre)) ? Number(req.body.nombre) : 1;
   const resultat = await sousVerrou(steamId, async () => {
     const j = await obtenirJoueur(steamId);
     const infini = estProprietaire(steamId);
     if(!infini && (j.boosters || 0) < 1) return { erreur: "Tu n'as aucun booster à ouvrir." };
+    if(!infini && j.boosters < nombre) return { erreur: `Tu n'as que ${j.boosters} booster${j.boosters > 1 ? "s" : ""}.` };
     const actives = await col("cartes").find({ actif: true });
     if(!actives.length) return { erreur: "Le catalogue est vide pour l'instant." };
+    const parId = Object.fromEntries(actives.map(c => [c._id, c]));
 
-    /* Sceau du destin : le BOOSTER.garantie-ième booster sans grande carte en donne forcément une */
-    const garanti = (j.sansGrand || 0) >= BOOSTER.garantie - 1;
-    const tirage = ouvrirBooster(actives, { garanti });
-    const parIdTirage = Object.fromEntries(actives.map(c => [c._id, c]));
-    const grande = tirage.some(t => GRANDES.includes(parIdTirage[t.carteId].rarete));
-    j.sansGrand = grande ? 0 : (j.sansGrand || 0) + 1;
-    if(!infini) j.boosters -= 1;
-    j.ouverts = (j.ouverts || 0) + 1;
     j.collection ||= {};
-    const nouveautes = new Set();
-    for(const t of tirage){
-      const cle = `${t.carteId}|${t.finition}`;
-      const dejaPossedee = Object.keys(j.collection).some(k => k.startsWith(t.carteId + "|") && j.collection[k] > 0);
-      if(!dejaPossedee && !nouveautes.has(t.carteId)) t.nouvelle = true;
-      nouveautes.add(t.carteId);
-      j.collection[cle] = (j.collection[cle] || 0) + 1;
+    const paquets = [];
+    let garanti = false;
+    for(let i = 0; i < nombre; i++){
+      /* Sceau du destin : le BOOSTER.garantie-ième booster sans grande carte en donne forcément une */
+      const g = (j.sansGrand || 0) >= BOOSTER.garantie - 1;
+      garanti ||= g;
+      const tirage = ouvrirBooster(actives, { garanti: g });
+      const grande = tirage.some(t => GRANDES.includes(parId[t.carteId].rarete));
+      j.sansGrand = grande ? 0 : (j.sansGrand || 0) + 1;
+      if(!infini) j.boosters -= 1;
+      j.ouverts = (j.ouverts || 0) + 1;
+      for(const t of tirage){
+        const cle = `${t.carteId}|${t.finition}`;
+        const dejaPossedee = Object.keys(j.collection).some(k => k.startsWith(t.carteId + "|") && j.collection[k] > 0);
+        if(!dejaPossedee) t.nouvelle = true;
+        j.collection[cle] = (j.collection[cle] || 0) + 1;
+      }
+      paquets.push(tirage);
     }
-    const notifs = prog.progresser(j, "ouvrir");
+    const notifs = prog.progresser(j, "ouvrir", nombre);
     await col("joueurs").put(j);
 
     const le = Date.now();
-    await col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le });
-    const parId = Object.fromEntries(actives.map(c => [c._id, c]));
-    for(const t of tirage){
-      const carte = parId[t.carteId];
+    for(const tirage of paquets){
+      await col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le, ...(infini ? { infini: true } : {}) });
+      /* les ouvertures illimitées du propriétaire ne s'affichent ni dans les grands tirages ni dans le fil */
       if(infini) continue;
-      if(["legendaire", "mythique", "divine", "interdite"].includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition)){
-        await col("grandsTirages").put({
-          _id: randomUUID(), joueur: j.nom || "Un joueur", carteId: carte._id,
-          carteNom: carte.nom, rarete: carte.rarete, finition: t.finition, le
-        });
+      for(const t of tirage){
+        const carte = parId[t.carteId];
+        if(GRANDES.includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition)){
+          await col("grandsTirages").put({
+            _id: randomUUID(), joueur: j.nom || "Un joueur", carteId: carte._id,
+            carteNom: carte.nom, rarete: carte.rarete, finition: t.finition, le
+          });
+        }
+        if(["epique", ...GRANDES].includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition))
+          await prog.evenement({ type: "tirage", joueur: j.nom || "Un joueur", carteId: carte._id, carteNom: carte.nom, rarete: carte.rarete, finition: t.finition });
       }
-      if(["epique", ...GRANDES].includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition))
-        await prog.evenement({ type: "tirage", joueur: j.nom || "Un joueur", carteId: carte._id, carteNom: carte.nom, rarete: carte.rarete, finition: t.finition });
     }
-    return { cartes: tirage, garanti, notifs, joueur: joueurPublic(j) };
+    return { cartes: paquets[0], paquets, garanti, notifs, joueur: joueurPublic(j) };
   });
   if(resultat.erreur) return erreur(res, 400, resultat.erreur);
   res.json(resultat);

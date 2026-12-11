@@ -1,10 +1,12 @@
 /* Page d'ouverture commune à /ouvrir (vrais boosters) et /demo (gratuit, rien n'est gardé). */
-import { obtenirRegles, api, toast } from "./api.js";
+import { obtenirRegles, api, toast, echapper } from "./api.js";
 import { creerBooster, attendreDechirure, ouvrirPaquet, revelation, recapitulatif } from "./ouverture.js";
 import { son, sonActif, basculerSon } from "./fx.js";
 import { reglage, regler } from "./audio.js";
 
-export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre }){
+/* nombres : choix proposés avant d'ouvrir (ex. [1, 5, 10]). obtenirTirage(nombre) renvoie
+   soit les cartes d'un booster, soit une liste de boosters (tableau de tableaux). */
+export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre, nombres = [1] }){
   const R = await obtenirRegles();
   const catalogue = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
 
@@ -21,11 +23,17 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
     </div>
     <p class="centre" style="margin-top:10px"><button class="btn sec petit cache" id="tout">Tout révéler</button></p>`;
   const $ = (id) => racine.querySelector("#" + id);
+  const rangDe = Object.fromEntries(R.RARETES.map(r => [r.id, r.ordre]));
+  const FIN_RARE = { arcenciel: 2, or: 3, obsidienne: 4 };
+  const valeur = (t) => rangDe[catalogue[t.carteId].rarete] * 10 + (FIN_RARE[t.finition] || 0);
+  let choix = Number(localStorage.getItem("grimoiresNombre")) || 1;
   $("son").addEventListener("click", (e) => { e.target.textContent = basculerSon() ? "🔊" : "🔇"; });
   $("rapide").addEventListener("change", (e) => regler("rapide", e.target.checked ? "1" : "0"));
 
   async function nouveauBooster(){
     $("fin").classList.add("cache");
+    $("recap").classList.remove("multiple");
+    $("fin").querySelector(".titre").textContent = "Ton tirage";
     const scene = $("scene");
     scene.innerHTML = "";
     const n = restants();
@@ -37,15 +45,47 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
     scene.append(zone);
     if(n !== Infinity) zone.insertAdjacentHTML("beforeend", `<p class="compteur-boosters">✦ ${n} booster${n > 1 ? "s" : ""} à ouvrir</p>`);
 
+    /* choix ×1 / ×5 / ×10 */
+    const possibles = nombres.filter(x => x <= n);
+    if(!possibles.includes(choix)) choix = possibles[possibles.length - 1] || 1;
+    const majPile = () => {
+      zone.classList.toggle("pile-multiple", choix > 1);
+      zone.style.setProperty("--pile", choix >= 10 ? 3 : choix > 1 ? 2 : 0);
+      let et = zone.querySelector(".pack-multiple");
+      if(choix > 1){ if(!et){ et = document.createElement("div"); et.className = "pack-multiple"; zone.querySelector(".pack3d").append(et); } et.textContent = `×${choix}`; }
+      else et?.remove();
+    };
+    if(nombres.length > 1){
+      const barre = document.createElement("div");
+      barre.className = "choix-nombre";
+      barre.innerHTML = `<span class="pale">Ouvrir</span>` + nombres.map(x =>
+        `<button class="puce-nombre ${x === choix ? "actif" : ""}" data-n="${x}" ${x > n ? "disabled title=\"Pas assez de boosters\"" : ""}>×${x}</button>`).join("");
+      barre.addEventListener("click", (e) => {
+        const b = e.target.closest(".puce-nombre");
+        if(!b || b.disabled || zone.classList.contains("ouvert")) return;
+        choix = Number(b.dataset.n);
+        localStorage.setItem("grimoiresNombre", choix);
+        barre.querySelectorAll(".puce-nombre").forEach(x => x.classList.toggle("actif", x === b));
+        majPile();
+      });
+      zone.insertAdjacentElement("afterbegin", barre);
+      majPile();
+    }
+
     await attendreDechirure(zone);
-    let tirage;
+    zone.querySelector(".choix-nombre")?.remove();
+    let paquets;
     try{
-      [tirage] = await Promise.all([obtenirTirage(), ouvrirPaquet(zone)]);
+      const [brut] = await Promise.all([obtenirTirage(choix), ouvrirPaquet(zone)]);
+      paquets = Array.isArray(brut[0]) ? brut : [brut];
     }catch(e){
       toast(e.message, true);
       return nouveauBooster();
     }
     zone.remove();
+
+    if(paquets.length > 1) return ouvertureMultiple(paquets);
+    const tirage = paquets[0];
     $("tout").classList.remove("cache");
     const rev = revelation({
       scene, tirage, catalogue, regles: R,
@@ -55,11 +95,61 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
         $("fin").classList.remove("cache");
         recapitulatif($("recap"), resultat, R);
         $("fin").scrollIntoView({ behavior: "smooth", block: "start" });
-        const encore = restants() > 0;
-        $("actions-fin").innerHTML = (encore ? `<button class="btn" id="encore">Ouvrir un autre booster</button>` : "") + apresOuverture.liens;
-        $("encore")?.addEventListener("click", () => { son.whoosh(); nouveauBooster(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+        actionsFin();
       }
     });
+    $("tout").onclick = () => rev.toutReveler();
+    if(reglage("rapide") === "1") setTimeout(() => rev.toutReveler(), 500);
+  }
+
+  function actionsFin(){
+    const encore = restants() > 0;
+    $("actions-fin").innerHTML = (encore ? `<button class="btn" id="encore">Ouvrir encore</button>` : "") + apresOuverture.liens;
+    $("encore")?.addEventListener("click", () => { son.whoosh(); nouveauBooster(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  }
+
+  /* Plusieurs boosters : seules les grandes cartes (Épique ou mieux, finitions rares) se retournent
+     une par une, la meilleure en dernier ; tout le reste arrive directement dans le récapitulatif. */
+  function ouvertureMultiple(paquets){
+    const toutes = paquets.flat();
+    const temps = toutes.map(t => ({ t, c: catalogue[t.carteId] })).sort((a, b) => valeur(b.t) - valeur(a.t));
+    const fortes = toutes.filter(t => rangDe[catalogue[t.carteId].rarete] >= 5 || FIN_RARE[t.finition])
+      .sort((a, b) => valeur(a) - valeur(b)).slice(-7);
+    const scene = $("scene");
+    const finir = () => {
+      $("tout").classList.add("cache");
+      scene.innerHTML = "";
+      $("fin").classList.remove("cache");
+      const nouvelles = new Set(toutes.filter(t => t.nouvelle).map(t => t.carteId)).size;
+      const meilleure = temps[0];
+      $("fin").querySelector(".titre").innerHTML = `Ton tirage <small class="pale">· ${paquets.length} boosters · ${toutes.length} cartes</small>`;
+      $("recap").classList.add("multiple");
+      /* doublons regroupés : une carte par carte + finition, avec ×N */
+      const groupes = new Map();
+      for(const x of temps){
+        const k = x.t.carteId + "|" + x.t.finition;
+        const g = groupes.get(k);
+        if(g){ g.n++; if(x.t.nouvelle) g.t = { ...g.t, nouvelle: true }; }
+        else groupes.set(k, { ...x, n: 1 });
+      }
+      const liste = [...groupes.values()];
+      recapitulatif($("recap"), liste, R, { pas: 30 });
+      $("recap").querySelectorAll(".recap-carte").forEach((el, i) => {
+        if(liste[i].n > 1) el.insertAdjacentHTML("beforeend", `<span class="badge-nombre">×${liste[i].n}</span>`);
+      });
+      $("recap").insertAdjacentHTML("afterbegin", `<div class="recap-resume">
+        <span>✦ <b>${nouvelles}</b> nouvelle${nouvelles > 1 ? "s" : ""} carte${nouvelles > 1 ? "s" : ""}</span>
+        <span>Meilleure : <b style="color:${R.RARETES.find(r => r.id === meilleure.c.rarete).couleur}">${echapper(meilleure.c.nom)}</b></span></div>`);
+      $("fin").scrollIntoView({ behavior: "smooth", block: "start" });
+      actionsFin();
+    };
+    if(!fortes.length){ finir(); return; }
+    $("tout").classList.remove("cache");
+    const aide = document.createElement("p");
+    aide.className = "pale centre";
+    aide.textContent = `${fortes.length} grande${fortes.length > 1 ? "s" : ""} carte${fortes.length > 1 ? "s" : ""} parmi ${toutes.length}…`;
+    scene.append(aide);
+    const rev = revelation({ scene, tirage: fortes, catalogue, regles: R, onFin: finir });
     $("tout").onclick = () => rev.toutReveler();
     if(reglage("rapide") === "1") setTimeout(() => rev.toutReveler(), 500);
   }

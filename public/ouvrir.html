@@ -34,13 +34,14 @@ const majPastille = () => { const a = document.querySelector('.btn-boosters'); i
 await pageOuverture({
   racine: document.getElementById("racine"),
   restants: () => moi.infini ? Infinity : moi.boosters,
-  obtenirTirage: async () => {
-    const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: {} });
+  nombres: [1, 5, 10],
+  obtenirTirage: async (nombre = 1) => {
+    const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: { nombre } });
     moi = { ...moi, ...res.joueur };
     majPastille(); majSceau();
     if(res.garanti) toast("🔮 Le Sceau du destin s'est brisé : une grande carte t'attend !");
     setTimeout(() => afficherNotifs(res.notifs), 4000);
-    return res.cartes;
+    return res.paquets || res.cartes;
   },
   apresOuverture: {
     liens: `<a class="btn sec" href="/collection">Voir ma collection</a>`,

@@ -1018,3 +1018,29 @@ html.reduit #braises{ display: none !important; }
 .a-ic{ font-size: 1.4rem; width: 28px; text-align: center; }
 .a-faire b{ display: block; font-size: .95rem; }
 .a-faire small{ color: var(--pale); }
+
+/* --- ouverture de plusieurs boosters --- */
+.choix-nombre{ display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 18px; font-family: "Cinzel"; }
+.puce-nombre{ min-width: 58px; padding: 8px 14px; border-radius: 999px; cursor: pointer; font: 800 1rem "Cinzel"; color: var(--pale);
+  background: #ffffff0a; border: 1px solid var(--ligne); transition: transform .15s, color .2s, border-color .2s, box-shadow .2s; }
+.puce-nombre:hover:not(:disabled){ transform: translateY(-2px); color: var(--texte); border-color: #ffd47a88; }
+.puce-nombre.actif{ color: #1a1206; background: linear-gradient(180deg, #ffe39a, #d8a83e); border-color: #ffe39a; box-shadow: 0 0 18px #d8b25a66; }
+.puce-nombre:disabled{ opacity: .35; cursor: not-allowed; }
+.pack-multiple{ position: absolute; top: -14px; right: -14px; z-index: 6; padding: 6px 12px; border-radius: 999px;
+  font: 900 1.1rem "Cinzel"; color: #1a1206; background: linear-gradient(180deg, #ffe39a, #d8a83e); box-shadow: 0 4px 14px #0009, 0 0 20px #ffd47a88;
+  animation: flotte 2s ease-in-out infinite; }
+.zone.ouvert .pack-multiple, .pack-zone.ouvert .pack-multiple{ display: none; }
+.recap.multiple{ gap: 12px; }
+.recap.multiple .recap-carte .carte{ --w: 128px; }
+.recap-resume{ flex-basis: 100%; display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; margin-bottom: 8px; font-size: 1.05rem; }
+.titre small{ font: 600 1rem "Crimson Pro", serif; text-transform: none; letter-spacing: 0; }
+/* paquets empilés derrière le booster quand on en ouvre plusieurs */
+.pile-multiple .pack3d::after{ content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: url("/img/site/booster") center / 100% 100% no-repeat;
+  transform: translate(14px, -10px) rotate(4deg); filter: brightness(.45) drop-shadow(0 0 1px #ffd47a);
+  box-shadow: none; transition: transform .3s; }
+.pile-multiple[style*="--pile: 3"] .pack3d::after, .pile-multiple[style*="--pile:3"] .pack3d::after{ transform: translate(20px, -14px) rotate(6deg);
+  filter: brightness(.45) drop-shadow(-8px 6px 0 #1d1228) drop-shadow(0 0 1px #ffd47a); }
+.pack-zone.ouvert .pack3d::after{ opacity: 0; transition: opacity .3s; }
+.badge-nombre{ position: absolute; right: -8px; top: -8px; z-index: 5; min-width: 30px; padding: 3px 8px; border-radius: 999px; text-align: center;
+  font: 800 .85rem "Cinzel"; color: #1a1206; background: linear-gradient(180deg, #ffe39a, #d8a83e); box-shadow: 0 3px 10px #000a; }
