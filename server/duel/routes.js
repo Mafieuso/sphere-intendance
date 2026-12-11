@@ -1,0 +1,144 @@
+/* Routes des duels contre l'IA. Une partie en cours par joueur, gardée en base
+   (collection « duels ») pour survivre à un redémarrage du serveur. */
+import { creerDuel, action, vue, fiche, LIMITES } from "./moteur.js";
+import { jouerTourIA } from "./ia.js";
+import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA } from "./decks.js";
+import { progresser, jourDe } from "../progression.js";
+
+const PARTIES_RECOMPENSEES = 10; /* par jour */
+
+export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic }){
+  const catalogue = async () => (await col("cartes").find({ actif: true }));
+  const cle = (req) => "duel:" + req.session.steamId;
+
+  /* Ce qu'il faut pour construire un deck. */
+  app.get("/api/duel/decks", connecte, asyncRoute(async (req, res) => {
+    const [j, cat] = await Promise.all([obtenirJoueur(req.session.steamId), catalogue()]);
+    const possedes = exemplaires(j.collection);
+    const deck = (j.deck || []).filter(id => cat.some(c => c._id === id));
+    res.json({
+      taille: TAILLE_DECK, limites: LIMITES_RARETE, maxLieux: MAX_LIEUX, niveaux: NIVEAUX,
+      possedes, deck, erreurs: deck.length ? verifierDeck(deck, cat, possedes) : [],
+      initiation: deckInitiation(cat), suggestion: deckAuto(cat, possedes),
+      stats: j.duels || { joues: 0, gagnes: 0, serie: 0 }
+    });
+  }));
+
+  app.put("/api/duel/deck", connecte, asyncRoute(async (req, res) => {
+    const ids = Array.isArray(req.body?.cartes) ? req.body.cartes.slice(0, 40).map(String) : null;
+    if(!ids) return erreur(res, 400, "Deck invalide.");
+    const r = await sousVerrou(req.session.steamId, async () => {
+      const [j, cat] = await Promise.all([obtenirJoueur(req.session.steamId), catalogue()]);
+      const erreurs = verifierDeck(ids, cat, exemplaires(j.collection)).filter(e => !e.startsWith("Le deck doit contenir"));
+      if(erreurs.length) return { erreur: erreurs[0] };
+      j.deck = ids;
+      await col("joueurs").put(j);
+      return { ok: true, complet: ids.length === TAILLE_DECK };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    res.json(r);
+  }));
+
+  /* Partie en cours (ou null). */
+  app.get("/api/duel", connecte, asyncRoute(async (req, res) => {
+    const d = await col("duels").get(cle(req));
+    res.json({ partie: d && !d.e.archive ? vue(d.e) : null });
+  }));
+
+  app.post("/api/duel/nouveau", connecte, asyncRoute(async (req, res) => {
+    const niveau = NIVEAUX[req.body?.niveau] ? req.body.niveau : "apprenti";
+    const choix = req.body?.deck === "initiation" ? "initiation" : "perso";
+    const r = await sousVerrou(cle(req), async () => {
+      const [j, cat] = await Promise.all([obtenirJoueur(req.session.steamId), catalogue()]);
+      const parId = Object.fromEntries(cat.map(c => [c._id, c]));
+      let ids;
+      if(choix === "initiation") ids = deckInitiation(cat);
+      else{
+        ids = j.deck || [];
+        const erreurs = verifierDeck(ids, cat, exemplaires(j.collection));
+        if(erreurs.length) return { erreur: erreurs[0] };
+      }
+      const adv = deckIA(cat, niveau);
+      const e = creerDuel({ deckJ: ids.map(id => parId[id]), deckIA: adv.deck.map(id => parId[id]),
+        nomJ: j.nom || "Toi", nomIA: adv.nom, niveau, entrainement: choix === "initiation" });
+      e.catalogue = Object.fromEntries([...ids, ...adv.deck].map(id => [id, fiche(parId[id])]));
+      e.factionIA = adv.faction;
+      await col("duels").put({ _id: cle(req), e, le: Date.now() });
+      return { partie: vue(e) };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    res.json(r);
+  }));
+
+  /* Une action du joueur ; si le tour passe à l'IA, elle joue aussitôt.
+     etapes : la partie après chaque action de l'IA, pour l'animer côté navigateur. */
+  app.post("/api/duel/action", connecte, asyncRoute(async (req, res) => {
+    const r = await sousVerrou(cle(req), async () => {
+      const d = await col("duels").get(cle(req));
+      if(!d || d.e.archive) return { erreur: "Aucun duel en cours." };
+      const e = d.e;
+      const a = req.body || {};
+      const avant = e.journal.length;
+      const res1 = a.type === "abandon" ? abandonner(e) : action(e, "j", a);
+      if(res1.erreur) return { erreur: res1.erreur };
+      const etapes = [];
+      if(!e.fini && e.actif === "ia"){
+        jouerTourIA(e, "ia", { apres: () => etapes.push(vue(e)) });
+      }
+      let recompense = null;
+      if(e.fini && !e.recompense) recompense = await recompenser(req.session.steamId, e);
+      d.le = Date.now();
+      await col("duels").put(d);
+      void avant;
+      return { partie: vue(e), etapes, recompense };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    res.json(r);
+  }));
+
+  app.post("/api/duel/quitter", connecte, asyncRoute(async (req, res) => {
+    await sousVerrou(cle(req), async () => {
+      const d = await col("duels").get(cle(req));
+      if(d){ d.e.archive = true; await col("duels").put(d); }
+    });
+    res.json({ ok: true });
+  }));
+
+  function abandonner(e){
+    if(e.fini) return { erreur: "Le duel est déjà terminé." };
+    e.fini = true; e.gagnant = "ia"; e.abandon = true;
+    e.journal.push({ t: "Tu abandonnes le duel.", tour: e.tour, type: "fin" });
+    return { ok: true };
+  }
+
+  async function recompenser(steamId, e){
+    e.recompense = true;
+    return sousVerrou(steamId, async () => {
+      const j = await obtenirJoueur(steamId);
+      const s = j.duels ||= { joues: 0, gagnes: 0, serie: 0, meilleureSerie: 0, jour: null, recompensees: 0, parNiveau: {} };
+      const jour = jourDe();
+      if(s.jour !== jour){ s.jour = jour; s.recompensees = 0; }
+      const gagne = e.gagnant === "j";
+      s.joues++;
+      s.parNiveau ||= {};
+      const pn = s.parNiveau[e.niveau] ||= { joues: 0, gagnes: 0 };
+      pn.joues++;
+      if(gagne){ s.gagnes++; pn.gagnes++; s.serie++; s.meilleureSerie = Math.max(s.meilleureSerie || 0, s.serie); }
+      else s.serie = 0;
+      const n = NIVEAUX[e.niveau];
+      let poussiere = 0;
+      const limite = s.recompensees >= PARTIES_RECOMPENSEES;
+      if(!limite && !e.abandon){
+        poussiere = gagne ? n.gain : n.perte;
+        if(gagne && e.entrainement) poussiere = Math.ceil(poussiere / 2);
+        s.recompensees++;
+        j.poussiere = (j.poussiere || 0) + poussiere;
+      }
+      const notifs = gagne ? progresser(j, "duel") : [];
+      await col("joueurs").put(j);
+      return { gagne, poussiere, limite, serie: s.serie, notifs, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
+    });
+  }
+}
+
+export { LIMITES };

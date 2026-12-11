@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon deck</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page page-large">
+  <header class="entete-page revele">
+    <span class="sur-titre">Préparer le combat</span>
+    <h1>Mon deck</h1>
+    <p class="pale">Choisis <b class="or">20 cartes</b> parmi celles que tu possèdes. Les plus grandes cartes sont limitées : une seule Interdite, une Divine, une Mythique… à toi de trouver le bon équilibre.</p>
+  </header>
+
+  <div class="deck-atelier">
+    <section class="deck-collection">
+      <div class="filtres" id="filtres"></div>
+      <div class="deck-grille" id="grille"></div>
+    </section>
+
+    <aside class="deck-panneau panneau">
+      <div class="deck-entete">
+        <h3>Deck <b id="compte">0</b><span class="pale"> / 20</span></h3>
+        <div class="deck-barre"><i id="barre"></i></div>
+      </div>
+      <div class="deck-courbe" id="courbe" title="Courbe de mana : nombre de cartes par coût"></div>
+      <div class="deck-limites" id="limites"></div>
+      <ol class="deck-liste" id="liste"></ol>
+      <div class="deck-erreurs" id="erreurs"></div>
+      <div class="deck-actions">
+        <button class="btn petit sec" id="auto">✦ Compléter</button>
+        <button class="btn petit sec" id="vider">Vider</button>
+        <button class="btn" id="sauver">Enregistrer</button>
+      </div>
+      <a class="btn grand deck-jouer" id="jouer" href="/duel">⚔ Aller au duel</a>
+    </aside>
+  </div>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, echapper } from "/assets/js/api.js";
+import { creerCarte, agrandir } from "/assets/js/carte.js";
+import { ui } from "/assets/js/audio.js";
+
+await initPage({ actif: "duel", exige: "joueur" });
+const R = await obtenirRegles();
+const [cartes, D] = await Promise.all([api("/api/cartes"), api("/api/duel/decks")]);
+const $ = (id) => document.getElementById(id);
+const parId = Object.fromEntries(cartes.map(c => [c.id, c]));
+const rar = (id) => R.RARETES.find(r => r.id === id) || R.RARETES[0];
+const typeDe = (c) => c.type || "personnage";
+let deck = [...D.deck];
+let modifie = false;
+let filtre = { type: "tous", rarete: "toutes" };
+
+const possedees = cartes.filter(c => (D.possedes[c.id] || 0) > 0)
+  .sort((a, b) => (a.cout - b.cout) || (rar(b.rarete).ordre - rar(a.rarete).ordre) || a.nom.localeCompare(b.nom));
+
+function compter(){
+  const n = {}, parR = {};
+  let lieux = 0, persos = 0;
+  for(const id of deck){
+    const c = parId[id]; if(!c) continue;
+    n[id] = (n[id] || 0) + 1;
+    parR[c.rarete] = (parR[c.rarete] || 0) + 1;
+    if(typeDe(c) === "lieu") lieux++;
+    if(typeDe(c) === "personnage") persos++;
+  }
+  return { n, parR, lieux, persos };
+}
+
+/* Raison pour laquelle on ne peut pas ajouter cette carte, ou null. */
+function blocage(c, k = compter()){
+  const lim = D.limites[c.rarete];
+  if(deck.length >= D.taille) return "Deck complet";
+  if((k.n[c.id] || 0) >= (D.possedes[c.id] || 0)) return "Tous tes exemplaires sont dans le deck";
+  if((k.n[c.id] || 0) >= lim.copies) return `${lim.copies} exemplaire${lim.copies > 1 ? "s" : ""} au plus`;
+  if(lim.total != null && (k.parR[c.rarete] || 0) >= lim.total) return `${lim.total} ${rar(c.rarete).nom} au plus`;
+  if(typeDe(c) === "lieu" && k.lieux >= D.maxLieux) return `${D.maxLieux} Lieux au plus`;
+  return null;
+}
+
+function erreursDeck(k){
+  const e = [];
+  if(deck.length < D.taille) e.push(`Encore ${D.taille - deck.length} carte${D.taille - deck.length > 1 ? "s" : ""} à choisir.`);
+  if(deck.length === D.taille && k.persos < 10) e.push("Il faut au moins 10 personnages.");
+  return e;
+}
+
+function filtres(){
+  const types = [["tous", "Tous"], ["personnage", "Personnages"], ["magie", "Magies"], ["lieu", "Lieux"]];
+  const rarets = [["toutes", "Toutes raretés"], ...R.RARETES.filter(r => possedees.some(c => c.rarete === r.id)).map(r => [r.id, r.nom])];
+  $("filtres").innerHTML = `<div class="puces">${types.map(([id, t]) => `<button class="puce ${filtre.type === id ? "actif" : ""}" data-type="${id}">${t}</button>`).join("")}</div>
+    <div class="puces">${rarets.map(([id, t]) => `<button class="puce ${filtre.rarete === id ? "actif" : ""}" data-rarete="${id}">${t}</button>`).join("")}</div>`;
+  $("filtres").onclick = (e) => {
+    const b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.type) filtre.type = b.dataset.type;
+    if(b.dataset.rarete) filtre.rarete = b.dataset.rarete;
+    filtres(); grille();
+  };
+}
+
+function grille(){
+  const k = compter();
+  const liste = possedees.filter(c => (filtre.type === "tous" || typeDe(c) === filtre.type) && (filtre.rarete === "toutes" || c.rarete === filtre.rarete));
+  $("grille").innerHTML = liste.length ? "" : `<p class="pale">Aucune carte ici. Ouvre des boosters pour enrichir ta collection !</p>`;
+  for(const c of liste){
+    const place = document.createElement("div");
+    const pris = k.n[c.id] || 0, max = Math.min(D.possedes[c.id], D.limites[c.rarete].copies);
+    const bloque = blocage(c, k);
+    place.className = `deck-place ${bloque ? "bloquee" : ""} ${pris ? "prise" : ""}`;
+    place.title = bloque || "Clic : ajouter au deck · clic droit : voir en grand";
+    place.append(creerCarte(c, R, { inclinaison: false }));
+    place.insertAdjacentHTML("beforeend", `<span class="deck-pris">${pris} / ${max}</span>`);
+    place.onclick = () => ajouter(c);
+    place.oncontextmenu = (e) => { e.preventDefault(); agrandir(c, R); };
+    $("grille").append(place);
+  }
+}
+
+function ajouter(c){
+  const b = blocage(c);
+  if(b){ toast(b, true); return; }
+  deck.push(c.id); modifie = true;
+  ui.clic?.();
+  tout();
+}
+
+function retirer(id){
+  const i = deck.lastIndexOf(id);
+  if(i >= 0){ deck.splice(i, 1); modifie = true; tout(); }
+}
+
+function panneau(){
+  const k = compter();
+  $("compte").textContent = deck.length;
+  $("barre").style.width = `${deck.length / D.taille * 100}%`;
+  $("barre").classList.toggle("plein", deck.length === D.taille);
+
+  /* courbe de mana */
+  const tranches = [0, 1, 2, 3, 4, 5, 6, 7];
+  const parCout = tranches.map(t => deck.filter(id => { const c = parId[id]; return c && (t === 7 ? c.cout >= 7 : c.cout === t); }).length);
+  const max = Math.max(3, ...parCout);
+  $("courbe").innerHTML = tranches.map((t, i) => `<div class="colonne"><div class="pile"><b>${parCout[i] || ""}</b><i style="height:${parCout[i] / max * 40}px"></i></div><span>${t === 7 ? "7+" : t}</span></div>`).join("");
+
+  /* limites par rareté */
+  const lignes = R.RARETES.filter(r => D.limites[r.id].total != null).reverse().map(r => {
+    const n = k.parR[r.id] || 0, lim = D.limites[r.id].total;
+    return `<span class="limite ${n >= lim ? "atteinte" : ""}" style="--rc:${r.couleur}" title="${r.nom} : ${lim} au plus par deck">${r.nom} <b>${n}/${lim}</b></span>`;
+  });
+  lignes.push(`<span class="limite ${k.lieux >= D.maxLieux ? "atteinte" : ""}" style="--rc:#c9b27c">Lieux <b>${k.lieux}/${D.maxLieux}</b></span>`);
+  lignes.push(`<span class="limite ${k.persos >= 10 ? "" : "manque"}" style="--rc:#e9e3d6" title="Au moins 10 personnages">Personnages <b>${k.persos}</b></span>`);
+  $("limites").innerHTML = lignes.join("");
+
+  /* liste */
+  const uniques = [...new Set(deck)].map(id => parId[id]).filter(Boolean)
+    .sort((a, b) => (a.cout - b.cout) || a.nom.localeCompare(b.nom));
+  $("liste").innerHTML = uniques.length ? uniques.map(c => `
+    <li style="--rc:${rar(c.rarete).couleur}" data-id="${c.id}" title="Clic : retirer un exemplaire">
+      <span class="cout">${c.cout}</span>
+      ${c.image ? `<img src="${echapper(c.image)}" alt="" loading="lazy">` : `<span class="vignette">${R.FACTIONS.find(f => f.id === c.faction)?.embleme || "✦"}</span>`}
+      <span class="nom">${echapper(c.nom)}</span>
+      ${k.n[c.id] > 1 ? `<b class="nb">×${k.n[c.id]}</b>` : ""}
+    </li>`).join("") : `<li class="vide pale">Clique sur une carte pour l'ajouter.</li>`;
+  $("liste").onclick = (e) => { const li = e.target.closest("li[data-id]"); if(li) retirer(li.dataset.id); };
+
+  const err = erreursDeck(k);
+  $("erreurs").innerHTML = err.map(t => `<p>${t}</p>`).join("");
+  $("sauver").disabled = !modifie;
+  $("jouer").classList.toggle("desactive", deck.length !== D.taille || modifie);
+  $("jouer").textContent = modifie ? "Enregistre ton deck d'abord" : deck.length === D.taille ? "⚔ Aller au duel" : "⚔ Duel avec le deck d'initiation";
+  $("jouer").classList.toggle("desactive", modifie);
+}
+
+function tout(){ grille(); panneau(); }
+
+$("vider").onclick = () => { if(deck.length && confirm("Retirer toutes les cartes du deck ?")){ deck = []; modifie = true; tout(); } };
+$("auto").onclick = () => {
+  /* complète avec les meilleures cartes possédées, sans toucher à celles déjà choisies */
+  const avant = deck.length;
+  for(const id of D.suggestion){
+    if(deck.length >= D.taille) break;
+    const c = parId[id]; if(!c) continue;
+    const k = compter();
+    const dejaSugg = D.suggestion.filter(x => x === id).length;
+    if((k.n[id] || 0) < dejaSugg && !blocage(c, k)) deck.push(id);
+  }
+  for(const c of [...possedees].sort((a, b) => rar(b.rarete).ordre - rar(a.rarete).ordre)){
+    while(deck.length < D.taille && !blocage(c)) deck.push(c.id);
+  }
+  if(deck.length > avant){ modifie = true; tout(); toast(`${deck.length - avant} carte${deck.length - avant > 1 ? "s" : ""} ajoutée${deck.length - avant > 1 ? "s" : ""}.`); }
+  else toast(deck.length >= D.taille ? "Ton deck est déjà complet." : "Tu n'as pas d'autre carte utilisable.", deck.length < D.taille);
+};
+$("sauver").onclick = async () => {
+  try{
+    const r = await api("/api/duel/deck", { methode: "PUT", corps: { cartes: deck } });
+    modifie = false; panneau();
+    toast(r.complet ? "Deck enregistré : prêt pour le combat !" : "Deck enregistré (incomplet).");
+  }catch(err){ toast(err.message, true); }
+};
+addEventListener("beforeunload", (e) => { if(modifie){ e.preventDefault(); e.returnValue = ""; } });
+
+filtres(); tout();
+</script>
+</body>
+</html>

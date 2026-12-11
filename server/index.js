@@ -12,6 +12,7 @@ import { lireSession, roleDe, estProprietaire } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2 } from "./textes-cartes.js";
+import { routesDuel } from "./duel/routes.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
@@ -84,6 +85,7 @@ const admin = (req, res, next) => req.role === "admin" ? next() : erreur(res, 40
 routesSteam(app);
 app.use("/api", session);
 const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, texte, joueurPublic });
+routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 
 /* ---------- public ---------- */
 app.get("/api/regles", asyncRoute(async (req, res) => {

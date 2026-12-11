@@ -57,6 +57,7 @@ export async function initPage({ actif, exige } = {}){
       ["/collection", "Collection", "collection", "▦"],
       ["/quotidien", "Quotidien", "quotidien", "✧", moi.quotidienDispo || moi.piocheDispo],
       ["/atelier", "Atelier", "atelier", "⚒"],
+      ["/duel", "Duel", "duel", "⚔"],
       ["/echanges", "Échanges", "echanges", "⇄", moi.echangesRecus > 0]
     ] : [["/demo", "Démo", "demo", "✦"]]),
     ["/classement", "Classement", "classement", "♛"]

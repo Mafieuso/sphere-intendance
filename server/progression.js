@@ -24,7 +24,8 @@ export const QUETES = [
   { id: "fabriquer", texte: "Fabrique une carte à l'Atelier",      objectif: 1, recompense: 40 },
   { id: "echange",   texte: "Propose un échange à un joueur",      objectif: 1, recompense: 40 },
   { id: "vitrine",   texte: "Expose une carte dans ta vitrine",    objectif: 1, recompense: 20 },
-  { id: "profil",    texte: "Visite le profil d'un autre joueur",  objectif: 1, recompense: 15 }
+  { id: "profil",    texte: "Visite le profil d'un autre joueur",  objectif: 1, recompense: 15 },
+  { id: "duel",      texte: "Remporte un duel contre l'IA",        objectif: 1, recompense: 40 }
 ];
 
 /* journée de jeu à l'heure de Paris, au format AAAA-MM-JJ */
