@@ -719,3 +719,14 @@ main.page{ animation: page-entre .6s cubic-bezier(.2,.8,.2,1); }
 .grille-cartes .emplacement:hover .carte:not(.absente){ box-shadow: 0 0 0 calc(var(--u) * .4) var(--rc), 0 0 calc(var(--u) * 7) color-mix(in srgb, var(--rc) 70%, transparent), 0 calc(var(--u) * 4) calc(var(--u) * 8) #000; }
 html, body{ overflow-x: clip; }
 @media (max-width: 600px){ .hero .eventail .carte{ --w: 180px; } .compteurs{ gap: 18px; } .compteurs b{ font-size: 1.6rem; } .page{ padding: 24px 16px 60px; } }
+
+/* illustrations Gemini : accueil et bannières de faction (pixel vide si absentes) */
+.hero{ position: relative; isolation: isolate; }
+.hero::before{ content: ""; position: absolute; z-index: -1; top: -90px; bottom: -40px; right: calc(50% - 50vw); width: min(1100px, 78vw);
+  background: url("/img/site/accueil") right center / cover no-repeat;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 65% 50%, #000 35%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 70% at 65% 50%, #000 35%, transparent 75%);
+  opacity: .6; pointer-events: none; }
+@media (max-width: 900px){ .hero::before{ width: 100vw; opacity: .35; } }
+.faction{ background: linear-gradient(180deg, #08070c44, #08070cdd), var(--img, none) center / cover no-repeat, radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--fc) 40%, transparent), #0f0d15 70%);
+  min-height: 210px; align-content: center; transition: transform .3s, box-shadow .3s, background-size .6s; }
