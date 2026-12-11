@@ -1948,3 +1948,6 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
 .chat-corps .de-adv b{ color: #ff6b9a; }
 .chat-xelor.reduit .chat-corps{ display: none; }
 @media (min-width: 1280px){ .chat-xelor{ right: 24px; bottom: 24px; } }
+
+/* halos tournants retirés : ils dessinaient de grands rectangles colorés qui tournoyaient derrière les cartes */
+.c-aura, .carte.r-mythique::before, .carte.r-divine::before, .carte.r-interdite::before{ display: none !important; }
