@@ -31,6 +31,7 @@ export const AURAS = {
   "voxaris-zogratis": { nom: "Couronne des Zogratis", couleur: "#ff3cf0" },
   "charles-kira-clover": { nom: "Décret royal", couleur: "#fff1b0" },
   "mal-zahareth": { nom: "Faim du Trône", couleur: "#ff2d55" },
+  "conseillere-empereur-mage": { nom: "Jugement de l'orage", couleur: "#b48cff" },
   "rowan-vengeance": { nom: "Conseil de guerre", couleur: "#ff3cf0" },
   "merydvia-zogratis": { nom: "Brasier secret", couleur: "#ff6a2c" },
   "golem": { nom: "Inébranlable", couleur: "#c08a45" },

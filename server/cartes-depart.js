@@ -155,7 +155,12 @@ CARTES_ORIGINE.push(
   k(c(52, "golem-de-cristal", "Golem de cristal", "Cœur de la montagne", "neutre", "epique", "Terre",
     7, 5, 10, "Éclats", "À chacun de vos tours : inflige 1 dégât à chaque carte adverse.", "Chaque pas fait trembler la roche."), { chaqueTour: { degatsTous: 1 } }),
   k(c(53, "eclaireuse-de-la-frontiere", "Éclaireuse de la frontière", "Sentinelle des marches", "neutre", "rare", "—",
-    2, 3, 1, "Premier sang", "Frappe dès le tour où elle est posée.", "J'étais là avant vous tous.") , { charge: true })
+    2, 3, 1, "Premier sang", "Frappe dès le tour où elle est posée.", "J'étais là avant vous tous.") , { charge: true }),
+  /* Mythique de Clover : la conseillère de l'Empereur-Mage */
+  k(c(54, "conseillere-empereur-mage", "La Conseillère", "Conseillère de l'Empereur-Mage", "clover", "mythique", "Foudre",
+    9, 7, 8, "Jugement de l'orage",
+    "Entrée en jeu : la foudre inflige 2 dégâts à chaque carte adverse et vous piochez 1 carte. Au début de chacun de vos tours : son corbeau foudroie la carte d'en face (2 dégâts).",
+    "L'Empereur décide. Moi, je choisis où tombe la foudre."), { entree: { degatsTous: 2, pioche: 1 }, chaqueTour: { degatsFront: 2 } })
 );
 
 /* Catalogue de départ avec les textes à jour. */
