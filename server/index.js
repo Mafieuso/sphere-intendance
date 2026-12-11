@@ -166,7 +166,8 @@ app.post("/api/demo/ouvrir", asyncRoute(async (req, res) => {
 
 /* Fil des belles ouvertures (Légendaire et Mythique) pour la page d'accueil. */
 app.get("/api/tirages-recents", asyncRoute(async (req, res) => {
-  const docs = await col("grandsTirages").find();
+  /* une carte secrète ne s'affiche jamais dans les tirages publics */
+  const docs = (await col("grandsTirages").find()).filter(d => !RARETES_SECRETES.includes(d.rarete));
   docs.sort((a, b) => b.le - a.le);
   res.json(docs.slice(0, 12).map(({ _id, ...d }) => d));
 }));

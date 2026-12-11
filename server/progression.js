@@ -142,7 +142,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
   }
 
   app.get("/api/fil", asyncRoute(async (req, res) => {
-    const docs = (await col("fil").find()).sort((a, b) => b.le - a.le).slice(0, 30);
+    const docs = (await col("fil").find()).filter(d => d.rarete !== "hacker").sort((a, b) => b.le - a.le).slice(0, 30);
     res.json(docs.map(({ _id, ...d }) => d));
   }));
 
