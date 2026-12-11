@@ -5,7 +5,7 @@
    apres()  : l'explosion une fois la carte visible. */
 import {
   explosion, rayons, flash, secousse, son, sonFx, emettre, onde, eclairs, vortex, pluie,
-  flammes, pilier, aureole, fissures, trouNoir, voile, annonceStyle
+  flammes, pilier, aureole, fissures, trouNoir, voile, annonceStyle, contour
 } from "./fx.js";
 
 const attendre = (ms) => new Promise(r => setTimeout(r, ms));
@@ -16,7 +16,10 @@ export const SCENES = {
     tour: "tour-simple",
     apres(s, { x, y }){
       sonFx.poussiere();
-      explosion(x, y + 60, { couleurs: ["#a7aeb8", "#6d7078"], nombre: 18, force: 3, gravite: .08, etoiles: 0, taille: 2 });
+      /* petit souffle de poussière argentée sous la carte */
+      emettre(Array.from({ length: 14 }, () => ({ x: x + (Math.random() - .5) * 160, y: y + 150 + Math.random() * 20, vx: (Math.random() - .5) * 1.6, vy: -Math.random() * 1.2,
+        frein: .97, r: 14 + Math.random() * 14, c: "#8a909a", vie: 50 + Math.random() * 30, forme: "fumee" })));
+      contour(s, ["#d5dae2", "#a7aeb8"], { nombre: 14, force: .8, etoiles: .2, taille: 1.8 });
     }
   },
 
@@ -28,8 +31,9 @@ export const SCENES = {
       emettre(Array.from({ length: 30 }, (_, i) => {
         const a = (i / 30) * Math.PI * 2;
         return { x: x + Math.cos(a) * 140, y: y + Math.sin(a) * 180, vx: Math.cos(a + 1.6) * 3, vy: Math.sin(a + 1.6) * 3 - 1,
-          g: .02, r: 4, c: i % 2 ? "#4fc27f" : "#b6f5cf", vie: 70, forme: "plume" };
+          g: .02, r: 7, c: i % 2 ? "#4fc27f" : "#b6f5cf", vie: 80, forme: "plume", vr: .08 };
       }));
+      contour(s, ["#4fc27f", "#b6f5cf", "#fff"], { nombre: 24, force: 1, etoiles: .3 });
     }
   },
 
@@ -39,7 +43,8 @@ export const SCENES = {
       sonFx.onde();
       son.rarete(2);
       onde(x, y, c, { taille: 700, duree: 900, epaisseur: 5 });
-      explosion(x, y, { couleurs: [c, "#fff"], nombre: 50, force: 7, etoiles: .4 });
+      explosion(x, y, { couleurs: [c, "#bfe0ff", "#fff"], nombre: 50, force: 7, etoiles: .4 });
+      contour(s, [c, "#bfe0ff", "#fff"], { nombre: 40, force: 1.3, etoiles: .4 });
     }
   },
 
@@ -78,7 +83,7 @@ export const SCENES = {
       flash(c, 400);
       rayons(s, c, { duree: 2200, intensite: .6 });
       onde(x, y, c, { taille: 1000, duree: 1000, epaisseur: 10 });
-      explosion(x, y, { couleurs: [c, "#e3c2ff", "#fff"], nombre: 140, force: 11, etoiles: .6, taille: 4 });
+      explosion(x, y, { couleurs: [c, "#e3c2ff", "#fff"], nombre: 110, force: 11, etoiles: .5, taille: 4 });
       annonceStyle(rar.nom.toUpperCase(), c, "a-epique");
     }
   },
@@ -98,8 +103,8 @@ export const SCENES = {
       flash("#ffd47a", 500);
       rayons(s, c, { duree: 3000, intensite: .85 });
       onde(x, y, c, { taille: 1300, duree: 1200, epaisseur: 14 });
-      explosion(x, y, { couleurs: ["#ffd47a", "#fff6c9", "#ffb21f", "#fff"], nombre: 220, force: 14, etoiles: .7, taille: 5 });
-      setTimeout(() => { sonFx.pieces(); pluie(["#ffd47a", "#ffb21f", "#fff1c2"], { nombre: 90, forme: "piece", vitesse: 3.5 }); }, 300);
+      explosion(x, y, { couleurs: ["#ffd47a", "#fff6c9", "#ffb21f", "#fff"], nombre: 150, force: 14, etoiles: .6, taille: 5 });
+      setTimeout(() => { sonFx.pieces(); pluie(["#ffd47a", "#ffb21f", "#fff1c2"], { nombre: 55, forme: "piece", vitesse: 3.5 }); }, 300);
       annonceStyle(rar.nom.toUpperCase(), c, "a-legendaire");
       setTimeout(() => s.classList.remove("leve"), 800);
     }
@@ -126,12 +131,12 @@ export const SCENES = {
       flash("#fff", 300);
       setTimeout(() => flash(c, 700), 150);
       rayons(s, c, { duree: 3800, intensite: 1 });
-      const arc = ["#ff2d55", "#ffb21f", "#b057ff", "#3f8cff", "#4fc27f", "#fff"];
+      const arc = ["#ff2d55", "#ff6a3c", "#ffb21f", "#ffd9c0", "#fff"];
       onde(x, y, "#ff2d55", { taille: 1600, duree: 1200, epaisseur: 18 });
       onde(x, y, "#ffb21f", { taille: 1300, duree: 1200, epaisseur: 10, delai: 150 });
-      onde(x, y, "#b057ff", { taille: 1000, duree: 1200, epaisseur: 6, delai: 300 });
-      explosion(x, y, { couleurs: arc, nombre: 260, force: 16, etoiles: .6, taille: 5 });
-      setTimeout(() => explosion(x, y, { couleurs: arc, nombre: 200, force: 20, etoiles: .8, taille: 6 }), 400);
+      onde(x, y, "#ffd9c0", { taille: 1000, duree: 1200, epaisseur: 6, delai: 300 });
+      explosion(x, y, { couleurs: arc, nombre: 150, force: 16, etoiles: .5, taille: 5 });
+      setTimeout(() => explosion(x, y, { couleurs: arc, nombre: 90, force: 20, etoiles: .6, taille: 5 }), 400);
       flammes(s.getBoundingClientRect(), ["#ff2d55", "#ff8a3c", "#ffd47a"], { nombre: 180, hauteur: 2 });
       annonceStyle(rar.nom.toUpperCase(), c, "a-mythique");
       await attendre(300);
@@ -157,7 +162,7 @@ export const SCENES = {
       rayons(s, "#fff1b0", { duree: 4500, intensite: 1 });
       onde(x, y, "#fff", { taille: 1800, duree: 1600, epaisseur: 20 });
       onde(x, y, "#ffe9a8", { taille: 1400, duree: 1600, epaisseur: 8, delai: 250 });
-      explosion(x, y, { couleurs: ["#fff", "#fff1b0", "#bfe8ff", "#ffd47a"], nombre: 300, force: 13, gravite: .02, etoiles: .9, taille: 6 });
+      explosion(x, y, { couleurs: ["#fff", "#fff1b0", "#bfe8ff", "#ffd47a"], nombre: 170, force: 13, gravite: .02, etoiles: .7, taille: 5 });
       pluie(["#ffffff", "#fff6d8"], { nombre: 120, forme: "plume", vitesse: 1.2, ondule: 3, duree: 400 });
       annonceStyle(rar.nom.toUpperCase(), c, "a-divine");
       await attendre(1200);
@@ -194,8 +199,8 @@ export const SCENES = {
       rayons(s, "#ff3cf0", { duree: 5000, intensite: 1 });
       const neon = ["#ff3cf0", "#7a00ff", "#5fe1ff", "#ffffff", "#ff2d55"];
       for(let i = 0; i < 4; i++) onde(x, y, neon[i], { taille: 2000 - i * 300, duree: 1400, epaisseur: 20 - i * 4, delai: i * 180 });
-      explosion(x, y, { couleurs: neon, nombre: 350, force: 22, etoiles: .5, taille: 6 });
-      setTimeout(() => explosion(x, y, { couleurs: neon, nombre: 250, force: 12, etoiles: 0, taille: 3 }), 500);
+      explosion(x, y, { couleurs: neon, nombre: 190, force: 22, etoiles: .45, taille: 5 });
+      setTimeout(() => explosion(x, y, { couleurs: neon, nombre: 110, force: 12, etoiles: 0, taille: 3 }), 500);
       setTimeout(() => emettre(Array.from({ length: 80 }, () => ({ x, y, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30,
         r: 6, c: "#ff3cf0", vie: 60, forme: "eclat", vr: .3 }))), 300);
       eclairs(x, y, "#ff3cf0", 8);
@@ -220,13 +225,13 @@ export const FINITIONS_FX = {
   },
   arcenciel(s, { x, y }){
     ["#ff5fa2", "#ffd35f", "#c6ff5f", "#5fe1ff", "#b057ff"].forEach((c, i) => onde(x, y, c, { taille: 1400 - i * 150, duree: 1200, epaisseur: 10, delai: i * 110 }));
-    explosion(x, y, { couleurs: ["#ff5fa2", "#ffd35f", "#c6ff5f", "#5fe1ff", "#b057ff"], nombre: 150, force: 12, etoiles: .8, taille: 5 });
+    explosion(x, y, { couleurs: ["#ff5fa2", "#ffd35f", "#c6ff5f", "#5fe1ff", "#b057ff"], nombre: 100, force: 12, etoiles: .6, taille: 4 });
     annonceStyle("ARC-EN-CIEL", "#5fe1ff", "a-arcenciel");
   },
   or(s, { x, y }){
     sonFx.pieces();
-    pluie(["#ffd47a", "#fff6c9", "#c9962e"], { nombre: 140, forme: "piece", vitesse: 4 });
-    explosion(x, y, { couleurs: ["#ffd47a", "#fff6c9", "#c9962e"], nombre: 120, force: 10, etoiles: .9 });
+    pluie(["#ffd47a", "#fff6c9", "#e0ad45"], { nombre: 70, forme: "piece", vitesse: 4 });
+    explosion(x, y, { couleurs: ["#ffd47a", "#fff6c9", "#c9962e"], nombre: 80, force: 10, etoiles: .6 });
     annonceStyle("ÉCLAT D'OR", "#ffd47a", "a-legendaire");
   },
   obsidienne(s, { x, y }){
@@ -252,5 +257,11 @@ export async function jouerRevelation(s, { rarete, finition, couleur, rar, rapid
     return;
   }
   await scene.apres(s, ctx());
+  const halo = { super_rare: 50, epique: 80, legendaire: 110, mythique: 130, divine: 140, interdite: 150 }[rarete];
+  if(halo){
+    const cs = rarete === "divine" ? ["#fff", "#fff1b0", "#ffe9a8"] : rarete === "interdite" ? ["#ff3cf0", "#5fe1ff", "#fff"] : rarete === "mythique" ? ["#ff2d55", "#ffb21f", "#fff"] : [couleur, "#fff"];
+    contour(s, cs, { nombre: halo, force: 1.8, etoiles: .45, taille: 2.8 });
+    setTimeout(() => contour(s, cs, { nombre: Math.round(halo * .6), force: 1.2, etoiles: .5, taille: 2.4 }), 700);
+  }
   if(finition !== "normale" && FINITIONS_FX[finition]) setTimeout(() => FINITIONS_FX[finition](s, ctx()), rarete === "commune" ? 100 : 900);
 }

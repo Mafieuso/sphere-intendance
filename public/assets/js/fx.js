@@ -3,6 +3,72 @@ import { contexte, sortieEffets, reglage, regler } from "./audio.js";
    particules, rayons de lumière, tremblement d'écran, sons de synthèse
    (aucun fichier audio à charger). */
 
+/* ---------- sprites lumineux pré-rendus ----------
+   Chaque particule est une petite image dessinée une seule fois par couleur
+   (halo, étincelle à quatre branches, plume, pièce, éclat, fumée), puis
+   posée en mode additif : les lumières s'additionnent comme de vraies lueurs. */
+const SPRITES = new Map();
+const T = 64;
+function rgb(c){
+  if(c.startsWith("#")){
+    let h = c.slice(1);
+    if(h.length === 3) h = [...h].map(x => x + x).join("");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  return [255, 255, 255];
+}
+const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
+const sombre = (c) => { const [r, g, b] = rgb(c); return (r * .3 + g * .59 + b * .11) < 70; };
+function sprite(type, couleur){
+  const cle = type + couleur;
+  let s = SPRITES.get(cle);
+  if(s) return s;
+  s = document.createElement("canvas");
+  s.width = s.height = T;
+  const c = s.getContext("2d"), k = rgb(couleur), m = T / 2;
+  if(type === "lueur"){
+    const g = c.createRadialGradient(m, m, 0, m, m, m);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.12, rgba(k, 1)); g.addColorStop(.35, rgba(k, .45)); g.addColorStop(1, rgba(k, 0));
+    c.fillStyle = g; c.fillRect(0, 0, T, T);
+  }else if(type === "etincelle"){
+    const g = c.createRadialGradient(m, m, 0, m, m, m * .45);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.3, rgba(k, .8)); g.addColorStop(1, rgba(k, 0));
+    c.fillStyle = g; c.fillRect(0, 0, T, T);
+    for(const [l, e, a] of [[m, 2.2, 0], [m, 2.2, Math.PI / 2], [m * .55, 1.4, Math.PI / 4], [m * .55, 1.4, -Math.PI / 4]]){
+      c.save(); c.translate(m, m); c.rotate(a);
+      const lg = c.createLinearGradient(-l, 0, l, 0);
+      lg.addColorStop(0, rgba(k, 0)); lg.addColorStop(.5, "rgba(255,255,255,1)"); lg.addColorStop(1, rgba(k, 0));
+      c.fillStyle = lg; c.beginPath(); c.ellipse(0, 0, l, e, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+  }else if(type === "plume"){
+    c.translate(m, m);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, m * .9);
+    g.addColorStop(0, rgba(k, .95)); g.addColorStop(.6, rgba(k, .5)); g.addColorStop(1, rgba(k, 0));
+    c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, m * .32, m * .92, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -m * .85); c.quadraticCurveTo(2, 0, 0, m * .85); c.stroke();
+  }else if(type === "piece"){
+    c.translate(m, m);
+    const g = c.createRadialGradient(-m * .25, -m * .3, 2, 0, 0, m * .8);
+    g.addColorStop(0, "#fffbe0"); g.addColorStop(.35, couleur); g.addColorStop(.85, rgba(k.map(x => x * .55), 1)); g.addColorStop(1, rgba(k.map(x => x * .35), 1));
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, m * .78, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(255,248,210,.9)"; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, m * .55, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.9)"; c.font = `700 ${m * .7}px Cinzel, serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("✦", 0, 2);
+  }else if(type === "eclat"){
+    c.translate(m, m);
+    const g = c.createLinearGradient(0, -m, 0, m);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.5, rgba(k, 1)); g.addColorStop(1, rgba(k.map(x => x * .4), 1));
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, -m * .9); c.lineTo(m * .3, m * .1); c.lineTo(0, m * .9); c.lineTo(-m * .22, -m * .05); c.closePath(); c.fill();
+    c.strokeStyle = "rgba(255,255,255,.7)"; c.lineWidth = 1; c.stroke();
+  }else if(type === "fumee"){
+    const g = c.createRadialGradient(m, m, 0, m, m, m);
+    g.addColorStop(0, rgba(k, .55)); g.addColorStop(.5, rgba(k, .25)); g.addColorStop(1, rgba(k, 0));
+    c.fillStyle = g; c.fillRect(0, 0, T, T);
+  }
+  SPRITES.set(cle, s);
+  return s;
+}
+
 /* ---------- fond animé : braises qui montent ---------- */
 export function fondAnime(){
   if(document.getElementById("braises")) return;
@@ -12,21 +78,23 @@ export function fondAnime(){
   let w, h;
   const taille = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
   taille(); addEventListener("resize", taille);
-  const couleurs = ["#ffb21f", "#ff5a3c", "#d8b25a", "#b057ff"];
-  const p = Array.from({ length: Math.min(70, Math.floor(innerWidth / 18)) }, () => nouvelle(true));
+  const couleurs = ["#ffb21f", "#ff7a3c", "#d8b25a", "#b057ff"];
+  const p = Array.from({ length: Math.min(60, Math.floor(innerWidth / 22)) }, () => nouvelle(true));
   function nouvelle(debut){
-    return { x: Math.random() * w, y: debut ? Math.random() * h : h + 10, r: Math.random() * 2 + .4,
-      v: Math.random() * .6 + .2, o: Math.random() * Math.PI * 2, c: couleurs[Math.floor(Math.random() * couleurs.length)], a: Math.random() * .6 + .2 };
+    return { x: Math.random() * w, y: debut ? Math.random() * h : h + 10, r: Math.random() * 5 + 3,
+      v: Math.random() * .5 + .15, o: Math.random() * Math.PI * 2, c: couleurs[Math.floor(Math.random() * couleurs.length)], a: Math.random() * .5 + .25 };
   }
+  let avant = 0;
   (function boucle(t){
+    const dt = Math.min(3, (t - avant) / 16.67 || 1); avant = t;
     ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";
     for(let i = 0; i < p.length; i++){
       const b = p[i];
-      b.y -= b.v; b.x += Math.sin(t / 1500 + b.o) * .3;
+      b.y -= b.v * dt; b.x += Math.sin(t / 1500 + b.o) * .3 * dt;
       if(b.y < -10) p[i] = nouvelle(false);
-      ctx.globalAlpha = b.a * (.6 + .4 * Math.sin(t / 400 + b.o));
-      ctx.fillStyle = b.c; ctx.shadowColor = b.c; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = b.a * (.55 + .45 * Math.sin(t / 500 + b.o));
+      ctx.drawImage(sprite("lueur", b.c), b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
     }
     requestAnimationFrame(boucle);
   })(0);
@@ -42,44 +110,100 @@ function assurerCalque(){
   const taille = () => { calque.width = innerWidth * devicePixelRatio; calque.height = innerHeight * devicePixelRatio; cctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
   taille(); addEventListener("resize", taille);
 }
+const PLAFOND = 1400; /* au-delà, on remplace les plus anciennes : la fluidité d'abord */
+function ajouter(p){
+  /* « Animations réduites » : on garde à peine un tiers des particules */
+  if(document.documentElement.classList.contains("reduit") && Math.random() < .65) return;
+  if(particules.length >= PLAFOND) particules.shift();
+  particules.push(p);
+}
 function animer(){
   if(enMarche) return;
   enMarche = true;
-  (function boucle(){
+  let avant = performance.now();
+  (function boucle(t){
+    const dt = Math.min(3, (t - avant) / 16.67); avant = t;
     cctx.clearRect(0, 0, innerWidth, innerHeight);
-    particules = particules.filter(p => p.vie > 0);
+    let n = 0;
     for(const p of particules){
-      p.vie -= 1; p.x += p.vx + (p.ondule ? Math.sin(p.vie / 12 + (p.phase || 0)) * p.ondule : 0); p.y += p.vy; p.vy += p.g;
-      const fr = p.frein ?? .985; p.vx *= fr; p.vy *= fr; p.rot += p.vr;
-      const a = Math.max(0, p.vie / p.vieMax);
-      cctx.globalAlpha = a; cctx.fillStyle = p.c; cctx.shadowColor = p.c; cctx.shadowBlur = 12;
-      cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
-      if(p.forme === "etoile"){ etoile(cctx, p.r * (0.6 + a * .4)); }
-      else if(p.forme === "plume"){ cctx.beginPath(); cctx.ellipse(0, 0, p.r * .35, p.r, 0, 0, Math.PI * 2); cctx.fill(); }
-      else if(p.forme === "piece"){ cctx.scale(Math.abs(Math.sin(p.vie / 6)) + .1, 1); cctx.beginPath(); cctx.arc(0, 0, p.r, 0, Math.PI * 2); cctx.fill(); }
-      else if(p.forme === "eclat"){ cctx.beginPath(); cctx.moveTo(0, -p.r * 1.6); cctx.lineTo(p.r * .5, 0); cctx.lineTo(0, p.r * 1.6); cctx.lineTo(-p.r * .5, 0); cctx.closePath(); cctx.fill(); }
-      else{ cctx.beginPath(); cctx.arc(0, 0, p.r * a + .3, 0, Math.PI * 2); cctx.fill(); }
-      cctx.restore();
+      p.vie -= dt;
+      if(p.vie <= 0) continue;
+      particules[n++] = p;
+      const fr = Math.pow(p.frein, dt);
+      p.vx *= fr; p.vy *= fr;
+      p.vy += p.g * dt;
+      p.x += (p.vx + (p.ondule ? Math.sin(p.vie / 12 + p.phase) * p.ondule : 0)) * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      const a = p.vie / p.vieMax;             /* 1 → 0 */
+      const entree = Math.min(1, (1 - a) * 10); /* apparition très brève */
+      let alpha = Math.min(1, a * 2.2) * entree;
+      let r = p.r;
+      const f = p.forme;
+      if(f === "etoile") r *= .55 + .45 * Math.abs(Math.sin(p.vie * .18 + p.phase));
+      else if(f === "flamme"){ r *= 1 + (1 - a) * 1.6; alpha *= .7; }
+      else if(f === "fumee"){ r *= 1 + (1 - a) * 2.5; alpha *= .5; }
+      else if(f === "eclair"){ r *= a; }
+      else if(f === "rond") r *= .4 + a * .6;
+      if(alpha <= .01) continue;
+      cctx.globalAlpha = alpha;
+      cctx.globalCompositeOperation = p.sombre || f === "piece" || f === "fumee" ? "source-over" : "lighter";
+      if(f === "trainee"){
+        /* étincelle étirée dans le sens de sa course */
+        const v = Math.hypot(p.vx, p.vy), l = Math.max(r * 2, Math.min(70, v * 4.5)) * (.5 + a * .5);
+        cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(Math.atan2(p.vy, p.vx));
+        cctx.drawImage(sprite("lueur", p.c), -l, -r, l * 1.4, r * 2);
+        cctx.restore();
+      }else if(f === "piece"){
+        cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot * .3);
+        cctx.scale(Math.max(.08, Math.abs(Math.sin(p.vie / 7 + p.phase))), 1);
+        cctx.drawImage(sprite("piece", p.c), -r, -r, r * 2, r * 2);
+        cctx.restore();
+      }else if(f === "plume" || f === "eclat"){
+        cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+        cctx.drawImage(sprite(f, p.c), -r, -r, r * 2, r * 2);
+        cctx.restore();
+      }else{
+        const type = f === "etoile" ? "etincelle" : f === "fumee" ? "fumee" : "lueur";
+        const d = f === "etoile" ? r * 3.2 : r * 2;
+        cctx.drawImage(sprite(type, p.c), p.x - d / 2, p.y - d / 2, d, d);
+      }
     }
+    particules.length = n;
+    cctx.globalAlpha = 1; cctx.globalCompositeOperation = "source-over";
     if(particules.length) requestAnimationFrame(boucle);
     else{ cctx.clearRect(0, 0, innerWidth, innerHeight); enMarche = false; }
-  })();
+  })(avant);
 }
-function etoile(c, r){
-  c.beginPath();
-  for(let i = 0; i < 8; i++){ const rr = i % 2 ? r * .35 : r; const a = i * Math.PI / 4; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-  c.closePath(); c.fill();
+function particule(o){
+  const p = { vx: 0, vy: 0, g: 0, frein: .985, rot: Math.random() * 6, vr: (Math.random() - .5) * .2, forme: "rond", ondule: 0, phase: Math.random() * 6.28, ...o };
+  p.vieMax = p.vie;
+  if(p.forme === "rond") p.forme = "lueur";
+  p.sombre = sombre(p.c) && p.forme !== "piece";
+  if(p.sombre && p.forme === "lueur") p.forme = "fumee";
+  return p;
 }
 
-/* Explosion de particules depuis un point (coordonnées écran). */
+/* Explosion de particules depuis un point (coordonnées écran) :
+   un éclair central, des étincelles qui filent, des lueurs qui flottent
+   et quelques étoiles qui scintillent plus longtemps. */
 export function explosion(x, y, { couleurs = ["#ffd47a"], nombre = 60, force = 8, gravite = .12, etoiles = .3, taille = 3 } = {}){
   assurerCalque();
+  ajouter(particule({ x, y, r: 40 + force * 9 + taille * 6, c: couleurs[0], vie: 16, forme: "lueur", frein: 1 }));
+  ajouter(particule({ x, y, r: 18 + force * 3, c: "#ffffff", vie: 10, forme: "lueur", frein: 1 }));
   for(let i = 0; i < nombre; i++){
-    const a = Math.random() * Math.PI * 2, v = Math.random() * force + force * .2;
-    const vie = 40 + Math.random() * 50;
-    particules.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - force * .2, g: gravite,
-      r: Math.random() * taille + 1, c: couleurs[i % couleurs.length], vie, vieMax: vie,
-      forme: Math.random() < etoiles ? "etoile" : "rond", rot: Math.random() * 6, vr: (Math.random() - .5) * .3 });
+    const a = Math.random() * Math.PI * 2, c = couleurs[i % couleurs.length];
+    const tirage = Math.random();
+    if(tirage < etoiles * .45){
+      const v = Math.random() * force * .7 + force * .45, vie = 50 + Math.random() * 50;
+      ajouter(particule({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, g: gravite * .15, frein: .955, r: taille * (1.6 + Math.random() * 1.8), c, vie, forme: "etoile" }));
+    }else if(tirage < .62){
+      const v = Math.random() * force * 1.6 + force * .5, vie = 28 + Math.random() * 34;
+      ajouter(particule({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: gravite * .6, frein: .93, r: taille * (.35 + Math.random() * .5) + .6, c: Math.random() < .25 ? "#ffffff" : c, vie, forme: "trainee" }));
+    }else{
+      const v = Math.random() * force * .8 + force * .4, vie = 34 + Math.random() * 40;
+      ajouter(particule({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - force * .1, g: gravite * .25, frein: .96, r: taille * (1.2 + Math.random() * 2.2), c, vie, forme: "lueur" }));
+    }
   }
   animer();
 }
@@ -87,11 +211,12 @@ export function explosion(x, y, { couleurs = ["#ffd47a"], nombre = 60, force = 8
 /* Pluie d'étincelles depuis une ligne (déchirure du booster). */
 export function etincellesLigne(x1, x2, y, couleurs = ["#ffd47a", "#fff"]){
   assurerCalque();
-  for(let i = 0; i < 70; i++){
-    const vie = 30 + Math.random() * 30;
-    particules.push({ x: x1 + Math.random() * (x2 - x1), y, vx: (Math.random() - .5) * 4, vy: -Math.random() * 7 - 1, g: .25,
-      r: Math.random() * 2 + .5, c: couleurs[i % couleurs.length], vie, vieMax: vie, forme: "rond", rot: 0, vr: 0 });
+  for(let i = 0; i < 60; i++){
+    const vie = 24 + Math.random() * 30;
+    ajouter(particule({ x: x1 + Math.random() * (x2 - x1), y, vx: (Math.random() - .5) * 5, vy: -Math.random() * 7 - 1.5, g: .28, frein: .97,
+      r: Math.random() * 1.4 + .8, c: couleurs[i % couleurs.length], vie, forme: "trainee" }));
   }
+  for(let i = 0; i < 10; i++) ajouter(particule({ x: x1 + Math.random() * (x2 - x1), y, vx: (Math.random() - .5) * 2, vy: -Math.random() * 2, g: .02, frein: .96, r: 4 + Math.random() * 4, c: couleurs[0], vie: 40, forme: "etoile" }));
   animer();
 }
 
@@ -195,11 +320,7 @@ export const son = {
 /* Particule libre : { x, y, vx, vy, g, r, c, vie, forme, ondule } */
 export function emettre(liste){
   assurerCalque();
-  for(const p of liste){
-    p.vieMax = p.vie; p.rot ??= Math.random() * 6; p.vr ??= (Math.random() - .5) * .2;
-    p.g ??= 0; p.forme ??= "rond"; p.frein ??= .985;
-    particules.push(p);
-  }
+  for(const p of liste) ajouter(particule(p));
   animer();
 }
 const aleat = (a, b) => a + Math.random() * (b - a);
@@ -251,7 +372,7 @@ export function vortex(x, y, couleurs, { nombre = 120, rayon = 320, duree = 60 }
     const vie = duree * aleat(.7, 1);
     /* vitesse vers le centre + composante tangentielle pour la spirale */
     return { x: px, y: py, vx: (x - px) / vie + Math.cos(a + Math.PI / 2) * 2.5, vy: (y - py) / vie + Math.sin(a + Math.PI / 2) * 2.5,
-      frein: 1, r: aleat(1, 3), c: choisir(couleurs), vie };
+      frein: 1, r: aleat(1, 2.4), c: choisir(couleurs), vie, forme: Math.random() < .8 ? "trainee" : "etoile" };
   }));
 }
 
@@ -259,7 +380,7 @@ export function vortex(x, y, couleurs, { nombre = 120, rayon = 320, duree = 60 }
 export function pluie(couleurs, { nombre = 80, forme = "rond", vitesse = 2, ondule = 1.5, duree = 220 } = {}){
   emettre(Array.from({ length: nombre }, () => ({
     x: aleat(0, innerWidth), y: aleat(-200, -10), vx: aleat(-.5, .5), vy: aleat(vitesse * .5, vitesse * 1.3),
-    g: .01, frein: 1, r: forme === "plume" ? aleat(5, 9) : forme === "piece" ? aleat(4, 7) : aleat(1, 3),
+    g: .01, frein: 1, r: forme === "plume" ? aleat(7, 12) : forme === "piece" ? aleat(7, 11) : aleat(2, 5),
     c: choisir(couleurs), vie: duree * aleat(.7, 1.2), forme, ondule, phase: Math.random() * 6
   })));
 }
@@ -270,8 +391,8 @@ export function flammes(rect, couleurs, { nombre = 120, hauteur = 1, forme = "ro
     const cote = Math.random();
     const x = cote < .5 ? aleat(rect.left - 20, rect.right + 20) : (cote < .75 ? rect.left : rect.right) + aleat(-15, 15);
     const y = cote < .5 ? rect.bottom + aleat(-10, 10) : aleat(rect.top, rect.bottom);
-    return { x, y, vx: aleat(-.6, .6), vy: -aleat(1.5, 4) * hauteur, g: -.02, frein: .99, r: aleat(taille * .5, taille * 1.5),
-      c: choisir(couleurs), vie: aleat(40, 90), forme, ondule: .6, phase: Math.random() * 6 };
+    return { x, y, vx: aleat(-.6, .6), vy: -aleat(1.5, 4) * hauteur, g: -.02, frein: .99, r: aleat(taille * 1.2, taille * 2.6),
+      c: choisir(couleurs), vie: aleat(40, 80), forme: forme === "rond" ? "flamme" : forme, ondule: .6, phase: Math.random() * 6 };
   }));
 }
 
@@ -345,13 +466,43 @@ export function voile(couleur, { montee = 800, tenue = 300, descente = 900 } = {
 
 /* Grand titre, avec une variante de style par rareté. */
 export function annonceStyle(texte, couleur, style = ""){
+  const duree = style === "a-interdite" || style === "a-divine" ? 2800 : 2100;
+  const b = document.createElement("div");
+  b.className = `annonce-bandeau ${style}`;
+  b.style.setProperty("--c", couleur);
+  b.style.animationDuration = `${duree}ms`;
+  b.innerHTML = "<i></i><i></i>";
   const a = document.createElement("div");
   a.className = `annonce ${style}`;
   a.textContent = texte;
   a.dataset.texte = texte;
   a.style.setProperty("--c", couleur);
-  document.body.append(a);
-  setTimeout(() => a.remove(), style === "a-interdite" || style === "a-divine" ? 2800 : 1900);
+  document.body.append(b, a);
+  /* quelques étincelles qui filent le long du bandeau */
+  const y = innerHeight * .22 + Math.min(innerWidth * .04, 48);
+  emettre(Array.from({ length: 26 }, (_, i) => {
+    const dir = i % 2 ? 1 : -1;
+    return { x: innerWidth / 2 + aleat(-60, 60), y: y + aleat(-6, 6), vx: dir * aleat(6, 16), vy: aleat(-.6, .6), frein: .955,
+      r: aleat(1, 2.2), c: i % 3 ? couleur : "#ffffff", vie: aleat(30, 55), forme: "trainee" };
+  }));
+  setTimeout(() => { a.remove(); b.remove(); }, duree);
+}
+
+/* Étincelles qui naissent tout autour du cadre d'une carte et s'en échappent. */
+export function contour(el, couleurs, { nombre = 60, force = 1.4, etoiles = .35, taille = 2.4 } = {}){
+  const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  emettre(Array.from({ length: nombre }, () => {
+    const t = Math.random() * 2 * (b.width + b.height);
+    let x, y;
+    if(t < b.width){ x = b.left + t; y = b.top; }
+    else if(t < b.width + b.height){ x = b.right; y = b.top + t - b.width; }
+    else if(t < 2 * b.width + b.height){ x = b.right - (t - b.width - b.height); y = b.bottom; }
+    else { x = b.left; y = b.bottom - (t - 2 * b.width - b.height); }
+    const a = Math.atan2(y - cy, x - cx), v = aleat(.4, 1.6) * force;
+    const etoile = Math.random() < etoiles;
+    return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .4, g: -.01, frein: .975, r: etoile ? aleat(taille * 1.3, taille * 2.4) : aleat(taille * .6, taille * 1.4),
+      c: choisir(couleurs), vie: aleat(45, 95), forme: etoile ? "etoile" : "lueur" };
+  }));
 }
 
 /* Sons supplémentaires */

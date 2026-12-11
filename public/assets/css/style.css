@@ -1221,3 +1221,57 @@ html.reduit .pack3d, html.reduit .pack-corps::after, html.reduit .slot.presage .
 .rp-jauge i{ --rc: #ffd47a; }
 .badge-meilleure, .recap.multiple .badge-meilleure{ top: auto; bottom: -30px; }
 .recap-carte.meilleure{ margin-bottom: 18px; }
+
+/* ---------- effets d'obtention, version soignée ---------- */
+/* onde : anneau de lumière dégradé au lieu d'un trait plein */
+.onde{ border: 0; box-shadow: none;
+  background: radial-gradient(circle closest-side, transparent calc(100% - var(--e) * 2.6), color-mix(in srgb, var(--c) 55%, transparent) calc(100% - var(--e) * 1.4),
+    #fff calc(100% - var(--e) * .7), color-mix(in srgb, var(--c) 70%, transparent) calc(100% - var(--e) * .3), transparent 100%);
+  filter: blur(1.5px); animation-name: onde-douce; animation-timing-function: cubic-bezier(.15,.75,.3,1); }
+@keyframes onde-douce{ 0%{ scale: .05; opacity: 0; } 8%{ opacity: 1; } 100%{ scale: 1; opacity: 0; } }
+/* rayons : faisceaux flous, deux couches qui tournent en sens contraire */
+.rayons{ background: repeating-conic-gradient(from 0deg, transparent 0deg, color-mix(in srgb, var(--c) 80%, #fff) 5deg, transparent 11deg, transparent 24deg);
+  filter: blur(5px); -webkit-mask: radial-gradient(circle, #000 0%, #000a 22%, transparent 60%); mask: radial-gradient(circle, #000 0%, #000a 22%, transparent 60%);
+  opacity: calc(.2 + var(--i) * .45); animation: rayons-tourne 14s linear infinite, rayons-entre .9s cubic-bezier(.2,.8,.2,1); }
+.rayons::before{ content: ""; position: absolute; inset: 8%; border-radius: 50%;
+  background: repeating-conic-gradient(from 7deg, transparent 0deg, #fff 2deg, transparent 5deg, transparent 31deg); filter: blur(3px); opacity: .55;
+  animation: rayons-tourne 9s linear infinite reverse; }
+.rayons::after{ content: ""; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 70%, #fff), transparent 70%); filter: blur(20px); opacity: .7; }
+/* flash : jaillit du centre au lieu de recouvrir tout l'écran à plat */
+.flash{ -webkit-mask: radial-gradient(circle at 50% 50%, #000 0%, #000c 25%, transparent 80%); mask: radial-gradient(circle at 50% 50%, #000 0%, #000c 25%, transparent 80%);
+  animation-timing-function: cubic-bezier(.1,.7,.3,1); }
+@keyframes flash-fond{ from{ opacity: .85; } to{ opacity: 0; } }
+/* pilier : plus haut, plus net au cœur, poussière qui y flotte */
+.pilier{ background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--c) 40%, transparent) 30%, color-mix(in srgb, var(--c) 60%, transparent) 100%); filter: blur(14px); }
+.pilier::after{ inset: 0 38%; background: linear-gradient(to bottom, transparent, #fffbe8cc 50%, #fff); filter: blur(6px); }
+/* auréole : anneau de lumière doux au lieu d'un trait épais */
+.aureole{ border-width: 3px; border-color: #fffbe8; box-shadow: 0 0 12px var(--c), 0 0 30px var(--c), 0 0 60px #fff8, inset 0 0 14px var(--c); filter: blur(.4px); }
+
+/* grands titres : lettres taillées, reflet qui passe, bandeau de lumière derrière */
+.annonce{ font-size: clamp(1.9rem, 6.5vw, 5rem); letter-spacing: .14em; padding: 0 .2em;
+  background-image: linear-gradient(180deg, #fff 0%, #fff 40%, color-mix(in srgb, var(--c) 45%, #fff) 60%, color-mix(in srgb, var(--c) 80%, #fff) 100%);
+  color: transparent; -webkit-background-clip: text; background-clip: text;
+  text-shadow: none; filter: drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 28px color-mix(in srgb, var(--c) 60%, transparent)) drop-shadow(0 3px 0 #0009);
+  animation: annonce-v2 2.1s cubic-bezier(.2,1,.3,1) forwards; }
+@keyframes annonce-v2{
+  0%{ opacity: 0; scale: 1.6; letter-spacing: .5em; filter: blur(12px) drop-shadow(0 0 10px var(--c)); }
+  14%{ opacity: 1; scale: 1; letter-spacing: .14em; filter: blur(0) drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 28px var(--c)) drop-shadow(0 3px 0 #0009); }
+  80%{ opacity: 1; scale: 1.03; }
+  100%{ opacity: 0; scale: 1.06; letter-spacing: .2em; filter: blur(4px) drop-shadow(0 0 10px var(--c)); } }
+.annonce.a-epique{ animation: annonce-v2 2.1s cubic-bezier(.2,1,.3,1) forwards; }
+.annonce.a-legendaire{ animation: annonce-v2 2.1s cubic-bezier(.2,1,.3,1) forwards, or-coule 1.6s linear infinite; }
+.annonce.a-mythique, .annonce.a-arcenciel{ animation: annonce-v2 2.1s cubic-bezier(.2,1,.3,1) forwards, or-coule 1.4s linear infinite; font-size: clamp(2rem, 7.5vw, 5.8rem); }
+.annonce.a-divine{ background-image: linear-gradient(180deg, #fff, #fffbe8 60%, #ffe29a); color: transparent; text-shadow: none;
+  filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 40px #ffe9a8); letter-spacing: .2em; }
+.annonce.a-interdite{ background: none; color: #fff; filter: none; text-shadow: 0 0 14px #ff3cf0, 0 0 40px #7a00ff; }
+.annonce-bandeau{ position: fixed; left: 50%; top: calc(22% + clamp(.95rem, 3.25vw, 2.5rem)); z-index: 259; pointer-events: none; translate: -50% -50%;
+  width: min(1100px, 96vw); height: clamp(70px, 11vw, 130px); animation: bandeau 2.1s cubic-bezier(.2,1,.3,1) forwards; }
+.annonce-bandeau::before{ content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%); filter: blur(8px); }
+.annonce-bandeau i{ position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--c) 25%, #fff 50%, var(--c) 75%, transparent);
+  box-shadow: 0 0 10px var(--c), 0 0 2px #fff; }
+.annonce-bandeau i:first-child{ top: 6%; } .annonce-bandeau i:last-child{ bottom: 6%; }
+@keyframes bandeau{ 0%{ opacity: 0; scale: .1 1; } 12%{ opacity: 1; scale: 1 1; } 80%{ opacity: 1; } 100%{ opacity: 0; scale: 1.08 .6; } }
+.annonce-bandeau.a-interdite i{ background: linear-gradient(90deg, transparent, #ff3cf0, #5fe1ff, #ff3cf0, transparent); }
+html.reduit .annonce-bandeau{ display: none; }
+.annonce.a-mythique{ background-image: linear-gradient(90deg, #ff2d55, #ff8a3c, #ffe29a, #fff, #ffb21f, #ff2d55); background-size: 300% 100%; }
