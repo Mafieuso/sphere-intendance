@@ -11,20 +11,58 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
     return { total, parFin, meilleure: ordreFin.find(f => parFin[f] > 0) || "normale" };
   };
 
-  filtres.innerHTML = `
-    <select data-f="faction"><option value="">Toutes les factions</option>${regles.FACTIONS.map(f => `<option value="${f.id}">${f.embleme} ${f.nom}</option>`).join("")}</select>
-    <select data-f="rarete"><option value="">Toutes les raretés</option>${regles.RARETES.map(r => `<option value="${r.id}">${r.nom}</option>`).join("")}</select>
-    ${collection ? `<select data-f="possede"><option value="">Possédées et manquantes</option><option value="oui">Possédées</option><option value="non">Manquantes</option></select>` : ""}
-    <input data-f="texte" placeholder="Rechercher un nom…">`;
+  const params = new URLSearchParams(location.search);
+  const etat = { faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: "numero" };
+  const compte = (f) => cartes.filter(f).length;
+  const puce = (groupe, val, texte, couleur = "", n = null) =>
+    `<button class="puce ${etat[groupe] === val ? "actif" : ""}" data-g="${groupe}" data-v="${val}" ${couleur ? `style="--pc:${couleur}"` : ""}>${texte}${n !== null ? `<small>${n}</small>` : ""}</button>`;
+  const rangR = Object.fromEntries(regles.RARETES.map((r, i) => [r.id, i]));
+
+  function dessinerFiltres(){
+    filtres.innerHTML = `
+      <div class="filtres-haut">
+        <label class="recherche"><span>⌕</span><input data-t="texte" placeholder="Rechercher un personnage…" value="${etat.texte}"></label>
+        <select data-t="tri">
+          <option value="numero">Trier par numéro</option>
+          <option value="rarete-desc">Plus rares d'abord</option>
+          <option value="rarete-asc">Plus communes d'abord</option>
+          <option value="nom">Par nom</option>
+          <option value="attaque">Par attaque</option>
+        </select>
+      </div>
+      <div class="puces">${puce("faction", "", "Toutes")}${regles.FACTIONS.filter(f => compte(c => c.faction === f.id)).map(f => puce("faction", f.id, `${f.embleme} ${f.nom}`, f.couleur, compte(c => c.faction === f.id))).join("")}</div>
+      <div class="puces">${puce("rarete", "", "Toutes raretés")}${regles.RARETES.filter(r => compte(c => c.rarete === r.id)).map(r => puce("rarete", r.id, r.nom, r.couleur, compte(c => c.rarete === r.id))).join("")}</div>
+      ${collection ? `<div class="puces">${puce("possede", "", "Tout")}${puce("possede", "oui", "✔ Possédées")}${puce("possede", "non", "✖ Manquantes")}</div>` : ""}
+      <p class="pale compte-resultats" id="compte-resultats"></p>`;
+    filtres.querySelector("[data-t=tri]").value = etat.tri;
+  }
+  filtres.addEventListener("click", (e) => {
+    const b = e.target.closest(".puce");
+    if(!b) return;
+    etat[b.dataset.g] = b.dataset.v;
+    filtres.querySelectorAll(`.puce[data-g="${b.dataset.g}"]`).forEach(x => x.classList.toggle("actif", x === b));
+    dessiner();
+  });
+  filtres.addEventListener("input", (e) => { if(e.target.dataset.t){ etat[e.target.dataset.t] = e.target.value; dessiner(); } });
 
   function dessiner(){
-    const v = Object.fromEntries([...filtres.querySelectorAll("[data-f]")].map(e => [e.dataset.f, e.value.trim().toLowerCase()]));
+    const v = { ...etat, texte: etat.texte.trim().toLowerCase() };
     conteneur.innerHTML = "";
     const liste = cartes.filter(c =>
       (!v.faction || c.faction === v.faction) &&
       (!v.rarete || c.rarete === v.rarete) &&
       (!v.texte || `${c.nom} ${c.titre}`.toLowerCase().includes(v.texte)) &&
       (!v.possede || (possession(c.id).total > 0) === (v.possede === "oui")));
+    const tris = {
+      numero: (a, b) => a.numero - b.numero,
+      "rarete-desc": (a, b) => rangR[b.rarete] - rangR[a.rarete] || a.numero - b.numero,
+      "rarete-asc": (a, b) => rangR[a.rarete] - rangR[b.rarete] || a.numero - b.numero,
+      nom: (a, b) => a.nom.localeCompare(b.nom, "fr"),
+      attaque: (a, b) => (b.attaque || 0) - (a.attaque || 0)
+    };
+    liste.sort(tris[v.tri] || tris.numero);
+    const cr = filtres.querySelector("#compte-resultats");
+    if(cr) cr.textContent = `${liste.length} carte${liste.length > 1 ? "s" : ""} affichée${liste.length > 1 ? "s" : ""}`;
     if(!liste.length) conteneur.innerHTML = `<p class="pale">Aucune carte ne correspond.</p>`;
     for(const c of liste){
       const p = possession(c.id);
@@ -37,10 +75,14 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
         const detail = ordreFin.filter(f => p.parFin[f]).map(f => `${regles.FINITIONS.find(x => x.id === f).nom} ×${p.parFin[f]}`).join(" · ");
         slot.insertAdjacentHTML("beforeend", `<p class="pale centre" style="font-size:.85rem;margin:8px 0 0">${detail}</p>`);
       }
-      slot.addEventListener("click", () => !absente && agrandir(c, regles, { finition: p?.meilleure || "normale" }));
+      slot.addEventListener("click", () => !absente && agrandir(c, regles, {
+        liste: liste.filter(x => !collection || possession(x.id).total > 0),
+        finitionDe: (x) => possession(x.id)?.meilleure || "normale",
+        possession: collection ? (x) => { const q = possession(x.id); return `<b>Tu en as ${q.total}</b><br>${ordreFin.filter(f => q.parFin[f]).map(f => `${regles.FINITIONS.find(y => y.id === f).nom} ×${q.parFin[f]}`).join(" · ")}`; } : null
+      }));
       conteneur.append(slot);
     }
   }
-  filtres.addEventListener("input", dessiner);
+  dessinerFiltres();
   dessiner();
 }

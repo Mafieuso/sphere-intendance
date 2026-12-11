@@ -379,7 +379,11 @@ app.get("/api/admin/stats", admin, asyncRoute(async (req, res) => {
 app.use("/api", (req, res) => erreur(res, 404, "Route inconnue."));
 
 /* ---------- site ---------- */
-app.use(express.static(path.join(RACINE, "public"), { extensions: ["html"] }));
+app.use(express.static(path.join(RACINE, "public"), {
+  extensions: ["html"],
+  /* les pages, scripts et styles sont revalidés à chaque visite : une mise à jour du site est vue tout de suite */
+  setHeaders: (res, fichier) => { if(/\.(html|js|css)$/.test(fichier)) res.set("Cache-Control", "no-cache"); }
+}));
 
 export async function demarrer(){
   await initStockage(RACINE);

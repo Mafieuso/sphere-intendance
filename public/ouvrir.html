@@ -16,7 +16,7 @@ import { initPage, api, yulles } from "/assets/js/api.js";
 import { pageOuverture } from "/assets/js/page-ouverture.js";
 
 let moi = await initPage({ actif: "ouvrir", exige: "joueur" });
-const majPastille = () => { const p = document.querySelector('.nav a[href="/ouvrir"] .pastille'); if(p) p.textContent = moi.boosters || ""; };
+const majPastille = () => { const a = document.querySelector('.btn-boosters'); if(!a) return; a.querySelector('.pastille').textContent = moi.boosters; a.classList.toggle('plein', moi.boosters > 0); };
 
 await pageOuverture({
   racine: document.getElementById("racine"),

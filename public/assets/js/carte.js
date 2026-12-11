@@ -54,12 +54,56 @@ export function incliner(el){
   el.addEventListener("pointerleave", () => { el.style.transform = ""; });
 }
 
-/* Affiche une carte en grand par-dessus la page. */
+/* Affiche une carte en grand par-dessus la page, avec sa fiche.
+   options.liste : cartes voisines pour passer de l'une à l'autre (flèches). */
 export function agrandir(c, regles, options = {}){
+  const { liste = null, finitionDe = null, possession = null } = options;
+  let index = liste ? liste.findIndex(x => x.id === c.id) : -1;
   const v = document.createElement("div");
-  v.className = "voile";
-  v.append(creerCarte(c, regles, options));
-  v.addEventListener("click", (e) => { if(e.target === v) v.remove(); });
-  document.addEventListener("keydown", function esc(e){ if(e.key === "Escape"){ v.remove(); document.removeEventListener("keydown", esc); } });
+  v.className = "voile voile-carte";
+  const fermer = () => { v.classList.add("ferme"); setTimeout(() => v.remove(), 200); document.removeEventListener("keydown", clavier); };
+  function afficher(carte){
+    const rar = regles.RARETES.find(r => r.id === carte.rarete) || regles.RARETES[0];
+    const fac = regles.FACTIONS.find(f => f.id === carte.faction) || regles.FACTIONS.at(-1);
+    const finition = finitionDe ? finitionDe(carte) : (options.finition || "normale");
+    const p = possession ? possession(carte) : null;
+    v.style.setProperty("--rc", rar.couleur);
+    v.innerHTML = `
+      <button class="fermer" title="Fermer (Échap)">✕</button>
+      ${liste ? `<button class="fleche g" title="Précédente">‹</button><button class="fleche d" title="Suivante">›</button>` : ""}
+      <div class="fiche-carte">
+        <div class="fiche-visuel"></div>
+        <div class="fiche-infos">
+          <span class="etiquette" style="color:${rar.couleur}">${rar.nom}</span>
+          <h2>${echapper(carte.nom)}</h2>
+          <p class="pale fiche-titre">${echapper(carte.titre || "")}</p>
+          <dl>
+            <dt>Faction</dt><dd style="color:${fac.couleur}">${fac.embleme} ${fac.nom}</dd>
+            ${carte.magie && carte.magie !== "—" ? `<dt>Magie</dt><dd>${echapper(carte.magie)}</dd>` : ""}
+            <dt>Numéro</dt><dd>N° ${String(carte.numero || 0).padStart(3, "0")}</dd>
+            ${carte.serie ? `<dt>Série</dt><dd>${echapper(carte.serie)}</dd>` : ""}
+            <dt>Stats</dt><dd>Coût ${carte.cout ?? 0} · ⚔ ${carte.attaque ?? 0} · 🛡 ${carte.defense ?? 0}</dd>
+          </dl>
+          ${p ? `<div class="fiche-possession">${p}</div>` : ""}
+          <p class="pale aide-fiche">Bouge la souris sur la carte pour la faire pivoter.</p>
+        </div>
+      </div>`;
+    const el = creerCarte(carte, regles, { finition });
+    v.querySelector(".fiche-visuel").append(el);
+    v.querySelector(".fermer").onclick = fermer;
+    if(liste){
+      v.querySelector(".g").onclick = (e) => { e.stopPropagation(); aller(-1); };
+      v.querySelector(".d").onclick = (e) => { e.stopPropagation(); aller(1); };
+    }
+  }
+  function aller(d){ index = (index + d + liste.length) % liste.length; afficher(liste[index]); }
+  function clavier(e){
+    if(e.key === "Escape") fermer();
+    if(liste && e.key === "ArrowLeft") aller(-1);
+    if(liste && e.key === "ArrowRight") aller(1);
+  }
+  v.addEventListener("click", (e) => { if(e.target === v || e.target.classList.contains("fiche-carte")) fermer(); });
+  document.addEventListener("keydown", clavier);
+  afficher(c);
   document.body.append(v);
 }

@@ -9,15 +9,14 @@
 <body>
 <main class="page">
   <h1>Ma collection</h1>
-  <div class="panneau" style="display:flex;gap:30px;flex-wrap:wrap;align-items:center;margin-bottom:24px">
-    <div><span class="prix" id="avancement"></span><div class="pale">cartes différentes</div></div>
-    <div><span class="prix" id="total"></span><div class="pale">cartes au total</div></div>
-    <div><span class="prix" id="ouverts"></span><div class="pale">boosters ouverts</div></div>
-    <div style="flex:1;min-width:200px">
-      <div style="height:12px;background:#0008;border-radius:99px;overflow:hidden;border:1px solid var(--ligne)">
-        <div id="barre" style="height:100%;background:linear-gradient(90deg,var(--or),var(--or-vif));width:0;transition:width 1s"></div>
-      </div>
+  <div class="panneau bilan revele">
+    <div class="anneau" id="anneau"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="fond-anneau"/><circle cx="60" cy="60" r="52" class="plein-anneau" id="arc"/></svg><div><b id="pourcent">0%</b><small>complété</small></div></div>
+    <div class="chiffres">
+      <div><span class="prix" id="avancement"></span><div class="pale">cartes différentes</div></div>
+      <div><span class="prix" id="total"></span><div class="pale">cartes au total</div></div>
+      <div><span class="prix" id="ouverts"></span><div class="pale">boosters ouverts</div></div>
     </div>
+    <div class="par-rarete" id="par-rarete"></div>
   </div>
   <div class="filtres" id="filtres"></div>
   <div class="grille-cartes" id="grille"></div>
@@ -36,7 +35,13 @@ const total = Object.values(moi.collection).reduce((a, b) => a + b, 0);
 document.getElementById("avancement").textContent = `${possedees.size} / ${cartes.length}`;
 document.getElementById("total").textContent = total;
 document.getElementById("ouverts").textContent = moi.ouverts;
-requestAnimationFrame(() => document.getElementById("barre").style.width = `${cartes.length ? possedees.size / cartes.length * 100 : 0}%`);
+const ratio = cartes.length ? possedees.size / cartes.length : 0;
+document.getElementById("pourcent").textContent = `${Math.round(ratio * 100)}%`;
+requestAnimationFrame(() => document.getElementById("arc").style.strokeDashoffset = 327 * (1 - ratio));
+document.getElementById("par-rarete").innerHTML = R.RARETES.filter(r => cartes.some(c => c.rarete === r.id)).map(r => {
+  const toutes = cartes.filter(c => c.rarete === r.id), eues = toutes.filter(c => possedees.has(c.id)).length;
+  return `<div class="ligne-rarete" style="--rc:${r.couleur}"><span>${r.nom}</span><div class="jauge"><i style="width:${eues / toutes.length * 100}%"></i></div><b>${eues}/${toutes.length}</b></div>`;
+}).join("");
 
 galerie({ conteneur: document.getElementById("grille"), filtres: document.getElementById("filtres"), cartes, regles: R, collection: moi.collection });
 </script>

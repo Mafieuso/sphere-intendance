@@ -9,57 +9,64 @@
 <body>
 <main class="page">
   <section class="hero">
-    <div>
-      <p class="titre pale" id="sous-titre" style="letter-spacing:.3em;font-size:.85rem"></p>
+    <div class="hero-texte">
+      <p class="titre pale sur-titre" id="sous-titre"></p>
       <h1 id="nom-jeu"></h1>
       <p class="sous">Les figures de Yügen, gravées sur des cartes. Achète des boosters en jeu, ouvre-les ici, et complète ta collection : rois, démons, disciples et traîtres.</p>
-      <p style="display:flex;gap:12px;flex-wrap:wrap;margin-top:24px" id="actions"></p>
+      <p class="hero-actions" id="actions"></p>
+      <div class="compteurs" id="compteurs"></div>
     </div>
     <div class="eventail" id="eventail"></div>
   </section>
 
-  <section class="panneau bandeau-demo revele" style="margin-top:20px">
-    <div style="position:relative">
-      <h2 style="margin:0 0 6px">Ouvre un booster gratuitement</h2>
-      <p class="pale" style="margin:0">Déchire le paquet, retourne les cartes, tente l'Interdite. Démo illimitée, sans compte.</p>
+  <section class="bandeau-demo revele">
+    <img class="bandeau-booster" src="/img/site/booster" alt="">
+    <div class="bandeau-texte">
+      <h2>Ouvre un booster gratuitement</h2>
+      <p class="pale">Déchire le paquet, retourne les cartes, tente l'Interdite. Démo illimitée, sans compte.</p>
     </div>
-    <a class="btn" href="/demo" style="position:relative">Essayer la démo ✦</a>
+    <a class="btn grand" href="/demo">Essayer la démo ✦</a>
   </section>
 
-  <section class="revele" style="margin-top:30px">
-    <h2 class="centre">Les cartes de Yügen</h2>
+  <section class="revele bloc">
+    <h2 class="titre-section">Les cartes de Yügen</h2>
     <div class="defile"><div class="defile-piste" id="defile"></div></div>
+    <p class="centre"><a class="btn sec" href="/codex">Voir tout le Codex →</a></p>
   </section>
 
-  <section class="panneau revele" style="margin-top:20px">
-    <h2>Comment ça marche</h2>
+  <section class="revele bloc">
+    <h2 class="titre-section">Comment ça marche</h2>
     <div class="etapes">
-      <div class="etape"><b>1. Connecte-toi</b>Avec ton compte Steam, celui du serveur. Ta collection y est liée.</div>
-      <div class="etape"><b>2. Paie en jeu</b>Trouve un vendeur sur le serveur et paie tes boosters en Yulles.</div>
-      <div class="etape"><b>3. Ouvre</b>Le vendeur crédite ton compte : tes boosters t'attendent ici, 7 cartes chacun.</div>
-      <div class="etape"><b>4. Collectionne</b>9 raretés, de Commune à Interdite, et 6 finitions : Holo, Holo inversé, Arc-en-ciel, Éclat d'Or, Obsidienne…</div>
+      <div class="etape"><span class="etape-n">1</span><span class="etape-ic">⚿</span><b>Connecte-toi</b>Avec ton compte Steam, celui du serveur. Ta collection y est liée.</div>
+      <div class="etape"><span class="etape-n">2</span><span class="etape-ic">⚖</span><b>Paie en jeu</b>Trouve un vendeur sur le serveur et paie tes boosters en Yulles.</div>
+      <div class="etape"><span class="etape-n">3</span><span class="etape-ic">✂</span><b>Ouvre</b>Le vendeur crédite ton compte : tes boosters t'attendent ici, <span class="js-taille">7</span> cartes chacun.</div>
+      <div class="etape"><span class="etape-n">4</span><span class="etape-ic">❖</span><b>Collectionne</b>9 raretés et 6 finitions : chaque booster peut cacher une légende.</div>
     </div>
   </section>
 
-  <section class="grille-2 revele" style="margin-top:20px">
-    <div class="panneau">
+  <section class="revele bloc">
+    <h2 class="titre-section">L'échelle des raretés</h2>
+    <p class="centre pale">Chance d'en avoir au moins une dans un booster.</p>
+    <div class="echelle" id="echelle"></div>
+    <div class="finitions" id="finitions"></div>
+  </section>
+
+  <section class="revele bloc">
+    <h2 class="titre-section">Les factions</h2>
+    <div class="factions" id="factions"></div>
+  </section>
+
+  <section class="grille-2 revele bloc">
+    <div class="panneau tarif">
       <h2>Tarifs</h2>
-      <p class="pale" style="margin:0">Booster de <span id="taille"></span> cartes</p>
-      <p class="prix" id="prix-booster" style="margin:0 0 14px"></p>
-      <p class="pale" style="margin:0">Commander la carte de ton personnage</p>
-      <p class="prix" id="prix-commande" style="margin:0"></p>
-      <p class="pale" style="font-size:.95rem">Paiement uniquement en jeu, auprès d'un vendeur.</p>
+      <div class="tarif-ligne"><img src="/img/site/booster" alt=""><div><p class="pale">Booster de <span id="taille"></span> cartes</p><p class="prix" id="prix-booster"></p></div></div>
+      <div class="tarif-ligne"><span class="tarif-ic">✎</span><div><p class="pale">La carte de ton personnage, sur commande</p><p class="prix" id="prix-commande"></p></div></div>
+      <p class="pale petit-texte">Paiement uniquement en jeu, auprès d'un vendeur.</p>
     </div>
     <div class="panneau">
-      <h2>Chances par booster</h2>
-      <p class="pale" style="margin-top:0">Probabilité d'avoir au moins une carte de cette rareté.</p>
-      <table id="chances"></table>
+      <h2>Derniers grands tirages</h2>
+      <div class="tirages" id="tirages"><p class="pale">Aucun grand tirage pour l'instant. Le premier Légendaire sera affiché ici.</p></div>
     </div>
-  </section>
-
-  <section class="panneau revele" style="margin-top:20px">
-    <h2>Derniers grands tirages</h2>
-    <div class="tirages" id="tirages"><p class="pale">Aucun tirage Légendaire ou Mythique pour l'instant.</p></div>
   </section>
 </main>
 
@@ -79,13 +86,32 @@ document.getElementById("taille").textContent = R.BOOSTER.taille;
 document.getElementById("prix-booster").textContent = yulles(R.prix.booster);
 document.getElementById("prix-commande").textContent = yulles(R.prix.commande);
 document.getElementById("actions").innerHTML = moi
-  ? `<a class="btn" href="/ouvrir">Ouvrir mes boosters (${moi.boosters})</a><a class="btn sec" href="/collection">Ma collection</a>`
-  : `<a class="btn" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/demo">Essayer la démo</a>`;
+  ? `<a class="btn grand" href="/ouvrir">Ouvrir mes boosters (${moi.boosters})</a><a class="btn sec" href="/collection">Ma collection</a>`
+  : `<a class="btn grand" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/demo">Essayer la démo</a>`;
 
-document.getElementById("chances").innerHTML = R.RARETES.slice().reverse().map(r =>
-  `<tr><td><span class="etiquette" style="color:${r.couleur}">${r.nom}</span></td><td style="text-align:right;font-family:Cinzel">${R.chances[r.id]} %</td></tr>`).join("");
+/* Échelle des raretés */
+document.querySelectorAll(".js-taille").forEach(e => e.textContent = R.BOOSTER.taille);
+document.getElementById("echelle").innerHTML = R.RARETES.map((r, i) =>
+  `<div class="echelon r-${r.id}" style="--rc:${r.couleur};--i:${i}"><span class="gemme"></span><b>${r.nom}</b><small>${R.chances[r.id]} %</small></div>`).join("");
+const totalPoids = R.FINITIONS.reduce((a, f) => a + f.poids, 0);
+document.getElementById("finitions").innerHTML = `<span class="pale">Finitions, par carte :</span>` + R.FINITIONS.map(f =>
+  `<span class="finition-puce fp-${f.id}">${f.nom} <small>${Math.round(f.poids / totalPoids * 1000) / 10} %</small></span>`).join("");
 
 const cartes = await api("/api/cartes");
+
+/* Compteurs animés */
+const chiffres = [[cartes.length, "cartes"], [R.RARETES.length, "raretés"], [R.FINITIONS.length, "finitions"], [R.BOOSTER.taille, "cartes par booster"]];
+document.getElementById("compteurs").innerHTML = chiffres.map(([n, t]) => `<div><b data-n="${n}">0</b><span>${t}</span></div>`).join("");
+document.querySelectorAll("#compteurs b").forEach(b => {
+  const cible = +b.dataset.n, t0 = performance.now();
+  (function pas(t){ const k = Math.min(1, (t - t0) / 1200); b.textContent = Math.round(cible * (1 - Math.pow(1 - k, 3))); if(k < 1) requestAnimationFrame(pas); })(t0);
+});
+
+/* Factions */
+document.getElementById("factions").innerHTML = R.FACTIONS.map(f => {
+  const n = cartes.filter(c => c.faction === f.id).length;
+  return n ? `<a class="faction" href="/codex?faction=${f.id}" style="--fc:${f.couleur}"><span class="faction-embleme">${f.embleme}</span><b>${f.nom}</b><small>${n} carte${n > 1 ? "s" : ""}</small></a>` : "";
+}).join("");
 const ordreR = R.RARETES.map(r => r.id);
 const vedettes = [...cartes].sort((a, b) => ordreR.indexOf(b.rarete) - ordreR.indexOf(a.rarete)).slice(0, 3);
 const pos = [[-150, -46, -10], [0, -50, 0], [150, -46, 10]];
