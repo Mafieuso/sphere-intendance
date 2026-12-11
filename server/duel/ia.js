@@ -4,11 +4,26 @@
    - Apprenti : se trompe souvent (choix au hasard parmi les actions utiles) ;
    - Chevalier : prend la meilleure action immédiate ;
    - Souverain : regarde aussi la meilleure suite d'actions (deux coups d'avance). */
-import { action, attaqueDe, defenseDe, jouable, ciblesPour, cibleRequise, ciblesSacrifice } from "./moteur.js";
+import { action, attaqueDe, defenseDe, jouable, ciblesPour, cibleRequise, ciblesSacrifice, lignesLibres, phaseAttaque } from "./moteur.js";
 
 const VALEUR_CARTE = { "voxaris-zogratis": 4, "charles-kira-clover": 3, "rowan-vengeance": 2, "golem": 2, "xonnoth": 2 };
 
+/* Valeur d'une position, après les frappes de fin de tour de chacun (sans nouvelles cartes). */
 export function evaluer(e, cote){
+  if(e.fini || e.actif !== cote) return evaluerStatique(e, cote);
+  const k = structuredClone(e);
+  k.observe = false;
+  const ad = cote === "j" ? "ia" : "j";
+  phaseAttaque(k, cote);
+  if(!k.fini){
+    /* les cartes adverses frapperont à leur tour */
+    for(const c of k.joueurs[ad].terrain) c.attaques = 1;
+    phaseAttaque(k, ad);
+  }
+  return evaluerStatique(k, cote);
+}
+
+function evaluerStatique(e, cote){
   const ad = cote === "j" ? "ia" : "j";
   if(e.fini) return e.gagnant === cote ? 10000 : e.gagnant === ad ? -10000 : 0;
   const M = e.joueurs[cote], A = e.joueurs[ad];
@@ -25,9 +40,6 @@ export function evaluer(e, cote){
   s += M.main.length * 0.45 - A.main.length * 0.3;
   if(M.lieu) s += 2.5;
   if(M.secret) s += 1.5;
-  /* menace de mort au prochain tour adverse */
-  const menace = A.terrain.reduce((t, c) => t + attaqueDe(e, ad, c), 0);
-  if(menace >= M.pv) s -= 25;
   return s;
 }
 
@@ -38,16 +50,10 @@ export function actionsPossibles(e, cote){
   J.main.forEach((c, index) => {
     if(!jouable(e, cote, c)) return;
     if(cibleRequise(c)) for(const cible of ciblesPour(e, cote, c)) liste.push({ type: "jouer", index, cible });
+    else if((c.type || "personnage") === "personnage") for(const ligne of lignesLibres(e, cote)) liste.push({ type: "jouer", index, ligne });
     else liste.push({ type: "jouer", index });
   });
-  for(const c of J.terrain){
-    if(c.attaques > 0){
-      const ad = cote === "j" ? "ia" : "j";
-      const cibles = e.joueurs[ad].terrain.map(x => x.uid);
-      for(const cible of [...cibles, "heros"]) liste.push({ type: "attaquer", uid: c.uid, cible });
-    }
-    for(const cible of ciblesSacrifice(e, cote, c)) liste.push({ type: "sacrifier", uid: c.uid, cible });
-  }
+  for(const c of J.terrain) for(const cible of ciblesSacrifice(e, cote, c)) liste.push({ type: "sacrifier", uid: c.uid, cible });
   return liste;
 }
 
@@ -55,6 +61,7 @@ export function actionsPossibles(e, cote){
 function copie(e, cote){
   const k = structuredClone(e);
   k.journal = [];
+  k.observe = false;
   const ad = cote === "j" ? "ia" : "j";
   k.joueurs[ad].secret = null;
   return k;

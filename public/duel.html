@@ -12,7 +12,7 @@
     <header class="entete-page revele">
       <span class="sur-titre">L'arène des grimoires</span>
       <h1>Duel</h1>
-      <p class="pale">Affronte l'IA avec ton deck. Pose tes personnages, lance tes magies, et fais tomber les <b class="or">20 points de vie</b> adverses.</p>
+      <p class="pale">Affronte l'IA avec ton deck. Pose tes personnages, lance tes magies, et fais tomber les <b class="or">25 points de vie</b> adverses.</p>
     </header>
     <div class="salon-grille">
       <div class="panneau salon-deck">
@@ -29,48 +29,49 @@
       <ul>
         <li>Chaque tour, tu gagnes <b>1 cristal de mana</b> de plus (10 au maximum) et tu pioches une carte.</li>
         <li><b>Clique sur une carte de ta main</b> pour la jouer si tu as assez de mana. Les Magies qui visent une carte te demandent ensuite de cliquer sur la cible.</li>
-        <li>Un personnage posé peut attaquer <b>au tour suivant</b> : clique dessus, puis sur un personnage adverse ou sur le portrait de l'adversaire.</li>
-        <li>En combat, les deux cartes s'infligent leur attaque ⚔. La défense 🛡 sert de points de vie : à 0, la carte est détruite.</li>
-        <li>5 personnages au plus sur le terrain. Un Lieu reste en jeu et donne son bonus. Le Piège se pose face cachée.</li>
+        <li>La table a <b>3 lignes</b>. Pour poser un personnage, clique sur sa carte puis sur une case libre de ton côté.</li>
+        <li>À la <b>fin de ton tour</b>, chacun de tes personnages frappe la carte en face de lui. Si la case d'en face est vide, il frappe directement l'adversaire !</li>
+        <li>Un personnage frappe à partir du tour suivant sa pose (sauf Lancelot). La défense 🛡 sert de points de vie : à 0, la carte est détruite.</li>
+        <li>Les grandes cartes répandent des <b>auras</b> sur la table. Un Lieu reste en jeu et donne son bonus. Le Piège se pose face cachée.</li>
         <li>Plus de cartes à piocher ? La fatigue fait perdre 1, puis 2, puis 3 points de vie…</li>
       </ul>
     </details>
   </section>
 
   <section id="plateau" class="plateau cache">
-    <div class="camp camp-adv">
+    <div class="table" id="table">
+      <div class="aura-zone" id="aura-adv"></div>
+      <div class="aura-zone" id="aura-moi"></div>
+      <div class="chemin" data-ligne="0"></div><div class="chemin" data-ligne="1"></div><div class="chemin" data-ligne="2"></div>
+      <div class="case" data-cote="adv" data-ligne="0"></div><div class="case" data-cote="adv" data-ligne="1"></div><div class="case" data-cote="adv" data-ligne="2"></div>
+      <div class="case" data-cote="moi" data-ligne="0"></div><div class="case" data-cote="moi" data-ligne="1"></div><div class="case" data-cote="moi" data-ligne="2"></div>
+
       <div class="heros" id="heros-adv">
-        <div class="portrait"><span class="embleme-heros" id="embleme-adv">♠</span></div>
-        <div class="heros-infos">
+        <div class="portrait"><span id="embleme-adv">♠</span></div>
+        <div class="plaque">
           <b class="heros-nom" id="nom-adv"></b>
-          <div class="heros-ligne"><span class="pv" id="pv-adv"></span><span class="mana-txt" id="mana-adv"></span></div>
-          <div class="heros-ligne pale"><span id="main-adv"></span><span id="pioche-adv"></span></div>
+          <span class="pv" id="pv-adv"></span>
+          <span class="petit-infos" id="infos-adv"></span>
         </div>
-        <div class="zone-lieu" id="lieu-adv"></div>
-        <div class="zone-secret" id="secret-adv"></div>
+        <div class="effets-table" id="effets-adv"></div>
       </div>
-      <div class="terrain" id="terrain-adv"></div>
-    </div>
-
-    <div class="ligne-milieu">
-      <span class="tour-num" id="tour"></span>
-      <div class="journal" id="journal"></div>
-      <button class="btn fin-tour" id="fin-tour">Fin du tour</button>
-    </div>
-
-    <div class="camp camp-moi">
-      <div class="terrain" id="terrain-moi"></div>
       <div class="heros" id="heros-moi">
-        <div class="portrait"><span class="embleme-heros">♣</span></div>
-        <div class="heros-infos">
+        <div class="portrait"><span id="embleme-moi">♣</span></div>
+        <div class="plaque">
           <b class="heros-nom" id="nom-moi"></b>
-          <div class="heros-ligne"><span class="pv" id="pv-moi"></span><span class="pioche-txt pale" id="pioche-moi"></span></div>
+          <span class="pv" id="pv-moi"></span>
           <div class="cristaux" id="mana-moi"></div>
         </div>
-        <div class="zone-lieu" id="lieu-moi"></div>
-        <div class="zone-secret" id="secret-moi"></div>
-        <button class="btn petit sec abandon" id="abandon" title="Abandonner le duel">🏳</button>
+        <div class="effets-table" id="effets-moi"></div>
       </div>
+
+      <div class="cote-droit">
+        <span class="tour-num" id="tour"></span>
+        <button class="btn fin-tour" id="fin-tour">Fin du tour</button>
+        <span class="pale petit-infos" id="infos-moi"></span>
+        <button class="btn petit sec abandon" id="abandon" title="Abandonner le duel">🏳 Abandonner</button>
+      </div>
+      <div class="journal" id="journal"></div>
     </div>
     <div class="main-joueur" id="main"></div>
     <div class="aide-ciblage cache" id="aide"></div>

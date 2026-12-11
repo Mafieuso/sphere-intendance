@@ -1,6 +1,6 @@
 /* Routes des duels contre l'IA. Une partie en cours par joueur, gardée en base
    (collection « duels ») pour survivre à un redémarrage du serveur. */
-import { creerDuel, action, vue, fiche, LIMITES } from "./moteur.js";
+import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL } from "./moteur.js";
 import { jouerTourIA } from "./ia.js";
 import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
@@ -42,7 +42,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
   /* Partie en cours (ou null). */
   app.get("/api/duel", connecte, asyncRoute(async (req, res) => {
     const d = await col("duels").get(cle(req));
-    res.json({ partie: d && !d.e.archive ? vue(d.e) : null });
+    res.json({ partie: d && !(d.e.archive || d.e.version !== VERSION_DUEL) ? vue(d.e) : null });
   }));
 
   app.post("/api/duel/nouveau", connecte, asyncRoute(async (req, res) => {
@@ -75,21 +75,23 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
   app.post("/api/duel/action", connecte, asyncRoute(async (req, res) => {
     const r = await sousVerrou(cle(req), async () => {
       const d = await col("duels").get(cle(req));
-      if(!d || d.e.archive) return { erreur: "Aucun duel en cours." };
+      if(!d || (d.e.archive || d.e.version !== VERSION_DUEL)) return { erreur: "Aucun duel en cours." };
       const e = d.e;
       const a = req.body || {};
-      const avant = e.journal.length;
-      const res1 = a.type === "abandon" ? abandonner(e) : action(e, "j", a);
-      if(res1.erreur) return { erreur: res1.erreur };
       const etapes = [];
-      if(!e.fini && e.actif === "ia"){
-        jouerTourIA(e, "ia", { apres: () => etapes.push(vue(e)) });
-      }
+      /* chaque frappe de fin de tour devient une étape animée (tout ceci est synchrone) */
+      e.observe = true;
+      observerEtapes((x) => etapes.push(vue(x)));
+      let res1;
+      try{
+        res1 = a.type === "abandon" ? abandonner(e) : action(e, "j", a);
+        if(!res1.erreur && !e.fini && e.actif === "ia") jouerTourIA(e, "ia", { apres: () => etapes.push(vue(e)) });
+      }finally{ observerEtapes(null); e.observe = false; }
+      if(res1.erreur) return { erreur: res1.erreur };
       let recompense = null;
       if(e.fini && !e.recompense) recompense = await recompenser(req.session.steamId, e);
       d.le = Date.now();
       await col("duels").put(d);
-      void avant;
       return { partie: vue(e), etapes, recompense };
     });
     if(r.erreur) return erreur(res, 400, r.erreur);

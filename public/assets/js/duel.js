@@ -103,41 +103,69 @@ function pion(c, cote){
   el.dataset.cote = cote;
   el.style.setProperty("--rc", r.couleur);
   el.style.setProperty("--fc", f.couleur);
-  const peut = cote === "moi" && P.actif === "moi" && !P.fini && c.attaques > 0 && c.cibles.length;
-  if(peut) el.classList.add("peut");
   if(c.blesse) el.classList.add("blesse");
+  if(c.attaques > 0 && cote === "moi" && P.actif === "moi") el.classList.add("pret");
+  if(cote === "moi" && c.attaques === 0 && P.actif === "moi" && !P.fini) el.classList.add("endormi");
+  const etatAtk = c.attaque > c.base.attaque ? "monte" : c.attaque < c.base.attaque ? "baisse" : "";
+  const etatDef = c.defense < c.defenseMax ? "touche" : c.defenseMax > c.base.defense ? "monte" : c.defenseMax < c.base.defense ? "baisse" : "";
   el.innerHTML = `
     <div class="pion-art">${c.image ? `<img src="${echapper(c.image)}" alt="" draggable="false">` : `<span>${f.embleme}</span>`}</div>
     <b class="pion-nom">${echapper(c.nom)}</b>
-    <span class="pion-atk">${c.attaque}</span>
-    <span class="pion-def ${c.defense < c.defenseMax ? "touche" : ""}">${c.defense}</span>
-    <span class="pion-etats">${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}</span>
-    ${cote === "moi" && c.sacrifice?.length && P.actif === "moi" ? `<button class="pion-sacrifice" title="Sacrifier pour renforcer une carte Spade">✝</button>` : ""}`;
+    <span class="pion-atk ${etatAtk}">${c.attaque}</span>
+    <span class="pion-def ${etatDef}">${c.defense}</span>
+    <span class="pion-etats">${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}${AURA_IDS.has(c.id) ? '<i title="Répand une aura sur la table">✺</i>' : ""}</span>
+    ${cote === "moi" && c.sacrifice?.length && P.actif === "moi" ? `<button class="pion-sacrifice" title="Sacrifier pour renforcer une carte Spade">✝</button>` : ""}
+    ${cote === "moi" && c.attaques === 0 && P.actif === "moi" && !P.fini ? `<span class="pion-zzz" title="Vient d'arriver : frappera à la fin de ton prochain tour">z<small>z</small></span>` : ""}`;
   return el;
 }
+
+let AURA_IDS = new Set();
 
 function dessinerCamp(cote){
   const J = cote === "moi" ? P.moi : P.adversaire;
   const s = cote === "moi" ? "moi" : "adv";
+  const faction = cote === "moi" ? "clover" : (P.factionAdv || "spade");
   $(`nom-${s}`).textContent = J.nom;
   $(`pv-${s}`).innerHTML = `<i>♥</i>${Math.max(0, J.pv)}`;
   $(`pv-${s}`).classList.toggle("bas", J.pv <= 8);
+  $(`heros-${s}`).style.setProperty("--fc", fac(faction).couleur);
+  $(`embleme-${s}`).textContent = fac(faction).embleme;
   if(cote === "moi"){
     $("mana-moi").innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < J.mana ? "plein" : i < J.manaMax ? "vide" : "verrou"}"></i>`).join("") + `<b>${J.mana}/${J.manaMax}</b>`;
-    $("pioche-moi").textContent = `Pioche : ${J.pioche}`;
+    $("infos-moi").textContent = `Pioche : ${J.pioche}`;
   }else{
-    $("mana-adv").innerHTML = `<i class="cristal-mini"></i>${J.mana}/${J.manaMax}`;
-    $("main-adv").textContent = `Main : ${J.main}`;
-    $("pioche-adv").textContent = `Pioche : ${J.pioche}`;
-    $("embleme-adv").textContent = fac(P.factionAdv || "spade").embleme;
-    $("heros-adv").style.setProperty("--fc", fac(P.factionAdv || "spade").couleur);
+    $("infos-adv").innerHTML = `<span class="mana-txt"><i class="cristal-mini"></i>${J.mana}/${J.manaMax}</span> · Main ${J.main} · Pioche ${J.pioche}`;
   }
-  $(`lieu-${s}`).innerHTML = J.lieu ? `<span class="lieu-puce" data-carte="${echapper(J.lieu.id)}" title="Lieu en jeu">⌂ ${echapper(J.lieu.nom)}</span>` : "";
-  $(`secret-${s}`).innerHTML = J.secret ? `<span class="secret-puce" title="${cote === "moi" ? "Ton piège est posé" : "Une carte face cachée…"}">${cote === "moi" ? "⛓ Piège posé" : "?"}</span>` : "";
-  const t = $(`terrain-${s}`);
-  t.innerHTML = "";
-  for(const c of J.terrain) t.append(pion(c, cote));
-  if(!J.terrain.length) t.innerHTML = `<span class="terrain-vide">${cote === "moi" ? "Pose tes personnages ici" : ""}</span>`;
+  /* lieu, piège et auras listés sous le portrait */
+  const effets = [];
+  if(J.lieu) effets.push(`<span class="effet-puce lieu" data-carte="${echapper(J.lieu.id)}" title="Lieu en jeu (clic droit : voir la carte)">⌂ ${echapper(J.lieu.nom)}</span>`);
+  if(J.secret) effets.push(`<span class="effet-puce secret">${cote === "moi" ? "⛓ Piège posé" : "⛓ Carte cachée"}</span>`);
+  for(const a of J.auras.filter(a => a.portee !== "lieu")) effets.push(`<span class="effet-puce aura" style="--ac:${a.couleur}" data-carte="${echapper(a.id)}" title="Aura active">✺ ${echapper(a.nom)}</span>`);
+  $(`effets-${s}`).innerHTML = effets.join("");
+  /* la moitié de table baignée par les auras */
+  const zone = $(`aura-${s}`);
+  const couleurs = J.auras.map(a => a.couleur);
+  zone.style.background = couleurs.length ? couleurs.map((c, i) => `radial-gradient(60% 90% at ${25 + (i * 50 / Math.max(1, couleurs.length - 1 || 1)) % 100}% ${s === "moi" ? "100%" : "0%"}, ${c}40, transparent 70%)`).join(",") : "none";
+  zone.classList.toggle("active", couleurs.length > 0);
+
+  for(const l of [0, 1, 2]){
+    const caseEl = document.querySelector(`.case[data-cote="${s}"][data-ligne="${l}"]`);
+    caseEl.innerHTML = "";
+    caseEl.classList.remove("libre-pose", "cible");
+    const c = J.terrain.find(x => x.ligne === l);
+    if(c) caseEl.append(pion(c, cote));
+  }
+}
+
+function dessinerChemins(){
+  /* chemin rouge : ce personnage frappera directement le joueur d'en face */
+  for(const l of [0, 1, 2]){
+    const ch = document.querySelector(`.chemin[data-ligne="${l}"]`);
+    const moi = P.moi.terrain.find(x => x.ligne === l), adv = P.adversaire.terrain.find(x => x.ligne === l);
+    ch.classList.toggle("vers-adv", !!moi && !adv && P.actif === "moi" && moi.attaques > 0);
+    ch.classList.toggle("vers-moi", !!adv && !moi);
+    ch.classList.toggle("duel", !!moi && !!adv);
+  }
 }
 
 function dessinerMain(){
@@ -161,31 +189,31 @@ function dessinerMain(){
 }
 
 function dessinerJournal(){
-  const lignes = P.journal.slice(-7);
+  const lignes = P.journal.slice(-8);
   $("journal").innerHTML = lignes.map(l => `<p class="j-${l.cote === "j" ? "moi" : l.cote === "ia" ? "adv" : "neutre"} j-${l.type || ""}">${miseEnForme(l.t)}</p>`).join("");
   $("journal").scrollTop = 1e6;
 }
 
 function dessiner(){
-  $("tour").textContent = P.fini ? "Fin" : `Tour ${Math.ceil(P.tour / 2)}`;
+  AURA_IDS = new Set([...P.moi.auras, ...P.adversaire.auras].map(a => a.id));
+  $("tour").textContent = P.fini ? "Fin du duel" : `Tour ${Math.ceil(P.tour / 2)}`;
   dessinerCamp("adv");
   dessinerCamp("moi");
+  dessinerChemins();
   dessinerMain();
   dessinerJournal();
   const monTour = P.actif === "moi" && !P.fini;
   $("plateau").classList.toggle("tour-adv", !monTour);
   $("fin-tour").disabled = !monTour || occupe;
-  $("fin-tour").textContent = monTour ? "Fin du tour" : P.fini ? "Terminé" : "Tour adverse…";
-  /* plus rien à faire : le bouton brille */
-  const reste = P.moi.main.some(c => c.jouable) || P.moi.terrain.some(c => c.attaques > 0 && c.cibles.length);
-  $("fin-tour").classList.toggle("pret", monTour && !reste);
+  $("fin-tour").innerHTML = monTour ? "Fin du tour<small>tes cartes frappent</small>" : P.fini ? "Terminé" : "Tour adverse…";
+  $("fin-tour").classList.toggle("pret", monTour && !P.moi.main.some(c => c.jouable));
   annulerMode();
 }
 
 /* ---------- ciblage ---------- */
 function annulerMode(){
   mode = null;
-  document.querySelectorAll(".cible, .selection").forEach(x => x.classList.remove("cible", "selection"));
+  document.querySelectorAll(".cible, .selection, .libre-pose").forEach(x => x.classList.remove("cible", "selection", "libre-pose"));
   $("aide").classList.add("cache");
   $("fleche").classList.add("cache");
 }
@@ -194,13 +222,12 @@ function entrerMode(m, source, texte){
   annulerMode();
   mode = { ...m, source };
   source?.classList.add("selection");
-  for(const c of m.cibles){
-    if(c === "heros") $("heros-adv").classList.add("cible");
-    else document.querySelector(`.pion[data-uid="${c}"]`)?.classList.add("cible");
-  }
+  if(m.type === "pose"){
+    for(const l of m.lignes) document.querySelector(`.case[data-cote="moi"][data-ligne="${l}"]`)?.classList.add("libre-pose");
+  }else for(const c of m.cibles) document.querySelector(`.pion[data-uid="${c}"]`)?.classList.add("cible");
   $("aide").textContent = texte + " · Échap pour annuler";
   $("aide").classList.remove("cache");
-  if(source){ $("fleche").classList.remove("cache"); }
+  if(source) $("fleche").classList.remove("cache");
 }
 
 function centre(el){ const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
@@ -214,7 +241,7 @@ addEventListener("pointermove", (e) => {
 });
 addEventListener("keydown", (e) => { if(e.key === "Escape") annulerMode(); });
 $("plateau").addEventListener("contextmenu", (e) => {
-  const carte = e.target.closest(".carte-main, .pion, .lieu-puce");
+  const carte = e.target.closest(".carte-main, .pion, [data-carte]");
   e.preventDefault();
   if(mode){ annulerMode(); return; }
   if(carte?.classList.contains("carte-main")){ const c = P.moi.main[carte.dataset.index]; agrandir(parId[c.id] || c, R); }
@@ -226,33 +253,30 @@ function trouverPion(uid){ return [...P.moi.terrain, ...P.adversaire.terrain].fi
 
 $("plateau").addEventListener("click", async (e) => {
   if(occupe || !P || P.fini) return;
-  const monTour = P.actif === "moi";
+  if(e.target.closest("#fin-tour, #abandon")) return;
 
-  /* choix d'une cible */
   if(mode){
-    const p = e.target.closest(".pion.cible");
-    const h = e.target.closest("#heros-adv.cible");
-    if(!p && !h){ annulerMode(); return; }
-    const cible = h ? "heros" : +p.dataset.uid;
     const m = mode;
+    if(m.type === "pose"){
+      const cs = e.target.closest(".case.libre-pose");
+      annulerMode();
+      if(cs) return envoyer({ type: "jouer", index: m.index, ligne: +cs.dataset.ligne });
+      return;
+    }
+    const p = e.target.closest(".pion.cible");
     annulerMode();
-    if(m.type === "attaque") return envoyer({ type: "attaquer", uid: m.uid, cible });
+    if(!p) return;
+    const cible = +p.dataset.uid;
     if(m.type === "magie") return envoyer({ type: "jouer", index: m.index, cible });
     if(m.type === "sacrifice") return envoyer({ type: "sacrifier", uid: m.uid, cible });
     return;
   }
-  if(!monTour) return;
+  if(P.actif !== "moi") return;
 
   const sac = e.target.closest(".pion-sacrifice");
   if(sac){
     const el = sac.closest(".pion"), c = trouverPion(+el.dataset.uid);
     return entrerMode({ type: "sacrifice", uid: c.uid, cibles: c.sacrifice }, el, "Choisis la carte Spade à renforcer");
-  }
-  const pm = e.target.closest(".pion[data-cote='moi']");
-  if(pm){
-    const c = trouverPion(+pm.dataset.uid);
-    if(!c.attaques || !c.cibles.length){ ui.erreur?.(); toast(c.attaques ? "Aucune cible possible." : "Ce personnage ne peut pas encore attaquer.", true); return; }
-    return entrerMode({ type: "attaque", uid: c.uid, cibles: c.cibles }, pm, `${c.nom} attaque : choisis sa cible`);
   }
   const cm = e.target.closest(".carte-main");
   if(cm){
@@ -261,13 +285,23 @@ $("plateau").addEventListener("click", async (e) => {
       ui.erreur?.();
       cm.classList.remove("refus"); void cm.offsetWidth; cm.classList.add("refus");
       const raison = c.coutActuel > P.moi.mana ? `Pas assez de mana (${c.coutActuel} nécessaire${c.coutActuel > 1 ? "s" : ""}).`
-        : (c.type || "personnage") === "personnage" ? "Ton terrain est plein (5 personnages)."
+        : (c.type || "personnage") === "personnage" ? "Tes 3 cases sont occupées."
         : c.cible ? "Aucune cible possible pour cette magie." : "Impossible pour l'instant.";
       toast(raison, true);
       return;
     }
+    if((c.type || "personnage") === "personnage"){
+      const lignes = P.moi.libres;
+      if(lignes.length === 1) return envoyer({ type: "jouer", index: i, ligne: lignes[0] });
+      return entrerMode({ type: "pose", index: i, lignes }, cm, `${c.nom} : choisis sa case`);
+    }
     if(c.cible) return entrerMode({ type: "magie", index: i, cibles: c.cibles }, cm, `${c.nom} : choisis une cible`);
     return envoyer({ type: "jouer", index: i });
+  }
+  const pm = e.target.closest(".pion");
+  if(pm){
+    const c = trouverPion(+pm.dataset.uid);
+    if(pm.dataset.cote === "moi") toast(c.attaques > 0 ? `${c.nom} frappera à la fin de ton tour.` : `${c.nom} vient d'arriver : il frappera au tour suivant.`);
   }
 });
 
@@ -281,14 +315,15 @@ async function envoyer(a){
   try{
     if(a.type === "jouer") ui.clic?.();
     const r = await api("/api/duel/action", { methode: "POST", corps: a });
-    /* d'abord le résultat de mon action (s'il n'y a pas de tour adverse, c'est l'état final) */
-    if(!r.etapes.length) await transition(r.partie);
-    else{
-      if(a.type === "finTour") $("plateau").classList.add("tour-adv");
-      for(const etape of r.etapes){ await transition(etape); await pause(380); }
-      await transition(r.partie);
-      if(!r.partie.fini) banniere("À toi de jouer !", "moi");
+    if(a.type === "finTour") $("plateau").classList.add("tour-adv");
+    let tourAdvAnnonce = false;
+    for(const etape of r.etapes){
+      if(!tourAdvAnnonce && etape.actif === "adversaire" && a.type === "finTour"){ tourAdvAnnonce = true; }
+      await transition(etape);
+      await pause(260);
     }
+    await transition(r.partie);
+    if(a.type === "finTour" && !r.partie.fini) banniere("À toi de jouer !", "moi");
     occupe = false;
     dessiner();
     if(r.partie.fini) finDuel(r.partie, r.recompense);
@@ -315,7 +350,7 @@ function banniere(texte, cote = "adv", couleur = null){
   b.className = `banniere-duel b-${cote}`;
   if(couleur) b.style.setProperty("--bc", couleur);
   b.innerHTML = miseEnForme(texte);
-  $("plateau").append(b);
+  $("table").append(b);
   setTimeout(() => b.remove(), 1700);
 }
 
@@ -323,37 +358,35 @@ async function transition(suivant){
   const avant = P;
   const nouvellesLignes = suivant.journal.filter(l => !avant.journal.some(x => x.t === l.t && x.tour === l.tour));
 
-  /* attaques : l'attaquant s'élance vers sa cible */
+  /* frappes : le personnage s'élance vers sa cible */
   for(const l of nouvellesLignes){
     if(!["combat", "frappe"].includes(l.type)) continue;
     const a = document.querySelector(`.pion[data-uid="${l.uid}"]`);
-    const c = l.cible === "heros" ? (l.cote === "j" ? $("heros-adv") : $("heros-moi")) : document.querySelector(`.pion[data-uid="${l.cible}"]`);
+    const c = l.cible === "heros" ? (l.cote === "j" ? $("heros-adv").querySelector(".portrait") : $("heros-moi").querySelector(".portrait")) : document.querySelector(`.pion[data-uid="${l.cible}"]`);
     if(a && c){
       const [x1, y1] = centre(a), [x2, y2] = centre(c);
-      a.style.transition = "transform .18s cubic-bezier(.5,0,.9,.5)";
-      a.style.transform = `translate(${(x2 - x1) * .8}px, ${(y2 - y1) * .8}px) scale(1.1)`;
+      a.style.transition = "transform .17s cubic-bezier(.5,0,.9,.5)";
+      a.style.transform = `translate(${(x2 - x1) * .75}px, ${(y2 - y1) * .75}px) scale(1.12)`;
       a.style.zIndex = 20;
-      await pause(180);
+      await pause(170);
       const [cx, cy] = centre(c);
-      explosion(cx, cy, { couleurs: ["#ff8a5c", "#ffd47a", "#fff"], nombre: 26, force: 6, taille: 2.5 });
-      if(l.cible === "heros") secousse?.(.5);
+      explosion(cx, cy, { couleurs: ["#ff8a5c", "#ffd47a", "#fff"], nombre: l.cible === "heros" ? 40 : 26, force: 6, taille: 2.5 });
+      if(l.cible === "heros") secousse?.(.6);
       a.style.transition = "transform .25s ease-out";
       a.style.transform = "";
       await pause(200);
-      break;
     }
   }
-  /* magies, lieux et pièges de l'adversaire annoncés */
   for(const l of nouvellesLignes){
-    if(l.cote === "ia" && ["magie", "lieu", "secret", "pose"].includes(l.type)){
+    if(l.cote === "ia" && ["magie", "lieu", "secret"].includes(l.type)){
       const el = l.element && R.ELEMENTS?.find(x => x.id === l.element);
       banniere(l.t, "adv", el?.couleur);
-      await pause(l.type === "pose" ? 350 : 650);
+      await pause(700);
     }
+    if(l.type === "effet" && /Voxaris|Brasier|Décret|Couronne/.test(l.t)){ banniere("✺ " + l.t, l.cote === "j" ? "moi" : "adv", "#ff3cf0"); await pause(800); }
     if(l.type === "piege"){ banniere("⛓ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0435a"); await pause(700); }
   }
 
-  /* morts */
   const vivants = new Set([...suivant.moi.terrain, ...suivant.adversaire.terrain].map(c => c.uid));
   const morts = [...document.querySelectorAll(".pion")].filter(el => !vivants.has(+el.dataset.uid));
   if(morts.length){
@@ -365,18 +398,20 @@ async function transition(suivant){
     await pause(450);
   }
 
-  /* dégâts et soins */
   const defAvant = new Map([...avant.moi.terrain, ...avant.adversaire.terrain].map(c => [c.uid, c.defense]));
-  const anciens = new Set(defAvant.keys());
   const pvAvant = { moi: avant.moi.pv, adv: avant.adversaire.pv };
   P = suivant;
   dessiner();
   for(const c of [...P.moi.terrain, ...P.adversaire.terrain]){
     const el = document.querySelector(`.pion[data-uid="${c.uid}"]`);
-    if(!anciens.has(c.uid)){ el?.classList.add("arrive"); continue; }
+    if(!defAvant.has(c.uid)){
+      el?.classList.add("arrive");
+      if(AURA_IDS.has(c.id)){ const [x, y] = centre(el); explosion(x, y, { couleurs: [rar(c.rarete).couleur, "#fff"], nombre: 70, force: 8 }); }
+      continue;
+    }
     const d = c.defense - defAvant.get(c.uid);
     if(d) flotter(el, d > 0 ? `+${d}` : `${d}`, d > 0 ? "soin" : "degat");
-    if(d < 0){ el?.classList.add("touche-anim"); }
+    if(d < 0) el?.classList.add("touche-anim");
   }
   for(const [cote, s] of [["moi", P.moi], ["adv", P.adversaire]]){
     const d = s.pv - pvAvant[cote];
@@ -385,7 +420,6 @@ async function transition(suivant){
       if(d < 0){ $(`heros-${cote}`).classList.remove("frappe"); void $(`heros-${cote}`).offsetWidth; $(`heros-${cote}`).classList.add("frappe"); }
     }
   }
-  if(nouvellesLignes.some(l => l.type === "pose" && l.cote === "j")) ui.clic?.();
 }
 
 function finDuel(partie, rec){

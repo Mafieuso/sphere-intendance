@@ -11,7 +11,7 @@ import { initStockage, col } from "./stockage.js";
 import { lireSession, roleDe, estProprietaire } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
-import { TEXTES_V2 } from "./textes-cartes.js";
+import { TEXTES_V2, TEXTES_PRECEDENTS } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
@@ -435,7 +435,10 @@ export async function demarrer(){
   let majTextes = 0;
   for(const carte of await col("cartes").find()){
     const t = TEXTES_V2[carte._id], o = origine[carte._id];
-    if(!t || !o || carte.capacite?.texte !== o.capacite.texte || (carte.citation || "") !== (o.citation || "")) continue;
+    const p = TEXTES_PRECEDENTS[carte._id];
+    const intacte = o && carte.capacite?.texte === o.capacite.texte && (carte.citation || "") === (o.citation || "");
+    const versionPrecedente = p && carte.capacite?.texte === p[1];
+    if(!t || !(intacte || versionPrecedente)) continue;
     if(carte.capacite.texte === t[1] && carte.citation === t[2]) continue;
     await col("cartes").put({ ...carte, capacite: { nom: t[0], texte: t[1] }, citation: t[2] });
     majTextes++;

@@ -1588,3 +1588,107 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
 .pion-art{ inset: 5px 5px 42px; }
 .pion-nom{ bottom: 25px; left: 6px; right: 6px; }
 @media (max-width: 760px){ .pion-art{ inset: 4px 4px 14px; } }
+
+/* ================= TABLE EN 3 LIGNES ================= */
+.plateau{ padding: 0; background: none; box-shadow: none; gap: 0; }
+.table{ position: relative; width: 100%; aspect-ratio: 16 / 9; container-type: inline-size; border-radius: 18px; isolation: isolate;
+  --cw: 12%; --ch: 30%; --x0: 35%; --x1: 50%; --x2: 65%; --ya: 25%; --ym: 75%;
+  background:
+    radial-gradient(40% 30% at 50% 50%, #ffd47a14, transparent 70%),
+    linear-gradient(180deg, #1c1020 0%, #140d18 46%, #0e0b12 50%, #0f1611 54%, #121a12 100%);
+  box-shadow: inset 0 0 0 1px #ffffff14, inset 0 0 8cqw #000, 0 2cqw 6cqw #000a; }
+.table::before{ content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: .25cqw; transform: translateY(-50%); z-index: 0;
+  background: linear-gradient(90deg, transparent, #ffd47a88, #fff3c8, #ffd47a88, transparent); box-shadow: 0 0 1.5cqw #ffd47a88; }
+.aura-zone{ position: absolute; left: 0; right: 0; height: 50%; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .6s; border-radius: inherit; }
+#aura-adv{ top: 0; } #aura-moi{ bottom: 0; }
+.aura-zone.active{ opacity: 1; animation: aura-souffle 3.5s ease-in-out infinite; }
+@keyframes aura-souffle{ 50%{ opacity: .55; } }
+
+.case, .chemin{ position: absolute; }
+.case{ width: var(--cw); height: var(--ch); transform: translate(-50%, -50%); z-index: 2; border-radius: 1cqw;
+  border: .15cqw solid #ffd47a2e; background: #00000038; box-shadow: inset 0 0 2cqw #000a; transition: box-shadow .2s, border-color .2s; }
+.case[data-ligne="0"]{ left: var(--x0); } .case[data-ligne="1"]{ left: var(--x1); } .case[data-ligne="2"]{ left: var(--x2); }
+.case[data-cote="adv"]{ top: var(--ya); } .case[data-cote="moi"]{ top: var(--ym); }
+.case:empty::after{ content: "✦"; position: absolute; inset: 0; display: grid; place-items: center; color: #ffd47a22; font-size: 2.4cqw; }
+.case.libre-pose{ cursor: pointer; border-color: #6ff0a8; box-shadow: inset 0 0 2cqw #6ff0a855, 0 0 2cqw #6ff0a8aa; animation: case-pulse .9s infinite; }
+.case.libre-pose:hover{ background: #6ff0a822; }
+@keyframes case-pulse{ 50%{ box-shadow: inset 0 0 2cqw #6ff0a888, 0 0 3cqw #6ff0a8; } }
+.chemin{ width: .5cqw; top: calc(var(--ya) + var(--ch) / 2); bottom: calc(100% - var(--ym) + var(--ch) / 2); transform: translateX(-50%); z-index: 1; border-radius: 9px; background: #ffffff10; transition: background .3s, box-shadow .3s; }
+.chemin[data-ligne="0"]{ left: var(--x0); } .chemin[data-ligne="1"]{ left: var(--x1); } .chemin[data-ligne="2"]{ left: var(--x2); }
+.chemin.duel{ background: linear-gradient(180deg, #ff4d5e66, #ffd47a99, #6ff0a866); }
+.chemin.vers-adv{ background: linear-gradient(0deg, #6ff0a8, #ff4d5e); box-shadow: 0 0 1.4cqw #ff4d5e; animation: chemin 1s infinite; }
+.chemin.vers-moi{ background: linear-gradient(180deg, #ff2d55, #ff2d5500); box-shadow: 0 0 1cqw #ff2d5588; }
+@keyframes chemin{ 50%{ opacity: .5; } }
+
+/* pions dans les cases */
+.table .pion{ position: absolute; inset: 0; width: auto; height: auto; border-radius: 1cqw; box-shadow: 0 0 0 .2cqw color-mix(in srgb, var(--rc) 85%, #000), 0 .6cqw 1.6cqw #000c; }
+.table .pion-art{ inset: .45cqw .45cqw 3.2cqw; border-radius: .7cqw; }
+.table .pion-art span{ font-size: 4cqw; }
+.table .pion-nom{ bottom: 1.9cqw; left: .5cqw; right: .5cqw; font-size: .95cqw; }
+.table .pion-atk, .table .pion-def{ width: 3cqw; height: 3cqw; bottom: -1cqw; font-size: 1.55cqw; }
+.table .pion-atk{ left: -.8cqw; } .table .pion-def{ right: -.8cqw; }
+.pion-atk.monte, .pion-def.monte{ color: #b9ffd6; box-shadow: 0 0 0 .2cqw #6ff0a8, 0 0 1.2cqw #6ff0a8; }
+.pion-def.monte{ background: linear-gradient(180deg, #c8f7dc, #2c9f63); }
+.pion-atk.baisse{ filter: grayscale(.6) brightness(.8); }
+.table .pion-etats{ top: .5cqw; right: .5cqw; } .table .pion-etats i{ font-size: 1.1cqw; }
+.table .pion.pret{ box-shadow: 0 0 0 .22cqw #ffd47a, 0 0 1.6cqw #ffd47a99, 0 .6cqw 1.6cqw #000c; }
+.table .pion.endormi .pion-art{ filter: saturate(.7) brightness(.8); }
+.pion-zzz{ position: absolute; top: .3cqw; left: .6cqw; font: 700 1.3cqw "Cinzel"; color: #9fd8ff; text-shadow: 0 0 .5cqw #000; animation: zzz 2s infinite; }
+.pion-zzz small{ font-size: .7em; }
+@keyframes zzz{ 50%{ transform: translateY(-.4cqw); opacity: .6; } }
+.table .pion.peut::after{ display: none; }
+.table .pion:hover{ transform: translateY(-.4cqw); }
+
+/* héros */
+.table .heros{ position: absolute; left: 1.5%; width: 19%; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: .5cqw; padding: 0; border: 0; background: none; border-radius: 0; z-index: 3; }
+#heros-adv{ top: 4%; } #heros-moi{ bottom: 4%; flex-direction: column-reverse; }
+.table .portrait{ width: 7cqw; height: 7cqw; font-size: 3.2cqw; box-shadow: 0 0 0 .3cqw #0c0a10, 0 0 0 .55cqw color-mix(in srgb, var(--fc) 60%, #d8b25a), 0 0 2.4cqw color-mix(in srgb, var(--fc) 55%, transparent); }
+.table .plaque{ display: flex; flex-direction: column; align-items: center; gap: .1cqw; padding: .5cqw 1.2cqw; border-radius: 1cqw; background: #0c0a10d9; border: .1cqw solid color-mix(in srgb, var(--fc) 45%, var(--ligne)); min-width: 70%; }
+.table .heros-nom{ font-size: 1.1cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.table .pv{ font-size: 2cqw; }
+.table .petit-infos{ font-size: .85cqw; color: var(--pale); white-space: nowrap; }
+.table .cristaux i{ width: .85cqw; height: 1.1cqw; } .table .cristaux{ gap: .2cqw; } .table .cristaux b{ font-size: .95cqw; }
+.table .heros.frappe{ animation: frappe .45s; }
+.effets-table{ display: flex; flex-wrap: wrap; justify-content: center; gap: .3cqw; max-width: 100%; }
+.effet-puce{ font-size: .8cqw; padding: .15cqw .6cqw; border-radius: .6cqw; border: .1cqw solid #c9b27c66; background: #0c0a10cc; color: #e7d6a6; cursor: help; white-space: nowrap; }
+.effet-puce.secret{ border-color: #d0435a88; color: #ff9aa8; }
+.effet-puce.aura{ --ac: #ffd47a; border-color: var(--ac); color: color-mix(in srgb, var(--ac) 70%, #fff); box-shadow: 0 0 .8cqw color-mix(in srgb, var(--ac) 50%, transparent); }
+
+/* côté droit et journal */
+.cote-droit{ position: absolute; right: 1.5%; width: 17%; top: 50%; transform: translateY(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: .6cqw; }
+.table .tour-num{ font-size: 1.2cqw; }
+.table .fin-tour{ width: 100%; font-size: 1.3cqw; padding: 1cqw .5cqw; display: flex; flex-direction: column; line-height: 1.1; }
+.table .fin-tour small{ font: 400 .8cqw "Crimson Pro"; opacity: .75; text-transform: none; letter-spacing: 0; }
+.table .abandon{ position: static; font-size: .8cqw; padding: .3cqw .8cqw; }
+.table .journal{ position: absolute; right: 1.5%; top: 3%; width: 18%; height: 30%; font-size: .85cqw; z-index: 3; background: #0c0a10a6; }
+.table .journal .k-mot{ font-size: .65cqw; }
+.table .banniere-duel{ font-size: 1.4cqw; top: 50%; }
+.table .banniere-duel.b-moi{ top: 62%; }
+.plateau.tour-adv .case[data-cote="moi"] .pion{ filter: none; }
+.main-joueur{ margin: -1cqw 0 0; position: relative; z-index: 5; }
+
+@media (max-width: 760px){
+  .table{ aspect-ratio: 3 / 4; --cw: 27%; --ch: 21%; --x0: 18%; --x1: 50%; --x2: 82%; --ya: 30%; --ym: 70%; }
+  .table .heros{ left: 2%; width: 62%; flex-direction: row; }
+  #heros-adv{ top: 1.5%; } #heros-moi{ bottom: 1.5%; flex-direction: row; }
+  .table .portrait{ width: 12cqw; height: 12cqw; font-size: 6cqw; }
+  .table .plaque{ align-items: flex-start; min-width: 0; padding: 1cqw 2cqw; }
+  .table .heros-nom{ font-size: 3cqw; } .table .pv{ font-size: 4.5cqw; } .table .petit-infos{ font-size: 2.4cqw; }
+  .table .cristaux i{ width: 2cqw; height: 2.6cqw; } .table .cristaux b{ font-size: 2.6cqw; }
+  .effets-table{ display: none; }
+  .cote-droit{ right: 2%; width: 30%; top: auto; bottom: 2%; transform: none; }
+  .table .fin-tour{ font-size: 3.2cqw; } .table .fin-tour small{ font-size: 2cqw; }
+  .table .tour-num, .table .abandon{ display: none; }
+  .table .journal{ display: none; }
+  .table .pion-nom{ display: none; }
+  .table .pion-art{ inset: 1cqw 1cqw 2cqw; } .table .pion-art span{ font-size: 8cqw; }
+  .table .pion-atk, .table .pion-def{ width: 7cqw; height: 7cqw; font-size: 3.6cqw; bottom: -2cqw; }
+  .table .pion-etats i, .pion-zzz{ font-size: 3cqw; }
+  .table .banniere-duel{ font-size: 3.4cqw; }
+}
+/* la table et la main tiennent ensemble dans l'écran */
+@media (min-width: 761px){
+  .table{ width: min(100%, calc((100vh - 250px) * 16 / 9)); margin: 0 auto; min-width: 640px; }
+  .page-duel:has(#plateau:not(.cache)){ padding-bottom: 20px; max-width: 1500px; }
+}
+.table .abandon, .table .fin-tour{ position: relative; overflow: hidden; }
