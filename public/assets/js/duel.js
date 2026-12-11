@@ -236,6 +236,23 @@ function dessiner(){
   $("fin-tour").innerHTML = monTour ? "Fin du tour<small>tes cartes frappent</small>" : P.fini ? "Terminé" : "Tour adverse…";
   $("fin-tour").classList.toggle("pret", monTour && !P.moi.main.some(c => c.jouable));
   annulerMode();
+  chrono(monTour);
+}
+
+/* ---------- chrono : 15 secondes par tour ---------- */
+const DUREE_TOUR = 15;
+let finChrono = 0, tourChrono = null, minuteur = null;
+function chrono(monTour){
+  if(!monTour){ clearInterval(minuteur); minuteur = null; tourChrono = null; $("chrono")?.remove(); return; }
+  if(tourChrono !== P.tour){ tourChrono = P.tour; finChrono = Date.now() + DUREE_TOUR * 1000; }
+  if(!$("chrono")){ const c = document.createElement("div"); c.id = "chrono"; c.className = "chrono"; document.querySelector(".cote-droit").prepend(c); }
+  const maj = () => {
+    const reste = Math.max(0, Math.ceil((finChrono - Date.now()) / 1000));
+    const c = $("chrono");
+    if(c){ c.textContent = `⏳ ${reste} s`; c.classList.toggle("urgent", reste <= 5); c.style.setProperty("--p", reste / DUREE_TOUR); }
+    if(reste === 0 && !occupe && P.actif === "moi" && !P.fini){ clearInterval(minuteur); minuteur = null; annulerMode(); toast("Temps écoulé : fin du tour."); envoyer({ type: "finTour" }); }
+  };
+  clearInterval(minuteur); minuteur = setInterval(maj, 250); maj();
 }
 
 /* ---------- ciblage ---------- */

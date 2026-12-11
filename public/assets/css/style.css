@@ -1786,3 +1786,12 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
   .table .journal{ right: 2.4%; top: 6%; width: 14.8%; height: 37%; background: #0c0a1099; }
   .cote-droit{ right: 2.6%; width: 14.4%; top: 72%; }
 }
+
+/* main relevée et immobile pendant ton tour */
+.plateau:not(.tour-adv) .carte-main{ margin: 0 -4px; transform: translateY(-14px); }
+.plateau:not(.tour-adv) .carte-main:hover, .plateau:not(.tour-adv) .carte-main.selection{ transform: translateY(-14px); filter: none; }
+.plateau:not(.tour-adv) .carte-main.selection .carte{ box-shadow: 0 0 0 3px #ffd47a, 0 0 22px #ffd47a; }
+/* chrono */
+.chrono{ --p: 1; font: 700 1.5cqw "Cinzel"; color: #ffe9b0; padding: .3cqw 1cqw; border-radius: 1cqw; background: linear-gradient(90deg, #ffd47a44 calc(var(--p) * 100%), #0c0a10cc 0); border: .1cqw solid #ffd47a66; }
+.chrono.urgent{ color: #ffb3bd; border-color: #ff4d5e; background: linear-gradient(90deg, #ff4d5e55 calc(var(--p) * 100%), #0c0a10cc 0); animation: case-pulse .5s infinite; }
+@media (max-width: 760px){ .chrono{ font-size: 4cqw; } .plateau:not(.tour-adv) .carte-main{ margin: 0 -14px; } }
