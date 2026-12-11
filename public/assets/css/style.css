@@ -253,7 +253,7 @@ body.avec-fond{ background-image: linear-gradient(#08070ccc, #08070cee), url("/i
 body.secoue main{ animation: secoue .5s cubic-bezier(.36,.07,.19,.97); }
 @keyframes secoue{ 10%,90%{ translate: calc(-2px * var(--secousse)) 0; } 20%,80%{ translate: calc(4px * var(--secousse)) calc(2px * var(--secousse)); } 30%,50%,70%{ translate: calc(-8px * var(--secousse)) calc(-3px * var(--secousse)); } 40%,60%{ translate: calc(8px * var(--secousse)) calc(3px * var(--secousse)); } }
 .annonce{ position: fixed; left: 50%; top: 22%; z-index: 260; pointer-events: none; transform: translateX(-50%);
-  font: 900 clamp(2.4rem, 9vw, 6rem) "Cinzel"; letter-spacing: .12em; color: #fff; white-space: nowrap;
+  font: 900 clamp(2rem, 8vw, 6rem) "Cinzel"; letter-spacing: .08em; max-width: 100vw; color: #fff; white-space: nowrap;
   text-shadow: 0 0 20px var(--c), 0 0 60px var(--c), 0 4px 0 #000; animation: annonce 1.9s cubic-bezier(.2,1.4,.4,1) forwards; }
 @keyframes annonce{ 0%{ scale: 3; opacity: 0; filter: blur(10px); } 15%{ scale: 1; opacity: 1; filter: blur(0); } 75%{ scale: 1.05; opacity: 1; } 100%{ scale: 1.2; opacity: 0; } }
 body.assombri::after{ content: ""; position: fixed; inset: 0; background: #000c; z-index: 30; animation: apparait .4s; pointer-events: none; }
@@ -400,3 +400,112 @@ body.interdit main{ animation: interdit 2.6s steps(2) ; }
 }
 .carte.fin-obsidienne .c-nom{ color: #d9c6ff; text-shadow: 0 0 2cqw #7a00ff; }
 .scene:empty{ display: none; }
+
+/* =================== V3 : bords fins, vraies images, révélations =================== */
+.carte{ padding: 1.2cqw; box-shadow: 0 0 0 .3cqw color-mix(in srgb, var(--rc) 70%, transparent), 0 2cqw 6cqw #000a; }
+.carte .c-cadre{ border-width: .3cqw; border-radius: 4cqw; }
+.c-art{ margin: 0 1.8cqw; }
+.carte.r-epique, .carte.r-legendaire, .carte.r-mythique{ box-shadow: 0 0 0 .3cqw var(--rc), 0 0 4cqw color-mix(in srgb, var(--rc) 45%, transparent), 0 2cqw 6cqw #000a; }
+.carte.r-super_rare{ box-shadow: 0 0 0 .3cqw var(--rc), 0 0 3cqw color-mix(in srgb, var(--rc) 35%, transparent), 0 2cqw 6cqw #000a; }
+.carte.r-divine, .carte.r-interdite{ box-shadow: 0 0 0 .4cqw var(--rc), 0 0 6cqw color-mix(in srgb, var(--rc) 60%, transparent), 0 2cqw 6cqw #000a; }
+.carte.r-mythique::before{ inset: -.4cqw; filter: blur(1cqw); }
+.carte.r-divine::before, .carte.r-interdite::before{ inset: -.6cqw; }
+
+/* fond du site : la bibliothèque */
+body.avec-fond{ background: linear-gradient(#08070cb0, #08070ce6), url("/img/site/fond") center / cover fixed, var(--fond); }
+
+/* dos des cartes */
+.dos, .slot .dos, .mini-dos{ background: url("/img/site/dos") center / 100% 100%, #120e18; border: 0; box-shadow: 0 0 0 .4cqw #000; }
+.mini-dos{ box-shadow: 0 4px 12px #000a; }
+.dos span{ display: none; }
+
+/* booster : l'image fait tout le paquet, la bande du haut se déchire */
+.pack3d{ height: auto; width: min(290px, 72vw); aspect-ratio: 832 / 1248; }
+.pack-corps{ inset: 0; border: 0; border-radius: 0; box-shadow: none; filter: drop-shadow(0 0 30px #b3122e88) drop-shadow(0 30px 40px #000); overflow: visible;
+  clip-path: inset(10.5% 0 0 0); }
+.pack-art{ background: url("/img/site/booster") center / 100% 100% no-repeat; }
+.pack-art::after{ display: none; }
+.pack-reflet{ -webkit-mask: url("/img/site/booster") center / 100% 100%; mask: url("/img/site/booster") center / 100% 100%; }
+.pack-texte{ display: none; }
+.pack-bande{ height: 10.5%; border: 0; border-radius: 0; clip-path: none;
+  background: url("/img/site/booster") top center / 100% calc(100% / .105) no-repeat; filter: drop-shadow(0 0 12px #ffd47a66); }
+.pack-bande span{ color: #ffd47a; text-shadow: 0 0 8px #000, 0 0 12px #ffd47a; }
+.pack-bande::after{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: repeating-linear-gradient(90deg, #ffd47a 0 6px, transparent 6px 12px); opacity: .8; }
+.pack-cartes{ top: 12%; height: 76%; left: 14%; right: 14%; }
+.pack-etiquette{ position: absolute; left: 50%; bottom: 9%; translate: -50% 0; z-index: 4; font: 800 .7rem "Cinzel"; letter-spacing: .3em;
+  color: #ffe6a8; background: #000a; border: 1px solid #ffd47a88; padding: 4px 12px; border-radius: 99px; white-space: nowrap; }
+
+/* ---------- primitives d'effets ---------- */
+.onde{ position: fixed; z-index: 45; pointer-events: none; width: var(--t); height: var(--t); border-radius: 50%;
+  border: var(--e) solid var(--c); box-shadow: 0 0 30px var(--c), inset 0 0 30px var(--c);
+  translate: -50% -50%; animation: onde ease-out forwards; mix-blend-mode: screen; }
+@keyframes onde{ from{ scale: 0; opacity: 1; } to{ scale: 1; opacity: 0; } }
+.eclairs, .fissures{ position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 270; pointer-events: none; }
+.eclairs polyline{ fill: none; stroke-width: 4; filter: drop-shadow(0 0 6px currentColor) drop-shadow(0 0 14px #fff); opacity: 0; animation: eclair .7s steps(1) forwards; }
+@keyframes eclair{ 0%{ opacity: 1; } 15%{ opacity: .2; } 25%{ opacity: 1; } 45%{ opacity: 0; } 55%{ opacity: .8; } 70%,100%{ opacity: 0; } }
+.fissures polyline{ fill: none; stroke-width: 3; stroke-dasharray: 3000; stroke-dashoffset: 3000; filter: drop-shadow(0 0 6px #ff3cf0) drop-shadow(0 0 2px #fff);
+  animation: fissure 2.6s ease-out forwards; }
+@keyframes fissure{ 0%{ stroke-dashoffset: 3000; } 25%{ stroke-dashoffset: 0; opacity: 1; } 80%{ opacity: 1; } 100%{ stroke-dashoffset: 0; opacity: 0; } }
+.pilier{ position: fixed; z-index: 35; pointer-events: none; translate: -50% 0; transform-origin: top;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--c) 55%, transparent) 50%, color-mix(in srgb, var(--c) 30%, transparent) 100%);
+  filter: blur(10px); mix-blend-mode: screen; animation: pilier .8s cubic-bezier(.2,.8,.2,1); transition: opacity .5s; }
+.pilier::after{ content: ""; position: absolute; inset: 0 30%; background: linear-gradient(to bottom, transparent, #fff); filter: blur(4px); }
+.pilier.fin{ opacity: 0; }
+@keyframes pilier{ from{ scale: 1 0; opacity: 0; } }
+.aureole{ position: fixed; z-index: 70; pointer-events: none; aspect-ratio: 4 / 1; translate: -50% -100%; border-radius: 50%;
+  border: 5px solid var(--c); box-shadow: 0 0 20px var(--c), 0 0 40px #fff, inset 0 0 20px var(--c); animation: aureole 3s ease-in-out forwards; }
+@keyframes aureole{ 0%{ opacity: 0; translate: -50% -40%; } 20%{ opacity: 1; translate: -50% -100%; } 80%{ opacity: 1; translate: -50% -115%; } 100%{ opacity: 0; translate: -50% -120%; } }
+.trou-noir{ position: fixed; z-index: 44; pointer-events: none; width: 380px; height: 380px; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, #000 45%, #2a0030 60%, #ff3cf0 66%, transparent 72%); box-shadow: 0 0 80px #7a00ff;
+  animation: trou-noir ease-in-out forwards; }
+@keyframes trou-noir{ 0%{ scale: 0; rotate: 0deg; } 60%{ scale: 1; } 85%{ scale: 1.1; } 100%{ scale: 0; rotate: 360deg; } }
+.voile-fx{ position: fixed; inset: 0; z-index: 240; pointer-events: none; opacity: 0; }
+
+/* ---------- façons de se retourner ---------- */
+.slot.visible{ transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.slot.tour-rebond.visible{ animation: tour-rebond .7s cubic-bezier(.2,.8,.2,1); }
+@keyframes tour-rebond{ from{ transform: rotateY(180deg); } 60%{ transform: rotateY(0) translateY(-24px); } to{ transform: rotateY(0) scale(1.03); } }
+.slot.tour-pop.visible{ animation: tour-pop .6s cubic-bezier(.2,1.5,.4,1); }
+@keyframes tour-pop{ from{ transform: rotateY(180deg) scale(.9); } 60%{ transform: rotateY(0) scale(1.15); } to{ transform: rotateY(0) scale(1.03); } }
+.slot.tour-epique.visible{ animation: tour-epique 1s cubic-bezier(.15,.7,.2,1); }
+@keyframes tour-epique{ from{ transform: rotateY(180deg) scale(.9); } 70%{ transform: rotateY(700deg) scale(1.2); } to{ transform: rotateY(720deg) scale(1.03); } }
+.slot.tour-legende.visible{ animation: tour-legende 1.1s cubic-bezier(.2,.8,.2,1); }
+@keyframes tour-legende{ from{ transform: rotateY(180deg) translateY(-50px) scale(1.06); } 55%{ transform: rotateY(0) translateY(-60px) scale(1.25); } to{ transform: rotateY(0) scale(1.03); } }
+.slot.tour-mythique.visible{ animation: tour-mythique 1s cubic-bezier(.3,1.4,.4,1); }
+@keyframes tour-mythique{ 0%{ transform: rotateY(180deg) scale(.85); } 30%{ transform: rotateY(90deg) scale(.7); } 65%{ transform: rotateY(-10deg) scale(1.4); } 100%{ transform: rotateY(0) scale(1.03); } }
+.slot.tour-divin.visible{ animation: tour-divin 1.6s cubic-bezier(.25,.1,.25,1); }
+@keyframes tour-divin{ 0%{ transform: rotateY(180deg) translateY(-50px) scale(1.06); } 60%{ transform: rotateY(0) translateY(-80px) scale(1.2); } 100%{ transform: rotateY(0) scale(1.03); } }
+.slot.tour-interdit.visible{ animation: tour-interdit .9s steps(1); }
+@keyframes tour-interdit{
+  0%{ transform: rotateY(180deg); filter: none; } 15%{ transform: rotateY(0) skewX(12deg) translateX(-20px); filter: hue-rotate(120deg) saturate(3); }
+  30%{ transform: rotateY(180deg) skewX(-8deg); filter: invert(1); } 45%{ transform: rotateY(0) translateX(25px) scale(1.2); filter: hue-rotate(260deg); }
+  60%{ transform: rotateY(0) skewY(6deg) scale(.9); filter: invert(.7); } 75%{ transform: rotateY(0) translateX(-8px) scale(1.3); filter: saturate(4); }
+  100%{ transform: rotateY(0) scale(1.03); filter: none; } }
+.slot.leve:not(.visible){ transform: rotateY(180deg) translateY(-50px) scale(1.06); transition: transform 1s cubic-bezier(.2,.8,.2,1); }
+.slot.lent{ transition-duration: 1.4s; }
+.slot.fort.suspense{ animation: suspense-fort .08s linear infinite; }
+@keyframes suspense-fort{ 0%{ translate: -5px 2px; } 25%{ translate: 5px -3px; } 50%{ translate: -3px -5px; } 75%{ translate: 4px 4px; } }
+.slot.faux-calme .dos{ box-shadow: inset 0 0 0 .8cqw #a7aeb8, 0 0 25px #a7aeb8; }
+.slot.glitch{ animation: glitch-carte .25s steps(2) infinite; }
+@keyframes glitch-carte{ 0%{ translate: -6px 0; filter: hue-rotate(90deg) saturate(3); } 50%{ translate: 6px 2px; filter: invert(1); } 100%{ translate: 0 -3px; filter: none; } }
+.slot.balayage .c-reflet{ opacity: .9 !important; animation: balayage 1.4s ease-in-out 2; }
+@keyframes balayage{ from{ background-position: 0% 0%; } to{ background-position: 100% 100%; } }
+
+/* ---------- titres annoncés ---------- */
+.annonce.a-epique{ animation: annonce-epique 1.9s ease-out forwards; }
+@keyframes annonce-epique{ 0%{ letter-spacing: 1em; opacity: 0; filter: blur(8px); } 20%{ letter-spacing: .14em; opacity: 1; filter: none; } 80%{ opacity: 1; } 100%{ opacity: 0; letter-spacing: .25em; } }
+.annonce.a-legendaire, .annonce.a-mythique, .annonce.a-arcenciel{ color: transparent; -webkit-background-clip: text; background-clip: text; text-shadow: none;
+  filter: drop-shadow(0 0 16px var(--c)) drop-shadow(0 4px 0 #000); }
+.annonce.a-legendaire{ background-image: linear-gradient(90deg, #8a5a12, #ffe29a, #fff, #ffd47a, #8a5a12); background-size: 200% 100%;
+  animation: annonce 1.9s cubic-bezier(.2,1.4,.4,1) forwards, or-coule 1.2s linear infinite; }
+.annonce.a-mythique, .annonce.a-arcenciel{ background-image: linear-gradient(90deg, #ff2d55, #ffb21f, #4fc27f, #3f8cff, #b057ff, #ff2d55); background-size: 300% 100%;
+  animation: annonce 1.9s cubic-bezier(.2,1.4,.4,1) forwards, or-coule .9s linear infinite; font-size: clamp(2.2rem, 9vw, 7rem); letter-spacing: .05em; }
+.annonce.a-divine{ color: #fffdf2; font-weight: 700; text-shadow: 0 0 20px #fff, 0 0 50px #fff1b0, 0 0 100px #ffd47a;
+  animation: annonce-divine 2.8s ease-in-out forwards; }
+@keyframes annonce-divine{ 0%{ opacity: 0; translate: 0 40px; filter: blur(12px); } 30%{ opacity: 1; translate: 0 0; filter: none; } 80%{ opacity: 1; translate: 0 -10px; } 100%{ opacity: 0; translate: 0 -30px; filter: blur(6px); } }
+.annonce.a-interdite{ color: #fff; text-shadow: 0 0 20px #ff3cf0; animation: annonce-interdite 2.8s steps(1) forwards; }
+.annonce.a-interdite::before, .annonce.a-interdite::after{ content: attr(data-texte); position: absolute; inset: 0; }
+.annonce.a-interdite::before{ color: #5fe1ff; translate: -6px 0; mix-blend-mode: screen; animation: decale .2s steps(2) infinite; }
+.annonce.a-interdite::after{ color: #ff3cf0; translate: 6px 0; mix-blend-mode: screen; animation: decale .25s steps(2) infinite reverse; }
+@keyframes decale{ 0%{ clip-path: inset(0 0 60% 0); } 50%{ clip-path: inset(40% 0 0 0); } 100%{ clip-path: inset(20% 0 30% 0); } }
+@keyframes annonce-interdite{ 0%{ opacity: 0; scale: 2; } 8%{ opacity: 1; scale: 1; } 12%{ opacity: 0; } 16%{ opacity: 1; skew: 20deg; } 22%{ skew: 0deg; } 85%{ opacity: 1; } 90%{ opacity: 0; } 94%{ opacity: 1; } 100%{ opacity: 0; } }

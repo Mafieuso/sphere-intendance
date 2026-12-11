@@ -1,0 +1,256 @@
+/* Une mise en scène différente pour chaque rareté, de plus en plus folle,
+   plus un effet propre à chaque finition.
+   avant()  : suspense, la carte est encore face cachée ;
+   tour     : classe CSS qui donne sa façon de se retourner ;
+   apres()  : l'explosion une fois la carte visible. */
+import {
+  explosion, rayons, flash, secousse, son, sonFx, emettre, onde, eclairs, vortex, pluie,
+  flammes, pilier, aureole, fissures, trouNoir, voile, annonceStyle
+} from "./fx.js";
+
+const attendre = (ms) => new Promise(r => setTimeout(r, ms));
+const centre = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+
+export const SCENES = {
+  commune: {
+    tour: "tour-simple",
+    apres(s, { x, y }){
+      sonFx.poussiere();
+      explosion(x, y + 60, { couleurs: ["#a7aeb8", "#6d7078"], nombre: 18, force: 3, gravite: .08, etoiles: 0, taille: 2 });
+    }
+  },
+
+  peu_commune: {
+    tour: "tour-rebond",
+    apres(s, { x, y }){
+      sonFx.clochette();
+      /* petites feuilles vertes qui tournoient autour de la carte */
+      emettre(Array.from({ length: 30 }, (_, i) => {
+        const a = (i / 30) * Math.PI * 2;
+        return { x: x + Math.cos(a) * 140, y: y + Math.sin(a) * 180, vx: Math.cos(a + 1.6) * 3, vy: Math.sin(a + 1.6) * 3 - 1,
+          g: .02, r: 4, c: i % 2 ? "#4fc27f" : "#b6f5cf", vie: 70, forme: "plume" };
+      }));
+    }
+  },
+
+  rare: {
+    tour: "tour-pop",
+    apres(s, { x, y, c }){
+      sonFx.onde();
+      son.rarete(2);
+      onde(x, y, c, { taille: 700, duree: 900, epaisseur: 5 });
+      explosion(x, y, { couleurs: [c, "#fff"], nombre: 50, force: 7, etoiles: .4 });
+    }
+  },
+
+  super_rare: {
+    async avant(s, { x, y, c }){
+      s.classList.add("suspense");
+      sonFx.zap();
+      eclairs(x, y, c, 3);
+      await attendre(500);
+      sonFx.zap();
+      eclairs(x, y, "#fff", 3);
+      await attendre(400);
+      s.classList.remove("suspense");
+    },
+    tour: "tour-pop",
+    apres(s, { x, y, c }){
+      son.rarete(3);
+      eclairs(x, y, c, 6);
+      onde(x, y, c, { taille: 800, duree: 800 });
+      onde(x, y, "#fff", { taille: 600, duree: 800, delai: 150, epaisseur: 3 });
+      explosion(x, y, { couleurs: [c, "#fff", "#9ffcf3"], nombre: 80, force: 9, etoiles: .5 });
+    }
+  },
+
+  epique: {
+    async avant(s, { x, y, c }){
+      s.classList.add("suspense");
+      sonFx.aspiration();
+      vortex(x, y, [c, "#e3c2ff", "#fff"], { nombre: 160, rayon: 380, duree: 55 });
+      await attendre(950);
+      s.classList.remove("suspense");
+    },
+    tour: "tour-epique",
+    apres(s, { x, y, c, rar }){
+      son.rarete(4);
+      flash(c, 400);
+      rayons(s, c, { duree: 2200, intensite: .6 });
+      onde(x, y, c, { taille: 1000, duree: 1000, epaisseur: 10 });
+      explosion(x, y, { couleurs: [c, "#e3c2ff", "#fff"], nombre: 140, force: 11, etoiles: .6, taille: 4 });
+      annonceStyle(rar.nom.toUpperCase(), c, "a-epique");
+    }
+  },
+
+  legendaire: {
+    async avant(s, { c }){
+      s.classList.add("suspense", "leve");
+      sonFx.gong();
+      pilier(s, c, 2100);
+      await attendre(1300);
+      s.classList.remove("suspense");
+    },
+    tour: "tour-legende",
+    apres(s, { x, y, c, rar }){
+      son.rarete(5);
+      secousse(1);
+      flash("#ffd47a", 500);
+      rayons(s, c, { duree: 3000, intensite: .85 });
+      onde(x, y, c, { taille: 1300, duree: 1200, epaisseur: 14 });
+      explosion(x, y, { couleurs: ["#ffd47a", "#fff6c9", "#ffb21f", "#fff"], nombre: 220, force: 14, etoiles: .7, taille: 5 });
+      setTimeout(() => { sonFx.pieces(); pluie(["#ffd47a", "#ffb21f", "#fff1c2"], { nombre: 90, forme: "piece", vitesse: 3.5 }); }, 300);
+      annonceStyle(rar.nom.toUpperCase(), c, "a-legendaire");
+      setTimeout(() => s.classList.remove("leve"), 800);
+    }
+  },
+
+  mythique: {
+    async avant(s, { c }){
+      document.body.classList.add("assombri");
+      s.classList.add("suspense", "fort");
+      sonFx.coeur();
+      const b = s.getBoundingClientRect();
+      for(let i = 0; i < 4; i++){
+        flammes(b, ["#ff2d55", "#ff8a3c", "#ffd47a", "#5a0010"], { nombre: 50 + i * 30, hauteur: 1 + i * .3 });
+        secousse(.4 + i * .3);
+        await attendre(500);
+      }
+      s.classList.remove("suspense", "fort");
+    },
+    tour: "tour-mythique",
+    async apres(s, { x, y, c, rar }){
+      son.rarete(6);
+      sonFx.explosion();
+      secousse(3);
+      flash("#fff", 300);
+      setTimeout(() => flash(c, 700), 150);
+      rayons(s, c, { duree: 3800, intensite: 1 });
+      const arc = ["#ff2d55", "#ffb21f", "#b057ff", "#3f8cff", "#4fc27f", "#fff"];
+      onde(x, y, "#ff2d55", { taille: 1600, duree: 1200, epaisseur: 18 });
+      onde(x, y, "#ffb21f", { taille: 1300, duree: 1200, epaisseur: 10, delai: 150 });
+      onde(x, y, "#b057ff", { taille: 1000, duree: 1200, epaisseur: 6, delai: 300 });
+      explosion(x, y, { couleurs: arc, nombre: 260, force: 16, etoiles: .6, taille: 5 });
+      setTimeout(() => explosion(x, y, { couleurs: arc, nombre: 200, force: 20, etoiles: .8, taille: 6 }), 400);
+      flammes(s.getBoundingClientRect(), ["#ff2d55", "#ff8a3c", "#ffd47a"], { nombre: 180, hauteur: 2 });
+      annonceStyle(rar.nom.toUpperCase(), c, "a-mythique");
+      await attendre(300);
+      document.body.classList.remove("assombri");
+    }
+  },
+
+  divine: {
+    async avant(s, { x, y }){
+      sonFx.choeur();
+      voile("#fffdf2", { montee: 1400, tenue: 500, descente: 1200 });
+      s.classList.add("suspense", "leve", "lent");
+      await attendre(700);
+      pilier(s, "#fff1b0", 2300);
+      pluie(["#ffffff", "#fff6d8", "#ffe9a8"], { nombre: 70, forme: "plume", vitesse: 1.4, ondule: 2.5, duree: 320 });
+      await attendre(1300);
+      s.classList.remove("suspense");
+    },
+    tour: "tour-divin",
+    async apres(s, { x, y, c, rar }){
+      son.rarete(7);
+      aureole(s, "#fff1b0", 4200);
+      rayons(s, "#fff1b0", { duree: 4500, intensite: 1 });
+      onde(x, y, "#fff", { taille: 1800, duree: 1600, epaisseur: 20 });
+      onde(x, y, "#ffe9a8", { taille: 1400, duree: 1600, epaisseur: 8, delai: 250 });
+      explosion(x, y, { couleurs: ["#fff", "#fff1b0", "#bfe8ff", "#ffd47a"], nombre: 300, force: 13, gravite: .02, etoiles: .9, taille: 6 });
+      pluie(["#ffffff", "#fff6d8"], { nombre: 120, forme: "plume", vitesse: 1.2, ondule: 3, duree: 400 });
+      annonceStyle(rar.nom.toUpperCase(), c, "a-divine");
+      await attendre(1200);
+      s.classList.remove("leve", "lent");
+    }
+  },
+
+  interdite: {
+    async avant(s, { x, y }){
+      /* fausse alerte : la carte fait mine d'être commune, puis tout déraille */
+      s.classList.add("faux-calme");
+      await attendre(700);
+      s.classList.remove("faux-calme");
+      sonFx.glitch();
+      document.body.classList.add("interdit");
+      s.classList.add("suspense", "fort", "glitch");
+      fissures(x, y);
+      await attendre(900);
+      sonFx.aspiration();
+      trouNoir(x, y, 1500);
+      vortex(x, y, ["#ff3cf0", "#7a00ff", "#000", "#fff"], { nombre: 260, rayon: 600, duree: 70 });
+      document.body.classList.add("assombri");
+      await attendre(1400);
+      s.classList.remove("suspense", "fort");
+    },
+    tour: "tour-interdit",
+    async apres(s, { x, y, c, rar }){
+      son.rarete(8);
+      sonFx.explosion();
+      secousse(4);
+      flash("#000", 250);
+      setTimeout(() => flash("#ff3cf0", 600), 200);
+      setTimeout(() => flash("#5fe1ff", 400), 700);
+      rayons(s, "#ff3cf0", { duree: 5000, intensite: 1 });
+      const neon = ["#ff3cf0", "#7a00ff", "#5fe1ff", "#ffffff", "#ff2d55"];
+      for(let i = 0; i < 4; i++) onde(x, y, neon[i], { taille: 2000 - i * 300, duree: 1400, epaisseur: 20 - i * 4, delai: i * 180 });
+      explosion(x, y, { couleurs: neon, nombre: 350, force: 22, etoiles: .5, taille: 6 });
+      setTimeout(() => explosion(x, y, { couleurs: neon, nombre: 250, force: 12, etoiles: 0, taille: 3 }), 500);
+      setTimeout(() => emettre(Array.from({ length: 80 }, () => ({ x, y, vx: (Math.random() - .5) * 30, vy: (Math.random() - .5) * 30,
+        r: 6, c: "#ff3cf0", vie: 60, forme: "eclat", vr: .3 }))), 300);
+      eclairs(x, y, "#ff3cf0", 8);
+      annonceStyle(rar.nom.toUpperCase(), c, "a-interdite");
+      await attendre(1600);
+      document.body.classList.remove("assombri", "interdit");
+      s.classList.remove("glitch");
+    }
+  }
+};
+
+/* Effet de la finition, joué après celui de la rareté. */
+export const FINITIONS_FX = {
+  holo(s, { x, y }){
+    explosion(x, y, { couleurs: ["#ff5fa2", "#5fe1ff", "#c6ff5f", "#ffd35f"], nombre: 50, force: 7, etoiles: .8 });
+    s.classList.add("balayage");
+  },
+  inversee(s, { x, y }){
+    onde(x, y, "#5fe1ff", { taille: 600, duree: 700 });
+    onde(x, y, "#ff5fa2", { taille: 600, duree: 700, delai: 120 });
+    s.classList.add("balayage");
+  },
+  arcenciel(s, { x, y }){
+    ["#ff5fa2", "#ffd35f", "#c6ff5f", "#5fe1ff", "#b057ff"].forEach((c, i) => onde(x, y, c, { taille: 1400 - i * 150, duree: 1200, epaisseur: 10, delai: i * 110 }));
+    explosion(x, y, { couleurs: ["#ff5fa2", "#ffd35f", "#c6ff5f", "#5fe1ff", "#b057ff"], nombre: 150, force: 12, etoiles: .8, taille: 5 });
+    annonceStyle("ARC-EN-CIEL", "#5fe1ff", "a-arcenciel");
+  },
+  or(s, { x, y }){
+    sonFx.pieces();
+    pluie(["#ffd47a", "#fff6c9", "#c9962e"], { nombre: 140, forme: "piece", vitesse: 4 });
+    explosion(x, y, { couleurs: ["#ffd47a", "#fff6c9", "#c9962e"], nombre: 120, force: 10, etoiles: .9 });
+    annonceStyle("ÉCLAT D'OR", "#ffd47a", "a-legendaire");
+  },
+  obsidienne(s, { x, y }){
+    sonFx.glitch();
+    flammes(s.getBoundingClientRect(), ["#1a0d2e", "#3a2a55", "#9d6bff", "#000"], { nombre: 200, hauteur: 1.2, taille: 8 });
+    emettre(Array.from({ length: 60 }, () => ({ x, y, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20, g: .15,
+      r: 5, c: Math.random() < .5 ? "#9d6bff" : "#120a1f", vie: 70, forme: "eclat", vr: .2 })));
+    annonceStyle("OBSIDIENNE", "#9d6bff", "a-interdite");
+  }
+};
+
+/* Joue la révélation complète d'un emplacement de la pile. */
+export async function jouerRevelation(s, { rarete, finition, couleur, rar, rapide }){
+  const scene = SCENES[rarete] || SCENES.commune;
+  const ctx = () => { const [x, y] = centre(s); return { x, y, c: couleur, rar }; };
+  if(!rapide && scene.avant) await scene.avant(s, ctx());
+  s.classList.add(scene.tour, "visible");
+  son.retourne();
+  await attendre(rapide ? 120 : scene.tour === "tour-divin" ? 1300 : scene.tour === "tour-epique" || scene.tour === "tour-mythique" ? 800 : 380);
+  if(rapide){
+    const { x, y } = ctx();
+    explosion(x, y, { couleurs: [couleur, "#fff"], nombre: 25, force: 6 });
+    return;
+  }
+  await scene.apres(s, ctx());
+  if(finition !== "normale" && FINITIONS_FX[finition]) setTimeout(() => FINITIONS_FX[finition](s, ctx()), rarete === "commune" ? 100 : 900);
+}

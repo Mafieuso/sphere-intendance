@@ -4,7 +4,8 @@
    3. chaque clic retourne la carte du dessus, avec un effet selon sa rareté ;
    4. récapitulatif des 7 cartes. */
 import { creerCarte } from "./carte.js";
-import { explosion, etincellesLigne, rayons, flash, secousse, annonce, son } from "./fx.js";
+import { explosion, etincellesLigne, flash, son } from "./fx.js";
+import { jouerRevelation } from "./revelations.js";
 
 const attendre = (ms) => new Promise(r => setTimeout(r, ms));
 const centre = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -26,6 +27,7 @@ export function creerBooster(regles, { sousTitre = "BOOSTER" } = {}){
         </div>
       </div>
       <div class="pack-bande"><div class="pack-bande-trace"></div><span>✂</span></div>
+      ${sousTitre !== "BOOSTER" ? `<div class="pack-etiquette">${sousTitre}</div>` : ""}
     </div>
     <p class="consigne">Glisse le long de la bande dorée pour déchirer</p>`;
 
@@ -130,40 +132,9 @@ export function revelation({ scene, tirage, catalogue, regles, onFin }){
   const resultat = [];
 
   async function retourner(s, rapide = false){
-    const { t, c, rar, niveau } = s._info;
+    const { t, c, rar } = s._info;
     s.classList.add("actif");
-    const rareFin = ["or", "obsidienne", "arcenciel"].includes(t.finition);
-    if(!rapide && (niveau >= 4 || rareFin)){
-      /* suspense : le dos s'illumine de la couleur de la rareté et tremble */
-      s.classList.add("suspense");
-      if(niveau >= 6) document.body.classList.add("assombri");
-      son.suspense();
-      await attendre(niveau >= 8 ? 2600 : niveau >= 7 ? 2000 : niveau >= 6 ? 1500 : niveau >= 5 ? 1100 : 700);
-      s.classList.remove("suspense");
-    }
-    s.classList.add("visible");
-    son.retourne();
-    await attendre(rapide ? 120 : 320);
-    const [x, y] = centre(s);
-    const couleurs = niveau >= 8 ? ["#ff3cf0", "#000", "#7a00ff", "#ff2d55", "#fff"]
-      : niveau >= 7 ? ["#fff1b0", "#fff", "#ffd47a", "#bfe8ff"]
-      : niveau >= 6 ? ["#ff2d55", "#ffb21f", "#b057ff", "#3f8cff", "#4fc27f", "#fff"] : [rar.couleur, "#fff"];
-    const puissance = [20, 30, 50, 75, 110, 160, 240, 320, 400][niveau] || 200;
-    son.rarete(niveau);
-    explosion(x, y, { couleurs, nombre: rapide ? puissance / 3 : puissance, force: 5 + niveau * 2.2, etoiles: .2 + niveau * .1, taille: 2 + niveau * .6 });
-    if(!rapide){
-      if(niveau >= 2) rayons(s, rar.couleur, { duree: 1400 + niveau * 350, intensite: Math.min(1, niveau / 7) });
-      if(niveau >= 4) flash(rar.couleur, 450);
-      if(niveau >= 5){ secousse(Math.min(3, niveau - 4)); annonce(rar.nom.toUpperCase(), rar.couleur); }
-      if(niveau >= 6) setTimeout(() => explosion(x, y, { couleurs, nombre: 160, force: 14, etoiles: .6, taille: 5 }), 350);
-      if(niveau >= 7){ setTimeout(() => { flash(rar.couleur, 900); explosion(x, y, { couleurs, nombre: 250, force: 18, etoiles: .8, taille: 6 }); }, 800); }
-      if(niveau >= 8){ document.body.classList.add("interdit"); setTimeout(() => document.body.classList.remove("interdit"), 2600); }
-      const finNom = regles.FINITIONS.find(f => f.id === t.finition)?.nom || "";
-      if(rareFin){ setTimeout(() => annonce(finNom.toUpperCase(), t.finition === "obsidienne" ? "#9d6bff" : t.finition === "arcenciel" ? "#5fe1ff" : "#ffd47a"), 1000); }
-      if(t.finition === "or"){ setTimeout(() => { explosion(x, y - 40, { couleurs: ["#ffd47a", "#fff6c9", "#c9962e"], nombre: 120, force: 10, etoiles: .8 }); }, 500); }
-      else if(t.finition !== "normale") setTimeout(() => explosion(x, y, { couleurs: ["#ff5fa2", "#5fe1ff", "#c6ff5f", "#ffd35f"], nombre: 70, force: 7, etoiles: .7 }), 250);
-    }
-    document.body.classList.remove("assombri");
+    await jouerRevelation(s, { rarete: c.rarete, finition: t.finition, couleur: rar.couleur, rar, rapide });
     if(t.nouvelle) s.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);
   }
 

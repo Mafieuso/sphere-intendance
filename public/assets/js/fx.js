@@ -48,11 +48,15 @@ function animer(){
     cctx.clearRect(0, 0, innerWidth, innerHeight);
     particules = particules.filter(p => p.vie > 0);
     for(const p of particules){
-      p.vie -= 1; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= .985; p.vy *= .985; p.rot += p.vr;
+      p.vie -= 1; p.x += p.vx + (p.ondule ? Math.sin(p.vie / 12 + (p.phase || 0)) * p.ondule : 0); p.y += p.vy; p.vy += p.g;
+      const fr = p.frein ?? .985; p.vx *= fr; p.vy *= fr; p.rot += p.vr;
       const a = Math.max(0, p.vie / p.vieMax);
       cctx.globalAlpha = a; cctx.fillStyle = p.c; cctx.shadowColor = p.c; cctx.shadowBlur = 12;
       cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
       if(p.forme === "etoile"){ etoile(cctx, p.r * (0.6 + a * .4)); }
+      else if(p.forme === "plume"){ cctx.beginPath(); cctx.ellipse(0, 0, p.r * .35, p.r, 0, 0, Math.PI * 2); cctx.fill(); }
+      else if(p.forme === "piece"){ cctx.scale(Math.abs(Math.sin(p.vie / 6)) + .1, 1); cctx.beginPath(); cctx.arc(0, 0, p.r, 0, Math.PI * 2); cctx.fill(); }
+      else if(p.forme === "eclat"){ cctx.beginPath(); cctx.moveTo(0, -p.r * 1.6); cctx.lineTo(p.r * .5, 0); cctx.lineTo(0, p.r * 1.6); cctx.lineTo(-p.r * .5, 0); cctx.closePath(); cctx.fill(); }
       else{ cctx.beginPath(); cctx.arc(0, 0, p.r * a + .3, 0, Math.PI * 2); cctx.fill(); }
       cctx.restore();
     }
@@ -174,4 +178,185 @@ export const son = {
     if(niveau >= 5) note(65, 0, 1.4 + (niveau - 5) * .5, { type: "sine", vol: .25 });
     if(niveau >= 8) note(40, 0, 2.5, { type: "square", vol: .08, glisse: 30 });
   }
+};
+
+/* ======================================================================
+   Primitives pour les mises en scène de révélation (revelations.js)
+   ====================================================================== */
+
+/* Particule libre : { x, y, vx, vy, g, r, c, vie, forme, ondule } */
+export function emettre(liste){
+  assurerCalque();
+  for(const p of liste){
+    p.vieMax = p.vie; p.rot ??= Math.random() * 6; p.vr ??= (Math.random() - .5) * .2;
+    p.g ??= 0; p.forme ??= "rond"; p.frein ??= .985;
+    particules.push(p);
+  }
+  animer();
+}
+const aleat = (a, b) => a + Math.random() * (b - a);
+const choisir = (t) => t[Math.floor(Math.random() * t.length)];
+
+/* Anneau qui s'élargit depuis un point. */
+export function onde(x, y, couleur, { taille = 600, duree = 900, epaisseur = 6, delai = 0 } = {}){
+  setTimeout(() => {
+    const o = document.createElement("div");
+    o.className = "onde";
+    Object.assign(o.style, { left: `${x}px`, top: `${y}px`, "--c": couleur });
+    o.style.setProperty("--c", couleur);
+    o.style.setProperty("--t", `${taille}px`);
+    o.style.setProperty("--e", `${epaisseur}px`);
+    o.style.animationDuration = `${duree}ms`;
+    document.body.append(o);
+    setTimeout(() => o.remove(), duree);
+  }, delai);
+}
+
+/* Éclairs en zigzag qui frappent un point depuis les bords de l'écran. */
+export function eclairs(x, y, couleur, nombre = 4){
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "eclairs");
+  svg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
+  for(let i = 0; i < nombre; i++){
+    const angle = Math.random() * Math.PI * 2, dist = Math.max(innerWidth, innerHeight);
+    let px = x + Math.cos(angle) * dist, py = y + Math.sin(angle) * dist;
+    const pts = [[px, py]];
+    for(let k = 1; k <= 10; k++){
+      const f = k / 10;
+      pts.push([px + (x - px) * f + aleat(-40, 40) * (1 - f), py + (y - py) * f + aleat(-40, 40) * (1 - f)]);
+    }
+    const l = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    l.setAttribute("points", pts.map(p => p.join(",")).join(" "));
+    l.setAttribute("stroke", couleur);
+    l.style.animationDelay = `${i * 60}ms`;
+    svg.append(l);
+  }
+  document.body.append(svg);
+  setTimeout(() => svg.remove(), 900);
+}
+
+/* Particules aspirées vers un point (tourbillon). */
+export function vortex(x, y, couleurs, { nombre = 120, rayon = 320, duree = 60 } = {}){
+  emettre(Array.from({ length: nombre }, () => {
+    const a = Math.random() * Math.PI * 2, r = rayon * aleat(.6, 1.2);
+    const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+    const vie = duree * aleat(.7, 1);
+    /* vitesse vers le centre + composante tangentielle pour la spirale */
+    return { x: px, y: py, vx: (x - px) / vie + Math.cos(a + Math.PI / 2) * 2.5, vy: (y - py) / vie + Math.sin(a + Math.PI / 2) * 2.5,
+      frein: 1, r: aleat(1, 3), c: choisir(couleurs), vie };
+  }));
+}
+
+/* Pluie depuis le haut de l'écran : plumes, pièces d'or, cendres. */
+export function pluie(couleurs, { nombre = 80, forme = "rond", vitesse = 2, ondule = 1.5, duree = 220 } = {}){
+  emettre(Array.from({ length: nombre }, () => ({
+    x: aleat(0, innerWidth), y: aleat(-200, -10), vx: aleat(-.5, .5), vy: aleat(vitesse * .5, vitesse * 1.3),
+    g: .01, frein: 1, r: forme === "plume" ? aleat(5, 9) : forme === "piece" ? aleat(4, 7) : aleat(1, 3),
+    c: choisir(couleurs), vie: duree * aleat(.7, 1.2), forme, ondule, phase: Math.random() * 6
+  })));
+}
+
+/* Flammes / fumée qui montent autour d'un rectangle. */
+export function flammes(rect, couleurs, { nombre = 120, hauteur = 1, forme = "rond", taille = 4 } = {}){
+  emettre(Array.from({ length: nombre }, () => {
+    const cote = Math.random();
+    const x = cote < .5 ? aleat(rect.left - 20, rect.right + 20) : (cote < .75 ? rect.left : rect.right) + aleat(-15, 15);
+    const y = cote < .5 ? rect.bottom + aleat(-10, 10) : aleat(rect.top, rect.bottom);
+    return { x, y, vx: aleat(-.6, .6), vy: -aleat(1.5, 4) * hauteur, g: -.02, frein: .99, r: aleat(taille * .5, taille * 1.5),
+      c: choisir(couleurs), vie: aleat(40, 90), forme, ondule: .6, phase: Math.random() * 6 };
+  }));
+}
+
+/* Colonne de lumière qui descend du ciel sur un élément. */
+export function pilier(el, couleur, duree = 2200){
+  const b = el.getBoundingClientRect();
+  const p = document.createElement("div");
+  p.className = "pilier";
+  p.style.setProperty("--c", couleur);
+  Object.assign(p.style, { left: `${b.left + b.width / 2}px`, top: "0px", height: `${b.top + b.height * .45}px`, width: `${b.width * 1.2}px` });
+  document.body.append(p);
+  setTimeout(() => p.classList.add("fin"), duree - 500);
+  setTimeout(() => p.remove(), duree);
+}
+
+/* Auréole au-dessus d'un élément. */
+export function aureole(el, couleur, duree = 3000){
+  const b = el.getBoundingClientRect();
+  const h = document.createElement("div");
+  h.className = "aureole";
+  h.style.setProperty("--c", couleur);
+  Object.assign(h.style, { left: `${b.left + b.width / 2}px`, top: `${b.top - 10}px`, width: `${b.width * .8}px` });
+  document.body.append(h);
+  setTimeout(() => h.remove(), duree);
+}
+
+/* Fissures qui lézardent l'écran depuis un point. */
+export function fissures(x, y, couleur = "#ff3cf0"){
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "fissures");
+  svg.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
+  for(let i = 0; i < 14; i++){
+    let a = (i / 14) * Math.PI * 2 + aleat(-.2, .2), px = x, py = y;
+    const pts = [[px, py]];
+    const longueur = aleat(.4, 1) * Math.max(innerWidth, innerHeight) * .7;
+    for(let d = 0; d < longueur; d += aleat(25, 60)){
+      a += aleat(-.45, .45);
+      px += Math.cos(a) * 40; py += Math.sin(a) * 40;
+      pts.push([px, py]);
+    }
+    const l = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    l.setAttribute("points", pts.map(p => p.join(",")).join(" "));
+    l.setAttribute("stroke", couleur);
+    l.style.animationDelay = `${i * 25}ms`;
+    svg.append(l);
+  }
+  document.body.append(svg);
+  setTimeout(() => svg.remove(), 2600);
+}
+
+/* Trou noir qui grossit puis implose. */
+export function trouNoir(x, y, duree = 1400){
+  const t = document.createElement("div");
+  t.className = "trou-noir";
+  Object.assign(t.style, { left: `${x}px`, top: `${y}px` });
+  t.style.animationDuration = `${duree}ms`;
+  document.body.append(t);
+  setTimeout(() => t.remove(), duree);
+}
+
+/* Voile plein écran d'une couleur (montée lente, contrairement au flash). */
+export function voile(couleur, { montee = 800, tenue = 300, descente = 900 } = {}){
+  const v = document.createElement("div");
+  v.className = "voile-fx";
+  v.style.background = couleur;
+  document.body.append(v);
+  v.animate([{ opacity: 0 }, { opacity: 1, offset: montee / (montee + tenue + descente) }, { opacity: 1, offset: (montee + tenue) / (montee + tenue + descente) }, { opacity: 0 }],
+    { duration: montee + tenue + descente, easing: "ease-in-out" });
+  setTimeout(() => v.remove(), montee + tenue + descente);
+}
+
+/* Grand titre, avec une variante de style par rareté. */
+export function annonceStyle(texte, couleur, style = ""){
+  const a = document.createElement("div");
+  a.className = `annonce ${style}`;
+  a.textContent = texte;
+  a.dataset.texte = texte;
+  a.style.setProperty("--c", couleur);
+  document.body.append(a);
+  setTimeout(() => a.remove(), style === "a-interdite" || style === "a-divine" ? 2800 : 1900);
+}
+
+/* Sons supplémentaires */
+export const sonFx = {
+  poussiere(){ bruit(.18, { vol: .08, filtre: 600 }); },
+  clochette(){ note(1319, 0, .4, { vol: .06 }); note(1760, .06, .5, { vol: .05 }); },
+  onde(){ note(220, 0, .5, { type: "sine", vol: .15, glisse: 110 }); },
+  zap(){ for(let i = 0; i < 4; i++) bruit(.06, { vol: .25, filtre: 5000, debut: i * .07 }); note(880, 0, .25, { type: "square", vol: .04, glisse: 220 }); },
+  aspiration(){ note(80, 0, 1.2, { type: "sawtooth", vol: .06, glisse: 900 }); bruit(1.1, { vol: .08, filtre: 1500 }); },
+  gong(){ note(98, 0, 3, { vol: .3 }); note(196, 0, 2.5, { vol: .12 }); note(294, .01, 2, { vol: .06 }); },
+  coeur(){ [0, .25, .9, 1.15, 1.8, 2.05].forEach(t => note(55, t, .18, { vol: .4 })); },
+  choeur(){ [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => { note(f, i * .12, 3, { vol: .05 }); note(f * 1.004, i * .12, 3, { vol: .04 }); }); },
+  glitch(){ for(let i = 0; i < 10; i++) bruit(.05, { vol: .3, filtre: aleat(200, 6000), debut: i * aleat(.04, .12) }); note(45, 0, 2.5, { type: "square", vol: .1, glisse: 25 }); },
+  explosion(){ bruit(1.2, { vol: .5, filtre: 300 }); note(50, 0, 1.2, { vol: .4, glisse: 30 }); },
+  pieces(){ for(let i = 0; i < 12; i++) note(aleat(1800, 3200), i * .06, .12, { type: "triangle", vol: .04 }); }
 };
