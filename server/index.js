@@ -460,6 +460,9 @@ export async function demarrer(){
     await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : fait venir des cartes de votre pioche, vole des cartes adverses. S'il tombe, vous reprenez la main." } });
     console.log("Xelor Mordriss rééquilibré.");
   }
+  /* illustration de Xelor livrée avec le site (nom de fichier impossible à deviner : la carte reste secrète) */
+  const xelorImg = await col("cartes").get("xelor-mordriss");
+  if(xelorImg && !xelorImg.image){ await col("cartes").put({ ...xelorImg, image: "/assets/img/scelle/x-ef8b13892dc5dc7f2af45d51.jpg" }); console.log("Illustration de Xelor posée."); }
   if(manquantes.length) console.log(`Catalogue : ${manquantes.length} carte(s) de départ ajoutée(s).`);
   /* Textes v2 : seulement pour les cartes qui ont encore leurs textes d'origine. */
   const origine = Object.fromEntries(CARTES_ORIGINE.map(c => [c._id, c]));
