@@ -1,8 +1,8 @@
 /* Routes des duels contre l'IA. Une partie en cours par joueur, gardée en base
    (collection « duels ») pour survivre à un redémarrage du serveur. */
-import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL } from "./moteur.js";
+import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides } from "./moteur.js";
 import { jouerTourIA } from "./ia.js";
-import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA } from "./decks.js";
+import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 
 const PARTIES_RECOMPENSEES = 10; /* par jour */
@@ -60,7 +60,8 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       }
       const adv = deckIA(cat, niveau);
       const e = creerDuel({ deckJ: ids.map(id => parId[id]), deckIA: adv.deck.map(id => parId[id]),
-        nomJ: j.nom || "Toi", nomIA: adv.nom, niveau, entrainement: choix === "initiation" });
+        nomJ: j.nom || "Toi", nomIA: adv.nom, niveau, entrainement: choix === "initiation",
+        colonnesJ: colonnesValides(req.body?.colonnes), colonnesIA: colonnesIA(adv.deck, cat, adv.faction) });
       e.catalogue = Object.fromEntries([...ids, ...adv.deck].map(id => [id, fiche(parId[id])]));
       e.factionIA = adv.faction;
       await col("duels").put({ _id: cle(req), e, le: Date.now() });

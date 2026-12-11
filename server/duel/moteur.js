@@ -14,7 +14,16 @@ import { RARETES } from "../regles.js";
 
 export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
 export const COLONNES = 3, RANGS = 3;
-export const VERSION_DUEL = 3;
+export const VERSION_DUEL = 4;
+/* Chaque colonne appartient à une faction choisie avant la partie :
+   - neutre : tout peut s'y poser ;
+   - spade / clover : seulement les Magies et les cartes de cette faction ;
+   les créatures et animaux (neutres) ne vont donc que dans les colonnes neutres.
+   Une carte posée dans une colonne de sa faction gagne +1 ⚔ et +1 🛡 (bannière). */
+export const FACTIONS_COLONNE = ["neutre", "spade", "clover"];
+export const colonnesValides = (t) => Array.isArray(t) && t.length === COLONNES && t.every(x => FACTIONS_COLONNE.includes(x)) ? [...t] : ["neutre", "neutre", "neutre"];
+export const autorise = (fCol, carte) => fCol === "neutre" || carte.type === "magie" || carte.faction === fCol;
+const banniere = (J, c) => J.colonnes?.[c.ligne] !== "neutre" && J.colonnes?.[c.ligne] === c.faction ? 1 : 0;
 const ORDRE = Object.fromEntries(RARETES.map(r => [r.id, r.ordre]));
 
 /* Cartes dont le pouvoir s'étend à toute la table : affichées comme des auras. */
@@ -73,14 +82,20 @@ export function caseArrivee(J, col){
   return null;
 }
 /* Cases libres derrière, pour une Magie ou un Lieu. */
-export function casesSoutien(J){
+export function casesSoutien(J, carte = null){
   const t = [];
-  for(let col = 0; col < COLONNES; col++) for(let r = 1; r < RANGS; r++) if(!occupee(J, col, r)) t.push({ ligne: col, rang: r });
+  for(let col = 0; col < COLONNES; col++){
+    if(carte && !autorise(J.colonnes[col], carte)) continue;
+    for(let r = 1; r < RANGS; r++) if(!occupee(J, col, r)) t.push({ ligne: col, rang: r });
+  }
   return t;
 }
-export function posesPersonnage(J){
+export function posesPersonnage(J, carte = null){
   const t = [];
-  for(let col = 0; col < COLONNES; col++){ const r = caseArrivee(J, col); if(r != null) t.push({ ligne: col, rang: r }); }
+  for(let col = 0; col < COLONNES; col++){
+    if(carte && !autorise(J.colonnes[col], carte)) continue;
+    const r = caseArrivee(J, col); if(r != null) t.push({ ligne: col, rang: r });
+  }
   return t;
 }
 
@@ -118,7 +133,7 @@ function bonusMagies(e, cote, c, cle){
 
 export function attaqueDe(e, cote, c){
   const J = e.joueurs[cote];
-  let a = c.atk + c.temp.reduce((s, t) => s + (t.atk || 0), 0) + bonusMagies(e, cote, c, "atk");
+  let a = c.atk + c.temp.reduce((s, t) => s + (t.atk || 0), 0) + bonusMagies(e, cote, c, "atk") + banniere(J, c);
   if(est(c, "mal-zahareth") && J.terrain.some(x => est(x, "voxaris-zogratis"))) a += 3;
   if(est(c, "shigi-akawa") && J.terrain.some(x => est(x, "shinta-akawa"))) a += 2;
   if(est(c, "fidele-sombre-3") && controle(J, x => x !== c && x.faction === "spade")) a += 1;
@@ -133,7 +148,7 @@ export function attaqueDe(e, cote, c){
 
 export function defenseMaxDe(e, cote, c){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
-  let d = c.def + c.temp.reduce((s, t) => s + (t.def || 0), 0) + bonusMagies(e, cote, c, "def");
+  let d = c.def + c.temp.reduce((s, t) => s + (t.def || 0), 0) + bonusMagies(e, cote, c, "def") + banniere(J, c);
   if(c.faction === "clover") d -= A.terrain.filter(x => est(x, "voxaris-zogratis")).length;
   if(c.faction === "clover") d += 2 * J.terrain.filter(x => est(x, "charles-kira-clover")).length;
   if(est(c, "shinta-akawa") && J.terrain.some(x => est(x, "shigi-akawa"))) d += 2;
@@ -153,11 +168,11 @@ export function coutDe(e, cote, carte){
 }
 
 /* ---------- création ---------- */
-export function creerDuel({ deckJ, deckIA, nomJ, nomIA, niveau, entrainement = false, alea = Math.random }){
-  const joueur = (nom, deck) => ({ nom, pv: LIMITES.pv, manaMax: 0, mana: 0, pioche: melanger(deck.map(fiche), alea),
+export function creerDuel({ deckJ, deckIA, nomJ, nomIA, niveau, entrainement = false, alea = Math.random, colonnesJ, colonnesIA }){
+  const joueur = (nom, deck, colonnes) => ({ nom, colonnes: colonnesValides(colonnes), pv: LIMITES.pv, manaMax: 0, mana: 0, pioche: melanger(deck.map(fiche), alea),
     main: [], terrain: [], soutiens: [], lieu: null, cimetiere: [], fatigue: 0, xonnoth: false });
   const e = { version: VERSION_DUEL, tour: 1, actif: "j", fini: false, gagnant: null, niveau, entrainement, uid: 1, journal: [],
-    joueurs: { j: joueur(nomJ, deckJ), ia: joueur(nomIA, deckIA) }, debut: Date.now() };
+    joueurs: { j: joueur(nomJ, deckJ, colonnesJ), ia: joueur(nomIA, deckIA, colonnesIA) }, debut: Date.now() };
   for(let i = 0; i < 3; i++) piocher(e, "j", true);
   for(let i = 0; i < 4; i++) piocher(e, "ia", true);
   noter(e, "Le duel commence !");
@@ -261,7 +276,7 @@ function verifierFin(e){
 }
 
 /* ---------- jouer une carte ---------- */
-export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "personnage" ? posesPersonnage(e.joueurs[cote]) : casesSoutien(e.joueurs[cote]);
+export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "personnage" ? posesPersonnage(e.joueurs[cote], carte) : casesSoutien(e.joueurs[cote], carte);
 
 export function jouable(e, cote, carte){
   if(e.fini || e.actif !== cote) return false;
@@ -504,10 +519,10 @@ export function vue(e, pour = "j"){
     tour: e.tour, actif: e.actif === pour ? "moi" : "adversaire", fini: e.fini,
     gagnant: e.gagnant == null ? null : e.gagnant === pour ? "moi" : "adversaire",
     niveau: e.niveau, entrainement: e.entrainement, factionAdv: pour === "j" ? (e.factionIA || null) : null,
-    moi: { nom: J.nom, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
+    moi: { nom: J.nom, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
       terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),
       main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c) })) },
-    adversaire: { nom: A.nom, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,
+    adversaire: { nom: A.nom, colonnes: A.colonnes, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,
       terrain: A.terrain.map(creature(ad)), soutiens: A.soutiens.map(soutien(false)), auras: auras(A) },
     journal: e.journal.filter(l => !l.prive || l.prive === pour).slice(-25)
   };

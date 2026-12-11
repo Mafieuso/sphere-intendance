@@ -40,3 +40,20 @@ test("on ne joue pas hors de son tour ni sans mana", () => {
   const cher = e.joueurs.j.main.findIndex(c => c.cout > 1);
   if(cher >= 0) assert.ok(action(e, "j", { type: "jouer", index: cher }).erreur);
 });
+
+test("les bannières de colonnes filtrent les cartes posées", async () => {
+  const { CARTES_DEPART } = await import("../server/cartes-depart.js");
+  const cat = Object.fromEntries(CARTES_DEPART.map(c => [c._id, c]));
+  const deck = Array(20).fill(cat["escargot"]);
+  const e = creerDuel({ deckJ: deck, deckIA: deck, nomJ: "A", nomIA: "B", niveau: "apprenti", colonnesJ: ["spade", "clover", "neutre"] });
+  const J = e.joueurs.j;
+  J.main = [{ ...fiche(cat["escargot"]), uid: 900 }, { ...fiche(cat["lancelot"]), uid: 901 }, { ...fiche(cat["magie-feu"]), uid: 902 }];
+  J.mana = 10;
+  assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 0 }).erreur, "créature refusée en colonne Spade");
+  assert.ok(action(e, "j", { type: "jouer", index: 1, ligne: 0 }).erreur, "carte Clover refusée en colonne Spade");
+  assert.ok(action(e, "j", { type: "jouer", index: 1, ligne: 1 }).ok, "carte Clover acceptée en colonne Clover");
+  const l = J.terrain.find(x => x.id === "lancelot");
+  assert.equal(vue(e).moi.terrain.find(x => x.uid === l.uid).attaque, cat["lancelot"].attaque + 1, "bonus de bannière");
+  assert.ok(action(e, "j", { type: "jouer", index: 1, ligne: 0, rang: 1 }).ok, "magie acceptée en colonne Spade");
+  assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 2 }).ok, "créature acceptée en colonne neutre");
+});

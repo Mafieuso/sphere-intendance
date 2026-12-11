@@ -18,6 +18,32 @@ let mode = null;       /* ciblage en cours */
 let occupe = false;
 let dernierChoix = { niveau: "apprenti", deck: "perso" };
 let infos = null;
+const BANNIERES = { neutre: { nom: "Neutre", embleme: "✦", couleur: "#c9b27c" }, spade: { nom: "Spade", embleme: "♠", couleur: "#d0435a" }, clover: { nom: "Clover", embleme: "♣", couleur: "#3fbf7f" } };
+let colonnes = (() => { try{ const t = JSON.parse(localStorage.getItem("duel-colonnes")); if(Array.isArray(t) && t.length === 3 && t.every(x => BANNIERES[x])) return t; }catch{} return ["neutre", "neutre", "neutre"]; })();
+const autorise = (fCol, c) => fCol === "neutre" || c.type === "magie" || c.faction === fCol;
+
+function dessinerColonnes(){
+  $("choix-colonnes").innerHTML = colonnes.map((fc, i) => `<div class="colonne-choix" style="--bc:${BANNIERES[fc].couleur}">
+    <span class="colonne-titre">${["Gauche", "Centre", "Droite"][i]}</span>
+    <span class="colonne-embleme">${BANNIERES[fc].embleme}</span>
+    <div class="colonne-boutons">${Object.entries(BANNIERES).map(([id, b]) => `<button class="${id === fc ? "actif" : ""}" data-col="${i}" data-fac="${id}" style="--bc:${b.couleur}">${b.embleme} ${b.nom}</button>`).join("")}</div>
+  </div>`).join("");
+  /* cartes du deck qui ne pourraient aller nulle part */
+  const ids = dernierChoix.deck === "perso" ? (infos?.deck || []) : [];
+  const bloquees = [...new Set(ids.filter(id => parId[id] && !colonnes.some(fc => autorise(fc, parId[id]))).map(id => parId[id].nom))];
+  const al = $("alerte-colonnes");
+  al.classList.toggle("cache", !bloquees.length && !(dernierChoix.deck === "initiation" && !colonnes.includes("neutre")));
+  al.textContent = bloquees.length ? `⚠ Avec ces bannières, ces cartes de ton deck ne pourront être posées nulle part : ${bloquees.join(", ")}.`
+    : "⚠ Le deck d'initiation contient des créatures : sans colonne neutre, elles resteront dans ta main.";
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-col][data-fac]");
+  if(!b) return;
+  colonnes[+b.dataset.col] = b.dataset.fac;
+  localStorage.setItem("duel-colonnes", JSON.stringify(colonnes));
+  ui.clic?.();
+  dessinerColonnes();
+});
 
 /* ================= salon ================= */
 async function salon(){
@@ -37,7 +63,8 @@ async function salon(){
       <b>Deck d'initiation</b>
       <span class="pale">Prêté à tous : cartes Commune et Peu commune. Gains de victoire divisés par deux.</span>
     </label>`;
-  $("choix-deck").onchange = (e) => { dernierChoix.deck = e.target.value; };
+  $("choix-deck").onchange = (e) => { dernierChoix.deck = e.target.value; dessinerColonnes(); };
+  dessinerColonnes();
 
   const s = infos.stats || {};
   const taux = s.joues ? Math.round(s.gagnes / s.joues * 100) : 0;
@@ -78,7 +105,7 @@ async function lancer(niveau, deck){
   occupe = true;
   try{
     dernierChoix = { niveau, deck };
-    const r = await api("/api/duel/nouveau", { methode: "POST", corps: { niveau, deck } });
+    const r = await api("/api/duel/nouveau", { methode: "POST", corps: { niveau, deck, colonnes } });
     ui.melange?.();
     occupe = false;
     ouvrirPlateau(r.partie);
@@ -92,6 +119,12 @@ for(const cote of ["adv", "moi"]) for(let r = 0; r < 3; r++) for(let l = 0; l < 
   d.className = `case rang-${r}`;
   Object.assign(d.dataset, { cote, ligne: l, rang: r });
   $("cases").append(d);
+}
+for(const cote of ["adv", "moi"]) for(let l = 0; l < 3; l++){
+  const b = document.createElement("div");
+  b.className = "banniere-col";
+  Object.assign(b.dataset, { cote, ligne: l });
+  $("cases").append(b);
 }
 const caseDe = (cote, l, r) => document.querySelector(`.case[data-cote="${cote}"][data-ligne="${l}"][data-rang="${r}"]`);
 
@@ -185,6 +218,17 @@ function dessinerCamp(cote){
   }
 }
 
+function dessinerBannieres(){
+  for(const [cote, J] of [["moi", P.moi], ["adv", P.adversaire]]) for(let l = 0; l < 3; l++){
+    const fc = J.colonnes?.[l] || "neutre", b = BANNIERES[fc];
+    const el = document.querySelector(`.banniere-col[data-cote="${cote}"][data-ligne="${l}"]`);
+    el.className = `banniere-col f-${fc}`;
+    el.style.setProperty("--bc", b.couleur);
+    el.textContent = b.embleme;
+    el.title = fc === "neutre" ? "Colonne neutre : tout peut s'y poser" : `Colonne ${b.nom} : Magies et cartes ${b.nom} seulement, +1 ⚔ et +1 🛡 pour les cartes ${b.nom}`;
+  }
+}
+
 function dessinerChemins(){
   /* chemin rouge : ce personnage frappera directement le joueur d'en face */
   for(const l of [0, 1, 2]){
@@ -228,6 +272,7 @@ function dessiner(){
   dessinerCamp("adv");
   dessinerCamp("moi");
   dessinerChemins();
+  dessinerBannieres();
   dessinerMain();
   dessinerJournal();
   const monTour = P.actif === "moi" && !P.fini;
@@ -329,7 +374,8 @@ $("plateau").addEventListener("click", async (e) => {
       ui.erreur?.();
       cm.classList.remove("refus"); void cm.offsetWidth; cm.classList.add("refus");
       const raison = c.coutActuel > P.moi.mana ? `Pas assez de mana (${c.coutActuel} nécessaire${c.coutActuel > 1 ? "s" : ""}).`
-        : (c.type || "personnage") === "personnage" ? "Tes 3 colonnes sont pleines."
+        : !P.moi.colonnes?.some(fc => autorise(fc, c)) ? `Aucune de tes colonnes n'accepte cette carte (${c.faction === "neutre" ? "il faut une colonne neutre" : "il faut une colonne neutre ou " + (BANNIERES[c.faction]?.nom || c.faction)}).`
+        : (c.type || "personnage") === "personnage" ? "Les colonnes qui acceptent cette carte sont pleines."
         : "Plus de case libre derrière tes lignes.";
       toast(raison, true);
       return;

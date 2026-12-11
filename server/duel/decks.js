@@ -128,3 +128,11 @@ export function deckIA(catalogue, niveau){
   deck = remplir([...lieux.slice(0, 1), ...magies, ...tous].filter((c, i, t) => t.indexOf(c) === i), { base: deck });
   return { deck, faction, nom: n.adversaires[faction] };
 }
+
+/* Colonnes de l'IA : sa faction partout, et une colonne neutre au centre si son deck contient des créatures. */
+export function colonnesIA(deck, catalogue, faction){
+  const parId = Object.fromEntries(catalogue.map(c => [c._id || c.id, c]));
+  const neutres = deck.filter(id => parId[id] && (parId[id].type || "personnage") !== "magie" && parId[id].faction !== faction).length;
+  if(!neutres) return [faction, faction, faction];
+  return neutres >= 7 ? ["neutre", "neutre", faction] : [faction, "neutre", faction];
+}
