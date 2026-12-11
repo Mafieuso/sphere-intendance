@@ -8,13 +8,14 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   const fin = regles.FINITIONS.find(f => f.id === finition);
 
   const el = document.createElement("div");
-  el.className = `carte r-${rarete.id} f-${faction.id} fin-${finition}${absente ? " absente" : ""}`;
+  el.className = `carte avec-cadre r-${rarete.id} f-${faction.id} fin-${finition}${absente ? " absente" : ""}`;
   el.style.setProperty("--rc", rarete.couleur);
   el.style.setProperty("--fc", faction.couleur);
   /* aura autour des grandes cartes, plus forte selon la finition */
   const aura = rarete.ordre >= 5 || ["arcenciel", "or", "obsidienne"].includes(finition);
   el.innerHTML = `${aura ? `<div class="c-aura" aria-hidden="true"></div>` : ""}
     <div class="c-cadre">
+      <div class="c-cadre-img" aria-hidden="true"></div>
       <div class="c-tete">
         <div class="c-cout" title="Coût">${c.cout ?? 0}</div>
         <div class="c-noms">
