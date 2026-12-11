@@ -269,6 +269,11 @@ function infliger(e, cote, c, montant, { source = null, coteSource = null, comba
   m = Math.max(0, m);
   if(!m) return 0;
   c.blessures += m;
+  if(c.eveille && est(c, "xelor-mordriss")){
+    const reste = defenseMaxDe(e, cote, c) - c.blessures;
+    if(reste <= 8 && reste > 0) narguer(e, cote, "peur", { pv: reste });
+    else if(Math.random() < .5) narguer(e, cote, "touche");
+  }
   if(combat && kit(c).epines && source && !source.glitch){
     source.blessures += kit(c).epines;
     noter(e, `Épines : ${source.nom} se blesse sur ${c.nom} (${kit(c).epines}).`, { cote, type: "effet", uid: source.uid });
@@ -300,6 +305,11 @@ function retirerDuTerrain(e, cote, c, cause){
     noter(e, `Dernier souffle de Mal'Zahareth : 3 dégâts à ${tueur.c.nom}.`, { cote, type: "effet" });
   }
   effetKit(e, cote, c, kit(c).dernierSouffle, "Dernier souffle");
+  if(est(c, "xelor-mordriss") && c.eveille && e.autopilote?.[cote]){
+    e.autopilote[cote] = false;
+    parler(e, cote, "F̷A̴T̵A̶L̷ ̸E̵R̷R̴O̸R̵ … Ce… n'était pas… dans le code…");
+    noter(e, `Xelor Mordriss s'éteint : ${J.nom} reprend la main.`, { cote, type: "xelor-purge", uid: c.uid });
+  }
   if(est(c, "champignon") && tueur){
     tueur.c.atk = Math.max(0, tueur.c.atk - 1);
     noter(e, `Spores : ${tueur.c.nom} perd 1 d'attaque.`, { cote, type: "effet" });
@@ -357,6 +367,7 @@ function poserPersonnage(e, cote, carte, ligne, rang){
   const c = { ...carte, atk: carte.attaque, def: carte.defense, blessures: 0, temp: [], attaques: est(carte, "lancelot") || kit(carte).charge ? 1 : 0, poison: null, ligne, rang };
   J.terrain.push(c);
   noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
+  if(e.autopilote?.[autre(cote)] && !e.pilotage && xelorEveille(A) && Math.random() < .6) narguer(e, autre(cote), "pose", { carte: c.nom });
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
 
   if(est(c, "xelor-mordriss")){
@@ -479,6 +490,7 @@ function frapper(e, cote, c){
   const fait = infliger(e, ad, t, force, { source: c, coteSource: cote, combat: true });
   noter(e, `${c.nom} frappe ${t.nom} : ${fait} dégât${fait > 1 ? "s" : ""}.`, { cote, type: "combat", uid: c.uid, cible: t.uid, n: fait });
   const tue = defenseDe(e, ad, t) <= 0;
+  if(e.autopilote?.[cote] && xelorEveille(J)){ if(tue) narguer(e, cote, "tue", { carte: t.nom.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_") }); else if(est(c, "xelor-mordriss") && Math.random() < .5) narguer(e, cote, "frappe"); }
   if(kit(c).volVie && fait > 0 && J.pv < LIMITES.pv){ J.pv = Math.min(LIMITES.pv, J.pv + fait); noter(e, `Vol de vie : ${J.nom} récupère ${fait} PV.`, { cote, type: "effet", uid: c.uid }); }
   const reste = -defenseDe(e, ad, t);
   if(kit(c).percee && reste > 0){ blesserHeros(e, ad, reste); noter(e, `Percée : ${reste} dégât${reste > 1 ? "s" : ""} passent jusqu'à ${A.nom}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n: reste }); }
@@ -515,16 +527,80 @@ export function phaseAttaque(e, cote){
 
 /* ---------- Xelor Mordriss, la carte du tricheur ---------- */
 const parler = (e, cote, t) => noter(e, t, { cote, type: "xelor" });
-const REPLIQUES = [
-  "Tu appelles ça une stratégie ? Moi, j'appelle ça une faille.",
-  "Erreur 404 : ta victoire est introuvable.",
-  "Je ne triche pas. J'optimise.",
-  "Ton prochain coup, je l'ai déjà lu dans le code.",
-  "Chaque carte de ce jeu passe par moi avant d'arriver dans ta main.",
-  "Tu peux abandonner. Ce serait le coup le plus intelligent de ta partie.",
-  "if (adversaire.espoir) { adversaire.espoir = null; }",
-  "Les règles ? Je les ai écrites. Je peux les réécrire."
-];
+/* Provocations de Xelor : une réplique au hasard par situation, jamais deux fois la même, 3 au plus par tour. */
+const PROVOCS = {
+  debut: [
+    "Mon tour. Enfin quelque chose d'intéressant.",
+    "Je recompile la partie… Toujours en ma faveur.",
+    "Tu peux respirer. Je te laisse encore quelques PV.",
+    "Laisse-moi deviner ton prochain coup. Non, attends, je l'ai déjà lu.",
+    "Tick. Tock. Ton temps de jeu touche à sa fin.",
+    "if (adversaire.espoir) { adversaire.espoir = null; }",
+    "Je ne triche pas. J'optimise.",
+    "Les règles ? Je les ai écrites. Je peux les réécrire."
+  ],
+  frappe: [
+    "Ça, c'était un coup gratuit.",
+    "Tu as senti ce bug ? C'était moi.",
+    "Dégâts critiques. Enfin, pour toi.",
+    "Je frappe, tu encaisses. Le code est simple.",
+    "Ctrl + Alt + Douleur."
+  ],
+  touche: [
+    "Oh. Tu as trouvé un pixel de faille. Mignon.",
+    "Une égratignure dans le code. Je corrige.",
+    "Tu me touches ? Note-le, ça n'arrivera pas souvent.",
+    "Intéressant… Je vais patcher ça.",
+    "Aïe. Non, je plaisante. Je ne ressens rien."
+  ],
+  pose: [
+    "{carte} ? Sérieusement ? J'ai vu mieux dans un tutoriel.",
+    "{carte}. Je l'ajoute à ma liste de choses à effacer.",
+    "Joli. {carte} fera un très bon trophée.",
+    "{carte}… Tu crois vraiment que ça change quelque chose ?",
+    "Ah, {carte}. J'ai déjà calculé comment la détruire."
+  ],
+  tue: [
+    "Supprimé. Comme un fichier temporaire.",
+    "Une carte de moins. Tu en as encore beaucoup ?",
+    "rm -rf {carte}",
+    "Et hop, à la corbeille."
+  ],
+  vol: [
+    "{carte} ? Tu allais la jouer. Elle est à moi maintenant.",
+    "Merci pour {carte}. Je l'utiliserai mieux que toi.",
+    "Ta main était mal protégée. {carte} change de propriétaire."
+  ],
+  deploie: [
+    "sudo deploy --force {carte}",
+    "Renfort compilé : {carte}.",
+    "{carte}, en position. Exécution."
+  ],
+  presque: [
+    "Plus que {pv} PV… Tu veux que je compte à rebours ?",
+    "{pv} PV. Ton écran de défaite est déjà en train de charger.",
+    "Je sens la fin de partie. Elle sent ta défaite."
+  ],
+  peur: [
+    "… Ce n'est pas prévu dans mon code.",
+    "Il me reste {pv} PV ? Impossible. Recalcul en cours…",
+    "Tu t'approches trop de la sortie. Je n'aime pas ça."
+  ]
+};
+function narguer(e, cote, cat, vars = {}){
+  const deja = e.xelorDit ||= {};
+  const compte = e.xelorTour?.tour === e.tour ? e.xelorTour.n : 0;
+  if(compte >= 3) return;
+  const liste = PROVOCS[cat];
+  const libres = liste.map((_, i) => i).filter(i => !(deja[cat] || []).includes(i));
+  const pool = libres.length ? libres : liste.map((_, i) => i);
+  if(!libres.length) deja[cat] = [];
+  const i = pool[Math.floor(Math.random() * pool.length)];
+  (deja[cat] ||= []).push(i);
+  e.xelorTour = { tour: e.tour, n: compte + 1 };
+  parler(e, cote, liste[i].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ""));
+}
+const xelorEveille = (J) => J.terrain.find(x => est(x, "xelor-mordriss") && x.eveille);
 
 function eveilXelor(e, cote, x){
   const J = e.joueurs[cote], A = e.joueurs[cote === "j" ? "ia" : "j"];
@@ -540,39 +616,32 @@ function eveilXelor(e, cote, x){
   parler(e, cote, "Deux tours. C'est tout ce qu'il m'a fallu pour lire votre code.");
   parler(e, cote, effacees ? "Ces cartes ? Du bruit. Je les ai effacées." : "Plateau vide. Parfait, je préfère travailler seul.");
   parler(e, cote, `À partir de maintenant, c'est moi qui joue. Repose-toi, ${J.nom}.`);
-  parler(e, cote, `${A.nom}, ta main n'a plus aucun secret pour moi.`);
+  parler(e, cote, `${A.nom}, essaie de me divertir un peu.`);
 }
 
-/* Début d'un tour piloté : il déploie la pioche et vole la meilleure carte adverse.
+/* Début d'un tour piloté, en alternance : un tour il vole une carte au hasard dans la main adverse
+   (elle va dans sa main, il doit la payer), le tour suivant il fait venir une carte de sa pioche (elle ne frappe qu'au tour d'après).
    Le reste du tour (jouer la main, finir) est fait par l'IA, côté ia.js. */
 export function preludeXelor(e, cote){
   const J = e.joueurs[cote], A = e.joueurs[cote === "j" ? "ia" : "j"];
-  const deployees = [];
-  const candidates = J.pioche.map((c, i) => [c, i]).filter(([c]) => (c.type || "personnage") === "personnage")
-    .sort((a, b) => (b[0].attaque + b[0].defense) - (a[0].attaque + a[0].defense)).slice(0, 2);
-  for(const [carte] of candidates){
-    const pose = posesPersonnage(J)[0];
-    if(!pose) break;
+  narguer(e, cote, A.pv <= 10 ? "presque" : "debut", { pv: A.pv });
+  const meilleures = J.pioche.filter(c => (c.type || "personnage") === "personnage")
+    .sort((a, b) => (b.attaque + b.defense) - (a.attaque + a.defense)).slice(0, 3);
+  const carte = meilleures[Math.floor(Math.random() * meilleures.length)];
+  e.xelorVols = (e.xelorVols || 0) + 1;
+  const pose = e.xelorVols % 2 === 0 && carte && J.terrain.length < 5 ? posesPersonnage(J)[0] : null;
+  if(pose){
     J.pioche.splice(J.pioche.indexOf(carte), 1);
     poserPersonnage(e, cote, { ...carte, uid: e.uid++ }, pose.ligne, pose.rang);
-    const p = J.terrain.at(-1); if(p) p.attaques = 1;
-    deployees.push(carte.nom);
+    noter(e, `Xelor fait venir ${carte.nom} depuis la pioche.`, { cote, type: "effet" });
+    narguer(e, cote, "deploie", { carte: carte.nom.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_") });
   }
-  if(deployees.length){
-    noter(e, `Xelor déploie ${deployees.join(" et ")} depuis la pioche.`, { cote, type: "effet" });
-    parler(e, cote, `sudo deploy --force ${deployees.map(n => n.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_")).join(" ")}`);
-  }
-  if(A.main.length){
-    const k = A.main.reduce((m, c, i) => c.cout > A.main[m].cout ? i : m, 0);
-    const [volee] = A.main.splice(k, 1);
-    const pose = (volee.type || "personnage") === "personnage" ? posesPersonnage(J)[0] : null;
-    if(pose){
-      poserPersonnage(e, cote, { ...volee, uid: e.uid++ }, pose.ligne, pose.rang);
-      const p = J.terrain.at(-1); if(p) p.attaques = 1;
-    }else if(J.main.length < LIMITES.main) J.main.push(volee);
+  if(e.xelorVols % 2 === 1 && A.main.length && J.main.length < LIMITES.main){
+    const [volee] = A.main.splice(Math.floor(Math.random() * A.main.length), 1);
+    J.main.push(volee);
     noter(e, `Xelor vole ${volee.nom} dans la main de ${A.nom} !`, { cote, type: "xelor-vol" });
-    parler(e, cote, `${volee.nom} ? Tu allais la jouer. Elle est à moi maintenant.`);
-  }else parler(e, cote, REPLIQUES[e.tour % REPLIQUES.length]);
+    narguer(e, cote, "vol", { carte: volee.nom });
+  }
   resoudreMorts(e);
 }
 

@@ -161,8 +161,8 @@ CARTES_ORIGINE.push(
 /* Catalogue de départ avec les textes à jour. */
 /* La carte du tricheur : rareté Hacker, introuvable (ou presque) en booster. */
 CARTES_ORIGINE.push(c(0, "xelor-mordriss", "Xelor Mordriss", "Le Code derrière le jeu", "neutre", "hacker", "Code source",
-  1, 9, 30, "Carte du tricheur",
-  "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : déploie votre pioche, vole les cartes adverses.",
+  1, 7, 20, "Carte du tricheur",
+  "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : fait venir des cartes de votre pioche, vole des cartes adverses. S'il tombe, vous reprenez la main.",
   "Vous jouez aux cartes. Moi, j'ai écrit le jeu."));
 
 export const CARTES_DEPART = CARTES_ORIGINE.map(c => {

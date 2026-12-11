@@ -454,6 +454,12 @@ export async function demarrer(){
   const existantes = new Set((await col("cartes").find()).map(c => c._id));
   const manquantes = CARTES_DEPART.filter(c => !existantes.has(c._id));
   for(const carte of manquantes) await col("cartes").put(carte);
+  /* Xelor rééquilibré (9/30 → 7/20), seulement s'il n'a pas été retouché dans l'Admin */
+  const xelor = await col("cartes").get("xelor-mordriss");
+  if(xelor && xelor.attaque === 9 && xelor.defense === 30){
+    await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : fait venir des cartes de votre pioche, vole des cartes adverses. S'il tombe, vous reprenez la main." } });
+    console.log("Xelor Mordriss rééquilibré.");
+  }
   if(manquantes.length) console.log(`Catalogue : ${manquantes.length} carte(s) de départ ajoutée(s).`);
   /* Textes v2 : seulement pour les cartes qui ont encore leurs textes d'origine. */
   const origine = Object.fromEntries(CARTES_ORIGINE.map(c => [c._id, c]));

@@ -85,8 +85,8 @@ test("Xelor Mordriss : glitch, purge, pilotage automatique et vol", async () => 
   assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 0 }).erreur, "le propriétaire ne joue plus lui-même");
   const mainAdv = e.joueurs.ia.main.length;
   assert.ok(tourXelor(e, "j").ok);
-  assert.ok(J.terrain.length >= 3, "il déploie des cartes de la pioche");
-  assert.ok(e.joueurs.ia.main.length <= mainAdv, "il vole une carte de la main adverse");
+  assert.ok(e.journal.some(l => l.type === "xelor-vol") || !mainAdv, "un tour sur deux, il vole une carte de la main adverse");
+  if(!e.fini){ jouerTourIA(e, "ia"); if(!e.fini && J.terrain.some(c => c.id === "xelor-mordriss")){ assert.ok(tourXelor(e, "j").ok); assert.ok(e.journal.some(l => /fait venir/.test(l.t)), "l'autre tour, il fait venir une carte de la pioche"); } }
   assert.ok(e.journal.some(l => l.type === "xelor"), "il parle");
   for(let i = 0; i < 60 && !e.fini; i++){
     if(e.actif === "ia") jouerTourIA(e, "ia"); else tourXelor(e, "j");
