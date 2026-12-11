@@ -521,7 +521,7 @@ export function vue(e, pour = "j"){
     niveau: e.niveau, entrainement: e.entrainement, factionAdv: pour === "j" ? (e.factionIA || null) : null,
     moi: { nom: J.nom, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
       terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),
-      main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c) })) },
+      main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c), effet: EFFETS_MAGIE[c.id]?.texte || null })) },
     adversaire: { nom: A.nom, colonnes: A.colonnes, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,
       terrain: A.terrain.map(creature(ad)), soutiens: A.soutiens.map(soutien(false)), auras: auras(A) },
     journal: e.journal.filter(l => !l.prive || l.prive === pour).slice(-25)

@@ -39,10 +39,16 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
     res.json(r);
   }));
 
+  /* 15 secondes par tour. Le serveur ajoute le temps des animations et une marge,
+     puis termine lui-même le tour d'un joueur qui dépasse. */
+  const DUREE_TOUR = 15000, MARGE = 5000, PAR_ETAPE = 1600;
+  const lancerChrono = (e, etapes = 0) => { e.limiteTour = Date.now() + DUREE_TOUR + MARGE + etapes * PAR_ETAPE; };
+  const avecChrono = (e) => ({ ...vue(e), resteMs: e.actif === "j" && !e.fini && e.limiteTour ? Math.max(0, Math.min(DUREE_TOUR, e.limiteTour - MARGE - Date.now())) : null });
+
   /* Partie en cours (ou null). */
   app.get("/api/duel", connecte, asyncRoute(async (req, res) => {
     const d = await col("duels").get(cle(req));
-    res.json({ partie: d && !(d.e.archive || d.e.version !== VERSION_DUEL) ? vue(d.e) : null });
+    res.json({ partie: d && !(d.e.archive || d.e.version !== VERSION_DUEL) ? avecChrono(d.e) : null });
   }));
 
   app.post("/api/duel/nouveau", connecte, asyncRoute(async (req, res) => {
@@ -64,6 +70,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         colonnesJ: colonnesValides(req.body?.colonnes), colonnesIA: colonnesIA(adv.deck, cat, adv.faction) });
       e.catalogue = Object.fromEntries([...ids, ...adv.deck].map(id => [id, fiche(parId[id])]));
       e.factionIA = adv.faction;
+      lancerChrono(e);
       await col("duels").put({ _id: cle(req), e, le: Date.now() });
       return { partie: vue(e) };
     });
@@ -78,7 +85,13 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       const d = await col("duels").get(cle(req));
       if(!d || (d.e.archive || d.e.version !== VERSION_DUEL)) return { erreur: "Aucun duel en cours." };
       const e = d.e;
-      const a = req.body || {};
+      let a = req.body || {};
+      let tempsEcoule = false;
+      if(a.type !== "abandon" && a.type !== "finTour" && e.actif === "j" && !e.fini && e.limiteTour && Date.now() > e.limiteTour){
+        a = { type: "finTour" }; tempsEcoule = true;
+        e.journal.push({ t: "Temps écoulé : ton tour se termine.", tour: e.tour, type: "effet" });
+      }
+      const tourAvant = e.tour;
       const etapes = [];
       /* chaque frappe de fin de tour devient une étape animée (tout ceci est synchrone) */
       e.observe = true;
@@ -89,11 +102,12 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         if(!res1.erreur && !e.fini && e.actif === "ia") jouerTourIA(e, "ia", { apres: () => etapes.push(vue(e)) });
       }finally{ observerEtapes(null); e.observe = false; }
       if(res1.erreur) return { erreur: res1.erreur };
+      if(e.tour !== tourAvant && e.actif === "j") lancerChrono(e, etapes.length);
       let recompense = null;
       if(e.fini && !e.recompense) recompense = await recompenser(req.session.steamId, e);
       d.le = Date.now();
       await col("duels").put(d);
-      return { partie: vue(e), etapes, recompense };
+      return { partie: vue(e), etapes, recompense, tempsEcoule };
     });
     if(r.erreur) return erreur(res, 400, r.erreur);
     res.json(r);

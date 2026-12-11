@@ -1823,3 +1823,35 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
   .banniere-col[data-ligne="0"]{ left: 11.5%; } .banniere-col[data-ligne="1"]{ left: 41.5%; } .banniere-col[data-ligne="2"]{ left: 71.5%; }
   .banniere-col[data-cote="adv"]{ top: 35%; } .banniere-col[data-cote="moi"]{ top: 65%; }
 }
+
+/* ================= APERÇU (gauche) ET FICHE (droite) ================= */
+.apercu-cote, .fiche-cote{ display: none; }
+@media (min-width: 1280px){
+  .page-duel .plateau:not(.cache){ display: grid; grid-template-columns: minmax(270px, 1fr) auto minmax(270px, 1fr); grid-template-areas: "apercu table fiche" "apercu main fiche"; column-gap: 18px;
+    width: min(1760px, calc(100vw - 32px)); margin-left: calc(50% - min(880px, 50vw - 16px)); }
+  .page-duel .plateau .table{ grid-area: table; width: min(calc((100vh - 230px) * 4 / 3), calc(100vw - 32px - 2 * 288px), 1150px); min-width: 0; }
+  .page-duel .plateau .main-joueur{ grid-area: main; }
+  .apercu-cote, .fiche-cote{ display: block; position: sticky; top: 76px; align-self: start; }
+  .apercu-cote{ grid-area: apercu; justify-self: end; width: 270px; }
+  .fiche-cote{ grid-area: fiche; justify-self: start; width: min(100%, 330px); padding: 16px 18px; border-radius: 16px; background: #0c0a10d9; border: 1px solid #c9b27c33; box-shadow: 0 10px 30px #000a; }
+  .apercu-cote .carte{ --w: 262px; animation: apercu-entre .18s ease-out; }
+  @keyframes apercu-entre{ from{ opacity: .4; transform: translateX(-8px); } }
+}
+.apercu-vide{ height: 380px; display: grid; place-content: center; text-align: center; gap: 10px; border-radius: 16px; border: 1px dashed #c9b27c44; color: var(--pale); padding: 20px; }
+.apercu-vide span{ font-size: 2.6rem; color: #c9b27c66; }
+.apercu-vide.cache-carte{ background: repeating-linear-gradient(45deg, #1d1016 0 14px, #2a1520 14px 28px); border-color: #d0435a66; }
+.apercu-vide.cache-carte span{ font-size: 5rem; color: #ff8a9b; }
+.fiche-cote h3{ margin: 0; font: 700 1.15rem "Cinzel"; color: #ffe9b0; }
+.fiche-cote h4{ margin: 14px 0 6px; font: 700 .75rem "Cinzel"; letter-spacing: .1em; text-transform: uppercase; color: var(--pale); }
+.fiche-sous{ margin: 2px 0 10px; color: var(--pale); font-size: .9rem; }
+.fiche-stats{ display: flex; gap: 8px; }
+.fiche-stats > div{ flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; background: #ffffff08; border: 1px solid #ffffff14; }
+.fiche-stats b{ font: 700 1.5rem "Cinzel"; line-height: 1.1; } .fiche-stats b small{ font-size: .6em; }
+.fiche-stats span{ font-size: .72rem; color: var(--pale); text-transform: uppercase; letter-spacing: .06em; }
+.fs-atk b{ color: #ff9a6b; } .fs-def b{ color: #8fd0ff; } .fs-mana b{ color: #9fd8ff; } .fs-mana s{ opacity: .5; font-size: .7em; }
+.fiche-lignes{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: .92rem; line-height: 1.3; }
+.fiche-lignes li{ display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; background: #ffffff06; }
+.fiche-lignes li.ok{ background: #6ff0a812; } .fiche-lignes li.ko{ background: #ff4d5e12; color: #f1c9cf; }
+.fiche-lignes .fi{ flex: none; width: 1.4em; text-align: center; }
+.fiche-cote .vert{ color: #6ff0a8; } .fiche-cote .rouge{ color: #ff6b7d; }
+.mini-ban{ --bc: #c9b27c; font-style: normal; color: var(--bc); text-shadow: 0 0 6px var(--bc); }

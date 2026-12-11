@@ -133,6 +133,8 @@ function ouvrirPlateau(partie){
   $("plateau").classList.remove("cache");
   document.querySelector(".fin-duel")?.remove();
   P = partie;
+  if(partie.resteMs != null){ tourChrono = partie.tour; finChrono = Date.now() + partie.resteMs; }
+  survol = null;
   dessiner();
   scrollTo({ top: 0 });
 }
@@ -282,7 +284,124 @@ function dessiner(){
   $("fin-tour").classList.toggle("pret", monTour && !P.moi.main.some(c => c.jouable));
   annulerMode();
   chrono(monTour);
+  afficherSurvol();
 }
+
+/* ================= aperçu (gauche) et fiche (droite) au survol ================= */
+let survol = null;
+const COLS = ["gauche", "du centre", "droite"];
+const nomCol = (l) => `colonne ${COLS[l]}`;
+const bonusBanniere = (J, l, faction) => J.colonnes?.[l] && J.colonnes[l] !== "neutre" && J.colonnes[l] === faction ? 1 : 0;
+const avantDe = (J, l) => J.terrain.find(x => x.ligne === l && x.rang === 0);
+const ligneFiche = (icone, html, classe = "") => `<li class="${classe}"><span class="fi">${icone}</span><span>${html}</span></li>`;
+
+function issueFrappe(atk, cible, nomJoueur){
+  if(!cible) return `<b class="or">${atk}</b> dégât${atk > 1 ? "s" : ""} directement à <b>${echapper(nomJoueur)}</b>`;
+  const reste = cible.defense - atk;
+  return `<b class="or">${atk}</b> dégât${atk > 1 ? "s" : ""} à <b>${echapper(cible.nom)}</b> (🛡 ${cible.defense}) → ${reste <= 0 ? '<b class="rouge">détruit</b>' : `il lui reste ${reste} 🛡`}`;
+}
+
+function ficheMain(c){
+  const t = c.type || "personnage", lignes = [];
+  const raison = !c.jouable ? (c.coutActuel > P.moi.mana ? `Il te faut ${c.coutActuel} mana (tu en as ${P.moi.mana}).` : "Aucune case ne l'accepte en ce moment.") : null;
+  lignes.push(ligneFiche(c.jouable && P.actif === "moi" ? "✔" : "✖", c.jouable && P.actif === "moi" ? "Jouable maintenant" : P.actif !== "moi" ? "Attends ton tour" : raison, c.jouable ? "ok" : "ko"));
+  for(let l = 0; l < 3; l++){
+    const fc = P.moi.colonnes?.[l] || "neutre", pose = c.poses.find(p => p.ligne === l);
+    const ban = `<i class="mini-ban" style="--bc:${BANNIERES[fc].couleur}">${BANNIERES[fc].embleme}</i>`;
+    if(!autorise(fc, c)){ lignes.push(ligneFiche(ban, `${nomCol(l)} : refusée (bannière ${BANNIERES[fc].nom})`, "ko")); continue; }
+    if(t === "personnage"){
+      if(!pose){ lignes.push(ligneFiche(ban, `${nomCol(l)} : pleine`, "ko")); continue; }
+      const atk = c.attaque + bonusBanniere(P.moi, l, c.faction);
+      const bonus = bonusBanniere(P.moi, l, c.faction) ? ' <span class="vert">+1/+1 bannière</span>' : "";
+      if(pose.rang === 0) lignes.push(ligneFiche(ban, `${nomCol(l)}, au front${bonus} : frappera ${c.id === "lancelot" ? "dès ce tour" : "au prochain tour"} → ${issueFrappe(atk, avantDe(P.adversaire, l), P.adversaire.nom)}`));
+      else lignes.push(ligneFiche(ban, `${nomCol(l)}, en renfort${bonus} : attend derrière <b>${echapper(avantDe(P.moi, l)?.nom || "le front")}</b> et avancera quand il tombera`));
+    }else{
+      const libres = c.poses.filter(p => p.ligne === l).length;
+      if(!libres){ lignes.push(ligneFiche(ban, `${nomCol(l)} : plus de place derrière`, "ko")); continue; }
+      if(t === "magie"){
+        const allie = avantDe(P.moi, l), adv = avantDe(P.adversaire, l);
+        const vise = /d'en face/.test(c.effet || "") ? (adv ? `vise <b>${echapper(adv.nom)}</b>` : "personne en face pour l'instant") : (allie ? `renforce <b>${echapper(allie.nom)}</b>` : "aucun allié au front pour l'instant");
+        lignes.push(ligneFiche(ban, `derrière la ${nomCol(l)} : ${vise}`));
+      }else lignes.push(ligneFiche(ban, `derrière la ${nomCol(l)}`));
+    }
+  }
+  if(t === "magie" && c.effet) lignes.unshift(ligneFiche("✦", `Tant qu'elle reste en jeu : ${c.effet}`));
+  if(t === "lieu"){
+    const actuel = P.moi.soutiens.find(x => x.type === "lieu");
+    lignes.unshift(ligneFiche("⌂", `Renforce toutes tes cartes ${fac(c.faction).nom}.${actuel ? ` Remplacera <b>${echapper(actuel.nom)}</b>.` : ""}`));
+  }
+  return { titre: c.nom, sous: `${t === "personnage" ? "Personnage" : t === "magie" ? "Magie" : "Lieu"} · ${fac(c.faction).nom}`,
+    stats: [["Coût", c.coutActuel < c.cout ? `<s>${c.cout}</s> ${c.coutActuel}` : c.coutActuel, "mana"], ...(t === "personnage" ? [["Attaque", c.attaque, "atk"], ["Défense", c.defense, "def"]] : [])],
+    titreLignes: "Sur le plateau", lignes };
+}
+
+function fichePion(c, cote){
+  const J = cote === "moi" ? P.moi : P.adversaire, A = cote === "moi" ? P.adversaire : P.moi;
+  const lignes = [];
+  const fc = J.colonnes?.[c.ligne] || "neutre";
+  lignes.push(ligneFiche(`<i class="mini-ban" style="--bc:${BANNIERES[fc].couleur}">${BANNIERES[fc].embleme}</i>`, `${nomCol(c.ligne)}, ${c.rang === 0 ? "<b>au front</b>" : "en renfort"}${bonusBanniere(J, c.ligne, c.faction) ? ' · <span class="vert">+1/+1 bannière</span>' : ""}`));
+  if(c.rang === 0){
+    const quand = cote === "moi" ? (c.attaques > 0 ? "À la fin de ton tour" : "Au prochain tour") : "À la fin de son tour";
+    lignes.push(ligneFiche("⚔", `${quand} : ${issueFrappe(c.attaque, avantDe(A, c.ligne), A.nom)}`));
+    const menace = avantDe(A, c.ligne);
+    if(menace) lignes.push(ligneFiche("⚠", `<b>${echapper(menace.nom)}</b> lui infligera ${menace.attaque} → ${menace.attaque >= c.defense ? '<b class="rouge">détruit</b>' : `il lui restera ${c.defense - menace.attaque} 🛡`}`, menace.attaque >= c.defense ? "ko" : ""));
+  }else{
+    const f = avantDe(J, c.ligne);
+    lignes.push(ligneFiche("⏳", `Attend derrière <b>${echapper(f?.nom || "le front")}</b> : avancera quand il tombera`));
+  }
+  for(const so of J.soutiens.filter(x => x.ligne === c.ligne && x.effet && !/d'en face/.test(x.effet)) ) if(c.rang === 0) lignes.push(ligneFiche("✦", `${echapper(so.nom)} : ${so.effet}`, "ok"));
+  for(const so of A.soutiens.filter(x => x.ligne === c.ligne && x.effet && /d'en face/.test(x.effet)) ) if(c.rang === 0) lignes.push(ligneFiche("✦", `${echapper(so.nom)} (adverse) : ${so.effet}`, "ko"));
+  if(c.poison) lignes.push(ligneFiche("☠", "Empoisonné : perd 1 🛡 à chaque tour adverse", "ko"));
+  const da = c.attaque - c.base.attaque, dd = c.defenseMax - c.base.defense;
+  return { titre: c.nom, sous: `${cote === "moi" ? "Ta carte" : "Carte adverse"} · ${fac(c.faction).nom}`,
+    stats: [["Attaque", `${c.attaque}${da ? ` <small class="${da > 0 ? "vert" : "rouge"}">(${da > 0 ? "+" : ""}${da})</small>` : ""}`, "atk"],
+      ["Défense", `${c.defense}<small>/${c.defenseMax}</small>${dd ? ` <small class="${dd > 0 ? "vert" : "rouge"}">(${dd > 0 ? "+" : ""}${dd})</small>` : ""}`, "def"]],
+    titreLignes: "Sur le plateau", lignes };
+}
+
+function ficheSoutien(so, cote){
+  const J = cote === "moi" ? P.moi : P.adversaire, A = cote === "moi" ? P.adversaire : P.moi;
+  if(so.cache && cote === "adv") return { titre: "Carte face cachée", sous: "Posée par l'adversaire", stats: [], titreLignes: "Méfiance", lignes: [ligneFiche("?", `Peut-être un piège : le premier personnage de ta ${nomCol(so.ligne)} qui frappera risque de s'arrêter net.`, "ko")] };
+  const lignes = [];
+  if(so.type === "lieu") lignes.push(ligneFiche("⌂", `Renforce toutes les cartes ${fac(so.faction).nom} de ${cote === "moi" ? "ton camp" : "l'adversaire"}.`));
+  else{
+    lignes.push(ligneFiche("✦", so.effet || ""));
+    const vise = /d'en face/.test(so.effet || "") ? avantDe(A, so.ligne) : avantDe(J, so.ligne);
+    lignes.push(ligneFiche("➜", vise ? `Agit en ce moment sur <b>${echapper(vise.nom)}</b>` : "N'agit sur personne pour l'instant"));
+  }
+  return { titre: so.nom, sous: `${so.type === "lieu" ? "Lieu" : "Magie"} · ${nomCol(so.ligne)}`, stats: [], titreLignes: "Effet en jeu", lignes };
+}
+
+function afficherSurvol(){
+  const ap = $("apercu"), fi = $("fiche");
+  if(!ap || !P) return;
+  let carte = null, f = null;
+  if(survol?.type === "main"){ const c = P.moi.main.find(x => x.uid === survol.uid); if(c){ carte = parId[c.id] || c; f = ficheMain(c); } }
+  else if(survol?.type === "pion"){ const c = trouverPion(survol.uid); if(c){ carte = parId[c.id] || c; f = fichePion(c, P.moi.terrain.includes(c) ? "moi" : "adv"); } }
+  else if(survol?.type === "soutien"){ const J = survol.cote === "moi" ? P.moi : P.adversaire; const so = J.soutiens.find(x => x.ligne === survol.ligne && x.rang === survol.rang); if(so){ carte = so.cache && survol.cote === "adv" ? null : parId[so.id]; f = ficheSoutien(so, survol.cote); } }
+  if(!f){
+    ap.innerHTML = `<div class="apercu-vide"><span>✦</span><p>Survole une carte de ta main ou du plateau pour la lire ici.</p></div>`;
+    fi.innerHTML = `<div class="fiche-vide"><h3>Fiche</h3><p class="pale">Les statistiques de la carte et ce qu'elle fera sur le plateau s'afficheront ici.</p></div>`;
+    return;
+  }
+  ap.innerHTML = "";
+  if(carte){ const el = creerCarte(carte, R, { inclinaison: false }); ap.append(el); }
+  else ap.innerHTML = `<div class="apercu-vide cache-carte"><span>?</span></div>`;
+  fi.innerHTML = `<h3>${echapper(f.titre)}</h3><p class="fiche-sous">${f.sous}</p>
+    ${f.stats.length ? `<div class="fiche-stats">${f.stats.map(([n, v, k]) => `<div class="fs-${k}"><b>${v}</b><span>${n}</span></div>`).join("")}</div>` : ""}
+    <h4>${f.titreLignes}</h4><ul class="fiche-lignes">${f.lignes.join("")}</ul>`;
+}
+
+$("plateau").addEventListener("mouseover", (e) => {
+  const cm = e.target.closest(".carte-main"), pm = e.target.closest(".pion"), so = e.target.closest(".soutien");
+  let s = null;
+  if(cm){ const c = P?.moi.main[+cm.dataset.index]; if(c) s = { type: "main", uid: c.uid }; }
+  else if(pm) s = { type: "pion", uid: +pm.dataset.uid };
+  else if(so){ const cs = so.closest(".case"); s = { type: "soutien", cote: cs.dataset.cote, ligne: +cs.dataset.ligne, rang: +cs.dataset.rang }; }
+  if(!s || JSON.stringify(s) === JSON.stringify(survol)) return;
+  survol = s;
+  afficherSurvol();
+});
 
 /* ---------- chrono : 15 secondes par tour ---------- */
 const DUREE_TOUR = 15;
@@ -401,6 +520,7 @@ async function envoyer(a){
   try{
     if(a.type === "jouer") ui.clic?.();
     const r = await api("/api/duel/action", { methode: "POST", corps: a });
+    if(r.tempsEcoule){ annulerMode(); toast("Temps écoulé : ton tour se termine.", true); }
     if(a.type === "finTour") $("plateau").classList.add("tour-adv");
     let tourAdvAnnonce = false;
     for(const etape of r.etapes){
