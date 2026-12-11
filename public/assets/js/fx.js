@@ -166,6 +166,16 @@ export const son = {
   whoosh(){ bruit(.35, { vol: .12, filtre: 1200 }); },
   carte(){ note(520, 0, .08, { type: "triangle", vol: .06 }); },
   retourne(){ bruit(.12, { vol: .1, filtre: 2500 }); },
+  /* chaque carte retournée monte d'une note : l'ouverture devient une petite mélodie */
+  gamme(i, niveau = 0){
+    const G = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+    const f = G[Math.min(i, G.length - 1)];
+    note(f, 0, .32, { type: "triangle", vol: .07 + niveau * .006 });
+    note(f * 2, .02, .18, { type: "sine", vol: .025 });
+  },
+  dechirer(p){ note(300 + p * 900, 0, .05, { type: "sawtooth", vol: .025 }); bruit(.05, { vol: .05 + p * .07, filtre: 2500 + p * 3000 }); },
+  envol(){ bruit(.28, { vol: .14, filtre: 1800 }); note(700, 0, .2, { type: "sine", vol: .04, glisse: 300 }); },
+  presage(){ note(55, 0, 1.4, { type: "sine", vol: .3, glisse: 82 }); bruit(.9, { vol: .1, filtre: 400 }); },
   tic(h = 0){ note(620 + h * 1100, 0, .04, { type: "triangle", vol: .04 }); },
   verrou(fort = 1){ note(92, 0, .55, { type: "sine", vol: .26 * fort }); bruit(.2, { vol: .16 * fort, filtre: 650 }); note(740 + fort * 200, 0, .45, { type: "triangle", vol: .06 * fort }); },
   suspense(){ note(110, 0, 1.1, { type: "sawtooth", vol: .05, glisse: 330 }); },

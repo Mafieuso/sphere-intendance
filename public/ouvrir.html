@@ -35,6 +35,7 @@ await pageOuverture({
   racine: document.getElementById("racine"),
   restants: () => moi.infini ? Infinity : moi.boosters,
   nombres: [1, 5, 10],
+  possedees: () => new Set(Object.entries(moi.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0])).size,
   obtenirTirage: async (nombre = 1) => {
     const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: { nombre } });
     moi = { ...moi, ...res.joueur };

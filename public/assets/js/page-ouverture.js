@@ -6,7 +6,7 @@ import { reglage, regler } from "./audio.js";
 
 /* nombres : choix proposés avant d'ouvrir (ex. [1, 5, 10]). obtenirTirage(nombre) renvoie
    soit les cartes d'un booster, soit une liste de boosters (tableau de tableaux). */
-export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre, nombres = [1] }){
+export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre, nombres = [1], possedees = null }){
   const R = await obtenirRegles();
   const catalogue = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
 
@@ -27,11 +27,37 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
   const FIN_RARE = { arcenciel: 2, or: 3, obsidienne: 4 };
   const valeur = (t) => rangDe[catalogue[t.carteId].rarete] * 10 + (FIN_RARE[t.finition] || 0);
   let choix = Number(localStorage.getItem("grimoiresNombre")) || 1;
+  let avant = null;
+  /* sous le récapitulatif : nouvelles cartes et progression de la collection */
+  const total = Object.keys(catalogue).length;
+  function progression(toutes){
+    const nouvelles = new Set(toutes.filter(t => t.nouvelle).map(t => t.carteId)).size;
+    const apres = possedees?.() ?? null;
+    let html = `<div class="recap-progres revele vu">`;
+    if(nouvelles) html += `<div class="rp-nouvelles"><b>+${nouvelles}</b> nouvelle${nouvelles > 1 ? "s" : ""} carte${nouvelles > 1 ? "s" : ""} dans ta collection !</div>`;
+    if(apres !== null && total){
+      const de = avant ?? apres;
+      html += `<div class="rp-ligne"><span>Collection</span><b class="rp-compte">${de}</b><span class="pale">/ ${total}</span></div>
+        <div class="jauge rp-jauge"><i style="width:${de / total * 100}%"></i></div>`;
+    }
+    html += "</div>";
+    $("recap").insertAdjacentHTML("afterend", html);
+    const bloc = racine.querySelector(".recap-progres");
+    if(apres !== null && avant !== null && apres > avant){
+      setTimeout(() => {
+        bloc.querySelector(".rp-jauge i").style.width = `${apres / total * 100}%`;
+        const el = bloc.querySelector(".rp-compte"), d = performance.now();
+        const anim = (m) => { const k = Math.min(1, (m - d) / 1200); el.textContent = Math.round(avant + (apres - avant) * k); if(k < 1) requestAnimationFrame(anim); else { el.classList.add("rp-pop"); son.whoosh(); } };
+        requestAnimationFrame(anim);
+      }, 900);
+    }
+  }
   $("son").addEventListener("click", (e) => { e.target.textContent = basculerSon() ? "🔊" : "🔇"; });
   $("rapide").addEventListener("change", (e) => regler("rapide", e.target.checked ? "1" : "0"));
 
   async function nouveauBooster(){
     $("fin").classList.add("cache");
+    racine.querySelector(".recap-progres")?.remove();
     $("recap").classList.remove("multiple");
     $("fin").querySelector(".titre").textContent = "Ton tirage";
     const scene = $("scene");
@@ -75,8 +101,18 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
     await attendreDechirure(zone);
     zone.querySelector(".choix-nombre")?.remove();
     let paquets;
+    avant = possedees?.() ?? null;
     try{
-      const [brut] = await Promise.all([obtenirTirage(choix), ouvrirPaquet(zone)]);
+      /* dès que le tirage arrive, le paquet prend la couleur de sa meilleure carte */
+      const demande = obtenirTirage(choix).then((brut) => {
+        const toutes = (Array.isArray(brut[0]) ? brut : [brut]).flat();
+        const top = toutes.reduce((m, t) => (valeur(t) > valeur(m) ? t : m), toutes[0]);
+        const rar = R.RARETES.find(r => r.id === catalogue[top.carteId].rarete);
+        zone.style.setProperty("--lueur", rar.couleur);
+        zone.dataset.niveau = rar.ordre - 1;
+        return brut;
+      });
+      const [brut] = await Promise.all([demande, ouvrirPaquet(zone)]);
       paquets = Array.isArray(brut[0]) ? brut : [brut];
     }catch(e){
       toast(e.message, true);
@@ -94,6 +130,7 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
         scene.innerHTML = "";
         $("fin").classList.remove("cache");
         recapitulatif($("recap"), resultat, R);
+        progression(resultat.map(x => x.t));
         $("fin").scrollIntoView({ behavior: "smooth", block: "start" });
         actionsFin();
       }
@@ -134,6 +171,7 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
       }
       const liste = [...groupes.values()];
       recapitulatif($("recap"), liste, R, { pas: 30 });
+      progression(toutes);
       $("recap").querySelectorAll(".recap-carte").forEach((el, i) => {
         if(liste[i].n > 1) el.insertAdjacentHTML("beforeend", `<span class="badge-nombre">×${liste[i].n}</span>`);
       });
