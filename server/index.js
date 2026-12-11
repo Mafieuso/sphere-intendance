@@ -106,7 +106,7 @@ app.get("/api/regles", asyncRoute(async (req, res) => {
   const connus = await secretsConnus(req);
   res.set("Cache-Control", "no-store");
   res.json({ JEU, RARETES: RARETES.filter(r => !RARETES_SECRETES.includes(r.id) || connus.has(r.id)), FACTIONS, FINITIONS, TYPES, ELEMENTS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie },
-    chances: sansSecret(chancesAffichees(), connus), chancesExactes: sansSecret(chancesExactes(), connus), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
+    chances: sansSecret(chancesAffichees(), connus), chancesExactes: sansSecret(chancesExactes(), connus), prix: await prix(), progression: { poussiere: { ...POUSSIERE, recyclage: sansSecret(POUSSIERE.recyclage || {}, connus) }, serie: RECOMPENSES_SERIE } });
 }));
 
 app.get("/api/cartes", asyncRoute(async (req, res) => {
