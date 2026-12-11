@@ -1,7 +1,7 @@
 /* Routes des duels contre l'IA. Une partie en cours par joueur, gardée en base
    (collection « duels ») pour survivre à un redémarrage du serveur. */
 import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides } from "./moteur.js";
-import { jouerTourIA } from "./ia.js";
+import { jouerTourIA, tourXelor } from "./ia.js";
 import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 
@@ -89,7 +89,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       let a = req.body || {};
       let tempsEcoule = false;
       if(a.type !== "abandon" && a.type !== "finTour" && e.actif === "j" && !e.fini && e.limiteTour && Date.now() > e.limiteTour){
-        a = { type: "finTour" }; tempsEcoule = true;
+        a = { type: e.autopilote?.j ? "xelor" : "finTour" }; tempsEcoule = true;
         e.journal.push({ t: "Temps écoulé : ton tour se termine.", tour: e.tour, type: "effet" });
       }
       const tourAvant = e.tour;
@@ -99,7 +99,9 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       observerEtapes((x) => etapes.push(vue(x)));
       let res1;
       try{
-        res1 = a.type === "abandon" ? abandonner(e) : action(e, "j", a);
+        res1 = a.type === "abandon" ? abandonner(e)
+          : a.type === "xelor" ? tourXelor(e, "j", { apres: () => etapes.push(vue(e)) })
+          : action(e, "j", a);
         if(!res1.erreur && !e.fini && e.actif === "ia") jouerTourIA(e, "ia", { apres: () => etapes.push(vue(e)) });
       }finally{ observerEtapes(null); e.observe = false; }
       if(res1.erreur) return { erreur: res1.erreur };

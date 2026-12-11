@@ -298,6 +298,8 @@ function pion(c, cote){
     ${cote === "moi" && c.sacrifice?.length && P.actif === "moi" ? `<button class="pion-sacrifice" title="Sacrifier pour renforcer une carte Spade">✝</button>` : ""}
     ${cote === "moi" && c.rang === 0 && c.attaques === 0 && P.actif === "moi" && !P.fini ? `<span class="pion-zzz" title="Vient d'arriver : frappera à la fin de ton prochain tour">z<small>z</small></span>` : ""}`;
   if(c.rang > 0) el.classList.add("renfort");
+  if(c.glitch) el.classList.add("glitch");
+  if(c.eveille) el.classList.add("xelor-eveil");
   return el;
 }
 
@@ -422,6 +424,55 @@ function dessiner(){
   annulerMode();
   chrono(monTour);
   afficherSurvol();
+  dessinerChat();
+  $("plateau").classList.toggle("pilote", P.xelor === "moi" && !P.fini);
+  if(P.xelor === "moi"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = monTour ? "Xelor joue…<small>tu n'as plus rien à faire</small>" : P.fini ? "Terminé" : "Tour adverse…"; }
+  pilotage();
+}
+
+/* ================= Xelor Mordriss ================= */
+const chatXelor = [];
+let pilotePrevu = false;
+function pilotage(){
+  if(pilotePrevu || occupe || lectureRegles || !P || P.fini || P.xelor !== "moi" || P.actif !== "moi") return;
+  pilotePrevu = true;
+  setTimeout(() => { pilotePrevu = false; if(!occupe && P.xelor === "moi" && P.actif === "moi" && !P.fini) envoyer({ type: "xelor" }); }, 1400);
+}
+function memoriserChat(lignes){
+  for(const l of lignes) if(l.type === "xelor" && !chatXelor.some(x => x.t === l.t && x.tour === l.tour)) chatXelor.push({ t: l.t, tour: l.tour, cote: l.cote, nouveau: true });
+}
+function dessinerChat(){
+  if(!P) return;
+  memoriserChat(P.journal);
+  let c = $("chat-xelor");
+  if(!chatXelor.length){ c?.remove(); return; }
+  if(!c){
+    c = document.createElement("div");
+    c.id = "chat-xelor"; c.className = "chat-xelor";
+    c.innerHTML = `<div class="chat-tete"><span class="chat-point"></span>XELOR_MORDRISS.exe<button title="Réduire">_</button></div><div class="chat-corps"></div>`;
+    c.querySelector("button").onclick = () => c.classList.toggle("reduit");
+    document.body.append(c);
+  }
+  const corps = c.querySelector(".chat-corps");
+  for(const l of chatXelor.filter(x => x.nouveau)){
+    l.nouveau = false;
+    const p = document.createElement("p");
+    p.className = l.cote === "j" ? "de-moi" : "de-adv";
+    p.innerHTML = `<b>Xelor</b> <span></span>`;
+    corps.append(p);
+    ecrire(p.querySelector("span"), l.t);
+  }
+  corps.scrollTop = 1e6;
+}
+function ecrire(el, texte){
+  let i = 0;
+  const t = setInterval(() => { el.textContent = texte.slice(0, ++i); el.closest(".chat-corps").scrollTop = 1e6; if(i >= texte.length) clearInterval(t); }, 22);
+}
+function glitchTable(duree = 1600){
+  const t = $("table");
+  t.classList.remove("glitch-table"); void t.offsetWidth; t.classList.add("glitch-table");
+  setTimeout(() => t.classList.remove("glitch-table"), duree);
+  secousse?.(.5);
 }
 
 /* ================= aperçu (gauche) et fiche (droite) au survol ================= */
@@ -544,6 +595,7 @@ $("plateau").addEventListener("mouseover", (e) => {
 const DUREE_TOUR = 15;
 let finChrono = 0, tourChrono = null, minuteur = null;
 function chrono(monTour){
+  if(P?.xelor === "moi"){ clearInterval(minuteur); minuteur = null; const c = $("chrono"); if(c) c.textContent = "⌬ Xelor"; return; }
   if(lectureRegles){ clearInterval(minuteur); minuteur = null; const c = $("chrono"); if(c) c.textContent = "⏳ 15 s"; return; }
   if(!monTour){ clearInterval(minuteur); minuteur = null; tourChrono = null; $("chrono")?.remove(); return; }
   if(tourChrono !== P.tour){ tourChrono = P.tour; finChrono = Date.now() + DUREE_TOUR * 1000; }
@@ -625,6 +677,7 @@ $("plateau").addEventListener("click", async (e) => {
     return entrerMode({ type: "sacrifice", uid: c.uid, cibles: c.sacrifice }, el, "Choisis la carte Spade à renforcer");
   }
   const cm = e.target.closest(".carte-main");
+  if(cm && P.xelor === "moi"){ toast("Xelor Mordriss joue à ta place."); return; }
   if(cm){
     const i = +cm.dataset.index, c = P.moi.main[i];
     if(!c.jouable){
@@ -733,6 +786,13 @@ async function transition(suivant){
       await pause(700);
     }
     if(l.type === "effet" && /Voxaris|Brasier|Décret|Couronne/.test(l.t)){ banniere("✺ " + l.t, l.cote === "j" ? "moi" : "adv", "#ff3cf0"); await pause(800); }
+    if(l.type === "xelor-glitch"){ glitchTable(); banniere(l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(1100); }
+    if(l.type === "xelor-purge"){
+      glitchTable(2200);
+      document.querySelectorAll(`.case[data-cote="${l.cote === "j" ? "moi" : "adv"}"] .pion:not(.glitch), .case[data-cote="${l.cote === "j" ? "moi" : "adv"}"] .soutien`).forEach(x => x.classList.add("efface"));
+      banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(1300);
+    }
+    if(l.type === "xelor-vol"){ banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(900); }
     if(l.type === "piege"){ banniere("⛓ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0435a"); await pause(700); }
   }
 

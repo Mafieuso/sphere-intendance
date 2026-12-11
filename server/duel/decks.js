@@ -13,7 +13,8 @@ export const LIMITES_RARETE = {
   legendaire:  { copies: 1, total: 2 },
   mythique:    { copies: 1, total: 1 },
   divine:      { copies: 1, total: 1 },
-  interdite:   { copies: 1, total: 1 }
+  interdite:   { copies: 1, total: 1 },
+  hacker:      { copies: 1, total: 1 }
 };
 export const MAX_LIEUX = 2;
 

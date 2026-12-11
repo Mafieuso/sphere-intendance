@@ -1907,3 +1907,44 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
 .fin-cote{ --rc: #ffd47a; font: 600 1.05rem "Cinzel"; color: var(--rc); }
 .fin-cote .vert{ color: #6ff0a8; } .fin-cote .rouge{ color: #ff6b7d; }
 .fin-promo{ font: 700 1.2rem "Cinzel"; color: #fff3c8; text-shadow: 0 0 14px #ffd47a; animation: regles-entre .5s; }
+
+/* ================= RARETÉ HACKER ET XELOR MORDRISS ================= */
+.r-hacker .c-cadre-img{ background:
+  repeating-linear-gradient(0deg, #39ff6a0d 0 2px, transparent 2px 4px),
+  linear-gradient(135deg, #021a0b, #000 40%, #04210f 60%, #000); }
+.carte.r-hacker{ --rc: #39ff6a; box-shadow: 0 0 0 .5cqw #39ff6a, 0 0 0 1cqw #000, 0 0 0 1.3cqw #ff2bd6aa, 0 0 12cqw #39ff6a88, 0 2cqw 6cqw #000c; animation: hacker-flicker 4s steps(1) infinite; }
+.carte.r-hacker .c-nom{ color: #c9ffd8; font-family: "Courier New", monospace; text-shadow: .3cqw 0 #ff2bd6, -.3cqw 0 #00e5ff, 0 0 2cqw #39ff6a; animation: glitch 1.8s steps(1) infinite; }
+.carte.r-hacker .c-texte, .carte.r-hacker .c-titre{ color: #b8ffcb; }
+.carte.r-hacker::after{ content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5; mix-blend-mode: screen;
+  background: linear-gradient(180deg, transparent 0 46%, #39ff6a33 48%, transparent 52%); background-size: 100% 300%; animation: hacker-scan 2.6s linear infinite; }
+@keyframes hacker-scan{ from{ background-position: 0 -100%; } to{ background-position: 0 200%; } }
+@keyframes hacker-flicker{ 0%, 100%{ filter: none; } 47%{ filter: hue-rotate(90deg) contrast(1.4); transform: translateX(.6cqw); } 48%{ filter: none; transform: none; } 81%{ filter: invert(.15); } 82%{ filter: none; } }
+.echelon.r-hacker b, .r-hacker .gemme{ color: #39ff6a; text-shadow: 0 0 8px #39ff6a; }
+
+/* pion en glitch (2 tours) puis éveillé */
+.table .pion.glitch{ animation: pion-glitch .9s steps(1) infinite; box-shadow: 0 0 0 .2em #39ff6a, 0 0 2em #39ff6a; }
+.table .pion.glitch .pion-art{ filter: hue-rotate(110deg) saturate(2) contrast(1.6); }
+.table .pion.glitch::after{ content: "GLITCH"; position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: block; font: 700 13cqw "Courier New", monospace; color: #39ff6a; text-shadow: 2px 0 #ff2bd6, -2px 0 #00e5ff; letter-spacing: .1em; }
+@keyframes pion-glitch{ 0%{ clip-path: inset(0 0 0 0); transform: none; } 20%{ clip-path: inset(10% 0 55% 0); transform: translateX(-6%); } 40%{ clip-path: inset(60% 0 5% 0); transform: translateX(5%); } 60%{ clip-path: inset(0 0 0 0); transform: skewX(8deg); } 80%{ clip-path: inset(30% 0 30% 0); transform: translateX(-3%); } }
+.table .pion.xelor-eveil{ box-shadow: 0 0 0 .2em #39ff6a, 0 0 2.4em #39ff6a, 0 0 4em #ff2bd655; animation: hacker-flicker 3s steps(1) infinite; }
+.table .pion.efface{ animation: efface .9s forwards; }
+@keyframes efface{ 30%{ filter: hue-rotate(120deg) contrast(2); clip-path: inset(0 0 40% 0); } 100%{ opacity: 0; clip-path: inset(50% 0 50% 0); transform: scaleX(1.4); } }
+.table.glitch-table{ animation: table-glitch .2s steps(2) infinite; }
+.table.glitch-table::after{ content: ""; position: absolute; inset: 0; z-index: 30; pointer-events: none; border-radius: inherit; mix-blend-mode: screen;
+  background: repeating-linear-gradient(0deg, #39ff6a22 0 3px, transparent 3px 7px), linear-gradient(90deg, #ff2bd622, transparent 30%, #00e5ff22); }
+@keyframes table-glitch{ 0%{ transform: translate(0); filter: none; } 50%{ transform: translate(-.4%, .2%); filter: hue-rotate(60deg) saturate(1.6); } }
+.plateau.pilote .main-joueur{ filter: grayscale(.8) brightness(.5); pointer-events: auto; position: relative; }
+.plateau.pilote .main-joueur::before{ content: "⌬ Xelor Mordriss joue à ta place"; position: absolute; left: 50%; top: 30%; transform: translateX(-50%); z-index: 60; white-space: nowrap;
+  font: 700 1.1rem "Courier New", monospace; color: #39ff6a; text-shadow: 0 0 10px #39ff6a; background: #000c; padding: 6px 14px; border: 1px solid #39ff6a; border-radius: 8px; }
+
+/* boîte de discussion de Xelor */
+.chat-xelor{ position: fixed; right: 18px; bottom: 18px; z-index: 150; width: min(380px, calc(100vw - 36px)); border-radius: 10px; overflow: hidden;
+  background: #020a05f2; border: 1px solid #39ff6a; box-shadow: 0 0 30px #39ff6a55, 0 20px 50px #000; font-family: "Courier New", monospace; animation: regles-entre .4s; }
+.chat-tete{ display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #062612; color: #39ff6a; font-size: .85rem; font-weight: 700; letter-spacing: .06em; }
+.chat-tete button{ margin-left: auto; background: none; border: 1px solid #39ff6a66; color: #39ff6a; border-radius: 4px; cursor: pointer; padding: 0 7px; font: inherit; }
+.chat-point{ width: 8px; height: 8px; border-radius: 50%; background: #39ff6a; box-shadow: 0 0 8px #39ff6a; animation: aura-souffle 1s infinite; }
+.chat-corps{ max-height: 220px; overflow: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; line-height: 1.35; color: #c9ffd8; }
+.chat-corps p{ margin: 0; } .chat-corps b{ color: #39ff6a; } .chat-corps b::after{ content: " >"; color: #39ff6a88; }
+.chat-corps .de-adv b{ color: #ff6b9a; }
+.chat-xelor.reduit .chat-corps{ display: none; }
+@media (min-width: 1280px){ .chat-xelor{ right: 24px; bottom: 24px; } }

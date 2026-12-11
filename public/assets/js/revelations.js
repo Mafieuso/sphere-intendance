@@ -245,7 +245,7 @@ export const FINITIONS_FX = {
 
 /* Joue la révélation complète d'un emplacement de la pile. */
 export async function jouerRevelation(s, { rarete, finition, couleur, rar, rapide }){
-  const scene = SCENES[rarete] || SCENES.commune;
+  const scene = SCENES[rarete] || (rarete === "hacker" ? SCENES.interdite : SCENES.commune);
   const ctx = () => { const [x, y] = centre(s); return { x, y, c: couleur, rar }; };
   if(!rapide && scene.avant) await scene.avant(s, ctx());
   s.classList.add(scene.tour, "visible");

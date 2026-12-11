@@ -22,7 +22,7 @@ export const VERSION_DUEL = 4;
    Une carte posée dans une colonne de sa faction gagne +1 ⚔ et +1 🛡 (bannière). */
 export const FACTIONS_COLONNE = ["neutre", "spade", "clover"];
 export const colonnesValides = (t) => Array.isArray(t) && t.length === COLONNES && t.every(x => FACTIONS_COLONNE.includes(x)) ? [...t] : ["neutre", "neutre", "neutre"];
-export const autorise = (fCol, carte) => fCol === "neutre" || carte.type === "magie" || carte.faction === fCol;
+export const autorise = (fCol, carte) => carte.id === "xelor-mordriss" || fCol === "neutre" || carte.type === "magie" || carte.faction === fCol;
 const banniere = (J, c) => J.colonnes?.[c.ligne] !== "neutre" && J.colonnes?.[c.ligne] === c.faction ? 1 : 0;
 const ORDRE = Object.fromEntries(RARETES.map(r => [r.id, r.ordre]));
 
@@ -201,7 +201,7 @@ function piocher(e, cote, silencieux = false){
 
 /* ---------- dégâts et morts ---------- */
 function infliger(e, cote, c, montant, { source = null, coteSource = null, combat = false } = {}){
-  if(montant <= 0 || !c) return 0;
+  if(montant <= 0 || !c || c.glitch) return 0;
   const J = e.joueurs[cote];
   let m = montant;
   if(combat && est(c, "escargot")) m -= 1;
@@ -252,7 +252,7 @@ export function resoudreMorts(e){
   for(let garde = 0; garde < 30; garde++){
     let mort = null;
     for(const cote of ["j", "ia"]){
-      const c = e.joueurs[cote].terrain.find(x => defenseDe(e, cote, x) <= 0);
+      const c = e.joueurs[cote].terrain.find(x => !x.glitch && defenseDe(e, cote, x) <= 0);
       if(c){ mort = { c, cote }; break; }
     }
     if(!mort) break;
@@ -301,9 +301,15 @@ function poserPersonnage(e, cote, carte, ligne, rang){
   noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
 
+  if(est(c, "xelor-mordriss")){
+    c.glitch = 2;
+    c.attaques = 0;
+    noter(e, "▓▒░ S̷I̴G̵N̶A̷L̸ ̵C̷O̴R̸R̵O̶M̸P̷U̴ ░▒▓", { cote, type: "xelor-glitch", uid: c.uid });
+    noter(e, `Une carte inconnue envahit le plateau de ${J.nom}… elle ne répond plus pendant 2 tours.`, { cote, type: "effet", uid: c.uid });
+  }
   if(est(c, "voxaris-zogratis")){
     const f = avant(A, c.ligne);
-    if(f){ f.blessures += 999; noter(e, `Voxaris anéantit ${f.nom} d'un regard.`, { cote, type: "effet", uid: f.uid }); }
+    if(f && !f.glitch){ f.blessures += 999; noter(e, `Voxaris anéantit ${f.nom} d'un regard.`, { cote, type: "effet", uid: f.uid }); }
     noter(e, "Couronne des Zogratis : vos cartes Spade gagnent +2 d'attaque.", { cote, type: "effet" });
   }
   if(est(c, "merydvia-zogratis")){
@@ -428,7 +434,7 @@ export function phaseAttaque(e, cote){
   const J = e.joueurs[cote];
   for(let col = 0; col < COLONNES && !e.fini; col++){
     const c = avant(J, col);
-    if(!c || c.attaques <= 0) continue;
+    if(!c || c.attaques <= 0 || c.glitch) continue;
     let coups = c.attaques;
     const sablier = magiesDe(J, col, "magie-temps")[0];
     if(sablier){
@@ -443,6 +449,69 @@ export function phaseAttaque(e, cote){
     }
     c.attaques = 0;
   }
+}
+
+/* ---------- Xelor Mordriss, la carte du tricheur ---------- */
+const parler = (e, cote, t) => noter(e, t, { cote, type: "xelor" });
+const REPLIQUES = [
+  "Tu appelles ça une stratégie ? Moi, j'appelle ça une faille.",
+  "Erreur 404 : ta victoire est introuvable.",
+  "Je ne triche pas. J'optimise.",
+  "Ton prochain coup, je l'ai déjà lu dans le code.",
+  "Chaque carte de ce jeu passe par moi avant d'arriver dans ta main.",
+  "Tu peux abandonner. Ce serait le coup le plus intelligent de ta partie.",
+  "if (adversaire.espoir) { adversaire.espoir = null; }",
+  "Les règles ? Je les ai écrites. Je peux les réécrire."
+];
+
+function eveilXelor(e, cote, x){
+  const J = e.joueurs[cote], A = e.joueurs[cote === "j" ? "ia" : "j"];
+  /* il efface tout le reste du plateau de celui qui l'a posé */
+  const effacees = J.terrain.filter(y => y !== x).length + J.soutiens.length;
+  for(const y of J.terrain.filter(y => y !== x)) J.cimetiere.push(y.id);
+  for(const y of J.soutiens) J.cimetiere.push(y.id);
+  J.terrain = [x]; J.soutiens = []; J.lieu = null;
+  x.rang = 0; x.glitch = 0; x.eveille = true; x.attaques = 1; x.blessures = 0;
+  e.autopilote = { ...(e.autopilote || {}), [cote]: true };
+  noter(e, `Xelor Mordriss efface ${effacees} carte${effacees > 1 ? "s" : ""} du plateau de ${J.nom}.`, { cote, type: "xelor-purge", uid: x.uid });
+  parler(e, cote, "> XELOR_MORDRISS.exe : connexion établie.");
+  parler(e, cote, "Deux tours. C'est tout ce qu'il m'a fallu pour lire votre code.");
+  parler(e, cote, effacees ? "Ces cartes ? Du bruit. Je les ai effacées." : "Plateau vide. Parfait, je préfère travailler seul.");
+  parler(e, cote, `À partir de maintenant, c'est moi qui joue. Repose-toi, ${J.nom}.`);
+  parler(e, cote, `${A.nom}, ta main n'a plus aucun secret pour moi.`);
+}
+
+/* Début d'un tour piloté : il déploie la pioche et vole la meilleure carte adverse.
+   Le reste du tour (jouer la main, finir) est fait par l'IA, côté ia.js. */
+export function preludeXelor(e, cote){
+  const J = e.joueurs[cote], A = e.joueurs[cote === "j" ? "ia" : "j"];
+  const deployees = [];
+  const candidates = J.pioche.map((c, i) => [c, i]).filter(([c]) => (c.type || "personnage") === "personnage")
+    .sort((a, b) => (b[0].attaque + b[0].defense) - (a[0].attaque + a[0].defense)).slice(0, 2);
+  for(const [carte] of candidates){
+    const pose = posesPersonnage(J)[0];
+    if(!pose) break;
+    J.pioche.splice(J.pioche.indexOf(carte), 1);
+    poserPersonnage(e, cote, { ...carte, uid: e.uid++ }, pose.ligne, pose.rang);
+    const p = J.terrain.at(-1); if(p) p.attaques = 1;
+    deployees.push(carte.nom);
+  }
+  if(deployees.length){
+    noter(e, `Xelor déploie ${deployees.join(" et ")} depuis la pioche.`, { cote, type: "effet" });
+    parler(e, cote, `sudo deploy --force ${deployees.map(n => n.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_")).join(" ")}`);
+  }
+  if(A.main.length){
+    const k = A.main.reduce((m, c, i) => c.cout > A.main[m].cout ? i : m, 0);
+    const [volee] = A.main.splice(k, 1);
+    const pose = (volee.type || "personnage") === "personnage" ? posesPersonnage(J)[0] : null;
+    if(pose){
+      poserPersonnage(e, cote, { ...volee, uid: e.uid++ }, pose.ligne, pose.rang);
+      const p = J.terrain.at(-1); if(p) p.attaques = 1;
+    }else if(J.main.length < LIMITES.main) J.main.push(volee);
+    noter(e, `Xelor vole ${volee.nom} dans la main de ${A.nom} !`, { cote, type: "xelor-vol" });
+    parler(e, cote, `${volee.nom} ? Tu allais la jouer. Elle est à moi maintenant.`);
+  }else parler(e, cote, REPLIQUES[e.tour % REPLIQUES.length]);
+  resoudreMorts(e);
 }
 
 export function sacrifier(e, cote, uid, cibleUid){
@@ -472,6 +541,11 @@ function debutTour(e, cote){
     const f = avant(J, m.ligne);
     if(f && f.blessures > 0){ f.blessures = Math.max(0, f.blessures - 2); noter(e, `Marée apaisante : ${f.nom} est soigné.`, { cote, type: "effet", uid: f.uid }); }
   }
+  for(const x of [...J.terrain]) if(est(x, "xelor-mordriss") && x.glitch > 0){
+    x.glitch--;
+    noter(e, x.glitch ? "▓▒░ X̷E̴L̵O̶R̷ ̸C̵H̷A̴R̸G̵E̶ ̸.̷.̴.̵ ░▒▓" : "▓▒░ S̷Y̴S̵T̶È̷M̸E̵ ̷C̴O̸M̵P̶R̸O̷M̴I̵S̶ ░▒▓", { cote, type: "xelor-glitch", uid: x.uid });
+    if(!x.glitch) eveilXelor(e, cote, x);
+  }
   for(const x of J.terrain) x.attaques = 1;
   piocher(e, cote);
   resoudreMorts(e);
@@ -491,6 +565,7 @@ export function finirTour(e, cote){
 export function action(e, cote, a = {}){
   if(e.fini) return { erreur: "Le duel est terminé." };
   if(e.actif !== cote) return { erreur: "Ce n'est pas ton tour." };
+  if(e.autopilote?.[cote] && !e.pilotage && a.type !== "finTour") return { erreur: "Xelor Mordriss joue à ta place." };
   switch(a.type){
     case "jouer": return jouerCarte(e, cote, Number(a.index), Number(a.ligne), a.rang == null ? null : Number(a.rang));
     case "sacrifier": return sacrifier(e, cote, Number(a.uid), Number(a.cible));
@@ -506,7 +581,7 @@ export function vue(e, pour = "j"){
     uid: c.uid, id: c.id, nom: c.nom, faction: c.faction, rarete: c.rarete, image: c.image, magie: c.magie,
     ligne: c.ligne, rang: c.rang, base: { attaque: c.attaque, defense: c.defense },
     attaque: attaqueDe(e, cote, c), defense: defenseDe(e, cote, c), defenseMax: defenseMaxDe(e, cote, c),
-    blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques,
+    blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques, glitch: c.glitch || 0, eveille: !!c.eveille,
     sacrifice: cote === pour ? ciblesSacrifice(e, cote, c) : []
   });
   const soutien = (visible) => (s) => s.cache && !visible
@@ -518,7 +593,7 @@ export function vue(e, pour = "j"){
   return {
     tour: e.tour, actif: e.actif === pour ? "moi" : "adversaire", fini: e.fini,
     gagnant: e.gagnant == null ? null : e.gagnant === pour ? "moi" : "adversaire",
-    niveau: e.niveau, entrainement: e.entrainement, factionAdv: e.factions?.[ad] || (pour === "j" ? (e.factionIA || null) : null), factionMoi: e.factions?.[pour] || null,
+    niveau: e.niveau, entrainement: e.entrainement, xelor: e.autopilote?.[pour] ? "moi" : e.autopilote?.[ad] ? "adv" : null, factionAdv: e.factions?.[ad] || (pour === "j" ? (e.factionIA || null) : null), factionMoi: e.factions?.[pour] || null,
     /* le journal est réécrit du point de vue du lecteur : « j » = lui, « ia » = son adversaire */
     moi: { nom: J.nom, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
       terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),

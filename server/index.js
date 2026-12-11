@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 
 import { initStockage, col } from "./stockage.js";
-import { lireSession, roleDe, estProprietaire } from "./auth.js";
+import { lireSession, roleDe, estProprietaire, proprietaires } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS } from "./textes-cartes.js";
@@ -446,6 +446,14 @@ export async function demarrer(){
     majTextes++;
   }
   if(majTextes) console.log(`Catalogue : textes mis à jour sur ${majTextes} carte(s).`);
+  /* Xelor Mordriss, la carte Hacker du propriétaire : remise une fois, en finition Obsidienne. */
+  for(const id of proprietaires()){
+    const j = await col("joueurs").get(id);
+    if(!j || Object.keys(j.collection || {}).some(k => k.startsWith("xelor-mordriss|"))) continue;
+    j.collection = { ...(j.collection || {}), "xelor-mordriss|obsidienne": 1 };
+    await col("joueurs").put(j);
+    console.log("Xelor Mordriss remis au propriétaire.");
+  }
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
 }

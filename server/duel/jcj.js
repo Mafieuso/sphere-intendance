@@ -7,6 +7,7 @@
 import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides } from "./moteur.js";
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
+import { tourXelor } from "./ia.js";
 
 export const RANGS_CLASSE = [
   { min: 0, nom: "Bronze", icone: "🜃", couleur: "#c0814a" },
@@ -60,6 +61,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     const e = m.e;
     if(e.fini || !e.limiteTour || Date.now() <= e.limiteTour) return false;
     const cote = e.actif;
+    if(e.autopilote?.[cote]){ tourXelor(e, cote); lancerChrono(e, 6); e.seq = (e.seq || 0) + 1; return true; }
     e.absences = { j: 0, ia: 0, ...(e.absences || {}) };
     e.absences[cote] = (e.absences[cote] || 0) + 1;
     e.journal.push({ t: `Temps écoulé pour ${e.joueurs[cote].nom}.`, tour: e.tour, type: "effet" });
@@ -252,7 +254,8 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         const tour = e.tour;
         e.observe = true;
         observerEtapes((x) => etapes.push({ ...vue(x, cote), mode: m.mode }));
-        try{ res1 = action(e, cote, a); } finally{ observerEtapes(null); e.observe = false; }
+        try{ res1 = a.type === "xelor" ? tourXelor(e, cote, { apres: () => etapes.push({ ...vue(e, cote), mode: m.mode }) }) : action(e, cote, a); }
+        finally{ observerEtapes(null); e.observe = false; }
         if(res1.erreur) return { erreur: res1.erreur };
         e.absences = { ...(e.absences || {}), [cote]: 0 };
         if(e.tour !== tour) lancerChrono(e, etapes.length);

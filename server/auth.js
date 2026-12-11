@@ -27,6 +27,7 @@ const ADMINS = (process.env.ADMIN_STEAM_IDS || "").split(",").map(s => s.trim())
 /* Boosters illimités : réservés aux SteamID de ADMIN_STEAM_IDS (le propriétaire),
    pas aux admins ajoutés depuis le site. */
 export const estProprietaire = (steamId) => ADMINS.includes(steamId);
+export const proprietaires = () => [...ADMINS];
 
 export async function roleDe(steamId){
   if(ADMINS.includes(steamId)) return "admin";

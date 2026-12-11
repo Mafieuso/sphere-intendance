@@ -4,7 +4,7 @@
    - Apprenti : se trompe souvent (choix au hasard parmi les actions utiles) ;
    - Chevalier : prend la meilleure action immédiate ;
    - Souverain : regarde aussi la meilleure suite d'actions (deux coups d'avance). */
-import { action, attaqueDe, defenseDe, jouable, posesPour, ciblesSacrifice, phaseAttaque } from "./moteur.js";
+import { preludeXelor, action, attaqueDe, defenseDe, jouable, posesPour, ciblesSacrifice, phaseAttaque } from "./moteur.js";
 
 const VALEUR_CARTE = { "voxaris-zogratis": 4, "charles-kira-clover": 3, "rowan-vengeance": 2, "golem": 2, "xonnoth": 2 };
 
@@ -120,4 +120,18 @@ export function jouerTourIA(e, cote = "ia", { apres = () => {} } = {}){
   }
   if(!e.fini && e.actif === cote){ action(e, cote, { type: "finTour" }); faites.push({ type: "finTour" }); apres(); }
   return faites;
+}
+
+/* Un tour joué par Xelor Mordriss pour son propriétaire : déploiement, vol,
+   puis la main jouée au meilleur niveau, et fin du tour. */
+export function tourXelor(e, cote, { apres = () => {} } = {}){
+  if(!e.autopilote?.[cote] || e.actif !== cote || e.fini) return { erreur: "Xelor ne contrôle pas ce tour." };
+  const niveau = e.niveau;
+  e.pilotage = true; e.niveau = "souverain";
+  try{
+    preludeXelor(e, cote);
+    apres();
+    jouerTourIA(e, cote, { apres });
+  }finally{ e.pilotage = false; e.niveau = niveau; }
+  return { ok: true };
 }

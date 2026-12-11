@@ -57,3 +57,40 @@ test("les bannières de colonnes filtrent les cartes posées", async () => {
   assert.ok(action(e, "j", { type: "jouer", index: 1, ligne: 0, rang: 1 }).ok, "magie acceptée en colonne Spade");
   assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 2 }).ok, "créature acceptée en colonne neutre");
 });
+
+test("Xelor Mordriss : glitch, purge, pilotage automatique et vol", async () => {
+  const { CARTES_DEPART } = await import("../server/cartes-depart.js");
+  const { tourXelor, jouerTourIA } = await import("../server/duel/ia.js");
+  const cat = Object.fromEntries(CARTES_DEPART.map(c => [c._id, c]));
+  const deck = Array(20).fill(cat["golem"]);
+  const e = creerDuel({ deckJ: deck, deckIA: Array(20).fill(cat["lancelot"]), nomJ: "Proprio", nomIA: "B", niveau: "chevalier" });
+  const J = e.joueurs.j;
+  J.mana = 10;
+  J.main = [{ ...fiche(cat["golem"]), uid: 800 }, { ...fiche(cat["xelor-mordriss"]), uid: 801 }];
+  assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 0 }).ok);
+  assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 1 }).ok, "Xelor ignore les bannières et coûte 1");
+  const x = J.terrain.find(c => c.id === "xelor-mordriss");
+  assert.equal(x.glitch, 2);
+  /* intouchable pendant le glitch, même s'il est en face d'une frappe */
+  x.blessures = 0;
+  const avant = J.pv;
+  for(let i = 0; i < 2; i++){
+    assert.ok(action(e, "j", { type: "finTour" }).ok);
+    jouerTourIA(e, "ia");
+    if(i === 0){ assert.equal(x.glitch, 1, "toujours en glitch au tour suivant"); assert.ok(J.terrain.includes(x)); assert.ok(J.terrain.length > 1); }
+  }
+  assert.ok(x.eveille, "éveillé au bout de 2 tours");
+  assert.deepEqual(J.terrain.map(c => c.id), ["xelor-mordriss"], "il efface le reste du plateau de son propriétaire");
+  assert.ok(e.autopilote.j);
+  assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 0 }).erreur, "le propriétaire ne joue plus lui-même");
+  const mainAdv = e.joueurs.ia.main.length;
+  assert.ok(tourXelor(e, "j").ok);
+  assert.ok(J.terrain.length >= 3, "il déploie des cartes de la pioche");
+  assert.ok(e.joueurs.ia.main.length <= mainAdv, "il vole une carte de la main adverse");
+  assert.ok(e.journal.some(l => l.type === "xelor"), "il parle");
+  for(let i = 0; i < 60 && !e.fini; i++){
+    if(e.actif === "ia") jouerTourIA(e, "ia"); else tourXelor(e, "j");
+  }
+  assert.ok(e.fini, "la partie se termine");
+  assert.ok(avant > 0);
+});

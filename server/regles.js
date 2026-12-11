@@ -18,8 +18,12 @@ export const RARETES = [
   { id: "legendaire",  nom: "Légendaire",  couleur: "#ffb21f", ordre: 6 },
   { id: "mythique",    nom: "Mythique",    couleur: "#ff2d55", ordre: 7 },
   { id: "divine",      nom: "Divine",      couleur: "#fff1b0", ordre: 8 },
-  { id: "interdite",   nom: "Interdite",   couleur: "#ff3cf0", ordre: 9 }
+  { id: "interdite",   nom: "Interdite",   couleur: "#ff3cf0", ordre: 9 },
+  { id: "hacker",      nom: "Hacker",      couleur: "#39ff6a", ordre: 10 }
 ];
+/* Rareté Hacker : hors des tirages normaux. Une chance sur 200 000 par booster
+   (0,0005 %) de remplacer la carte vedette, si une telle carte existe. */
+export const CHANCE_HACKER = { sur: 1_000_000, chances: 5 };
 
 export const FACTIONS = [
   { id: "spade",   nom: "Spade",   embleme: "♠", couleur: "#9b1b30" },
@@ -114,6 +118,8 @@ function rareteDisponible(voulue, parRarete){
 
 export function ouvrirBooster(cartesActives, { garanti = false } = {}){
   const grouper = (cartes) => { const g = {}; for(const c of cartes) (g[c.rarete] ||= []).push(c); return g; };
+  const hackers = cartesActives.filter(c => c.rarete === "hacker");
+  cartesActives = cartesActives.filter(c => c.rarete !== "hacker");
   const persos = cartesActives.filter(c => typeDe(c) === "personnage");
   const autres = cartesActives.filter(c => typeDe(c) !== "personnage");
   const lots = {
@@ -123,7 +129,9 @@ export function ouvrirBooster(cartesActives, { garanti = false } = {}){
   const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
   const dernier = BOOSTER.emplacements.length - 1;
 
+  const glitch = hackers.length && randomInt(CHANCE_HACKER.sur) < CHANCE_HACKER.chances;
   return BOOSTER.emplacements.map((poids, i) => {
+    if(glitch && i === dernier) return { carteId: hackers[randomInt(hackers.length)]._id, finition: "obsidienne" };
     if(garanti && i === dernier) poids = GARANTIE;
     const part = i === dernier ? PART_AUTRES.vedette : poids === BASE ? PART_AUTRES.base : PART_AUTRES.avance;
     const parRarete = lots.autres && randomInt(1000) < part * 1000 ? lots.autres : lots.persos;
@@ -142,6 +150,7 @@ export function chancesExactes(){
     for(const e of BOOSTER.emplacements) aucune *= 1 - (e[r] || 0) / 100;
     res[r] = 1 - aucune;
   }
+  res.hacker = CHANCE_HACKER.chances / CHANCE_HACKER.sur;
   return res;
 }
 
@@ -154,5 +163,6 @@ export function chancesAffichees(){
     for(const e of BOOSTER.emplacements) aucune *= 1 - (e[r] || 0) / 100;
     res[r] = Math.round((1 - aucune) * 1000) / 10;
   }
+  res.hacker = CHANCE_HACKER.chances / CHANCE_HACKER.sur * 100;
   return res;
 }
