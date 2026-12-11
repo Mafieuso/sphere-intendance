@@ -110,6 +110,54 @@ export const CARTES_ORIGINE = [
     "Terre maudite", "Tant que ce lieu est en jeu, vos cartes Spade gagnent +1 d'attaque.")
 ];
 
+/* ---------- Série 1 : les intermédiaires (Rare à Épique), effets gérés par le moteur via « kit » ---------- */
+const k = (carte, kit) => ({ ...carte, kit });
+CARTES_ORIGINE.push(
+  /* Spade */
+  k(c(34, "inquisiteur-de-spade", "Inquisiteur de Spade", "Chasseur d'hérétiques", "spade", "rare", "Ombre",
+    4, 4, 4, "Sentence", "Entrée en jeu : inflige 2 dégâts à la carte au front d'en face.", "Ta foi ne te protégera pas de moi."), { entree: { degatsFront: 2 } }),
+  k(c(35, "bourreau-de-la-triade", "Bourreau de la Triade", "Lame de la Triade Suprême", "spade", "super_rare", "Démoniaque",
+    5, 5, 4, "Exécution", "Percée : les dégâts en trop sur une carte passent jusqu'au joueur adverse.", "Personne n'échappe à la hache."), { percee: true }),
+  k(c(36, "sorciere-du-brasier", "Sorcière du Brasier", "Servante des flammes", "spade", "rare", "Brasier",
+    3, 3, 3, "Pluie de cendres", "Entrée en jeu : inflige 1 dégât à chaque carte adverse.", "Respire. Ça ne brûle qu'au début."), { entree: { degatsTous: 1 } }),
+  k(c(37, "heraut-de-spade", "Héraut de Spade", "Voix du Trône", "spade", "super_rare", "Ombre",
+    4, 3, 5, "Cri de ralliement", "Passif : vos autres cartes Spade gagnent +1 d'attaque.", "Le Trône a parlé. Marchez."), { aura: { faction: "spade", atk: 1 } }),
+  k(c(38, "vampire-des-cryptes", "Vampire des cryptes", "Noble de la nuit", "spade", "rare", "Sang",
+    4, 4, 4, "Soif", "Vol de vie : chaque dégât qu'il inflige soigne votre joueur d'autant.", "Une goutte pour moi, une goutte pour le Trône."), { volVie: true }),
+  k(c(39, "chevalier-dechu", "Chevalier déchu", "Ancien Chevalier Mage", "spade", "epique", "Démoniaque",
+    6, 7, 6, "Serment brisé", "Frappe dès le tour où il est posé. Dernier souffle : inflige 3 dégâts au joueur adverse.", "J'ai juré fidélité une fois. C'était une erreur."), { charge: true, dernierSouffle: { heros: 3 } }),
+  /* Clover */
+  k(c(40, "archere-de-clover", "Archère de Clover", "Œil du royaume", "clover", "rare", "Vent",
+    3, 3, 3, "Flèche lointaine", "Entrée en jeu : inflige 2 dégâts au joueur adverse.", "Je n'ai pas besoin de te voir pour te toucher."), { entree: { heros: 2 } }),
+  k(c(41, "paladin-de-clover", "Paladin de Clover", "Bouclier de la Couronne", "clover", "super_rare", "Lumière",
+    5, 4, 7, "Épines sacrées", "Épines : chaque carte qui le frappe subit 2 dégâts.", "Frappe-moi. Tu le regretteras."), { epines: 2 }),
+  k(c(42, "pretresse-de-clover", "Prêtresse de Clover", "Gardienne des sources", "clover", "rare", "Eau",
+    4, 2, 5, "Source de vie", "Entrée en jeu : vos cartes récupèrent 3 de défense. À chacun de vos tours, votre joueur récupère 1 PV.", "Repose-toi. L'eau se souvient de toi."), { entree: { soinAllies: 3 }, chaqueTour: { soinHeros: 1 } }),
+  k(c(43, "porte-etendard-de-clover", "Porte-étendard de Clover", "Fierté du royaume", "clover", "super_rare", "Mana",
+    4, 3, 5, "Bannière levée", "Passif : vos autres cartes Clover gagnent +1 de défense.", "Tant que la bannière flotte, nul ne recule."), { aura: { faction: "clover", def: 1 } }),
+  k(c(44, "mage-lancier-de-clover", "Mage-lancier de Clover", "Deuxième ligne", "clover", "rare", "Mana",
+    4, 5, 3, "Lance de mana", "En renfort : la carte au front de sa colonne gagne +2 d'attaque.", "Avance. Je frappe par-dessus ton épaule."), { soutien: { atk: 2 } }),
+  k(c(45, "gardien-du-sceau", "Gardien du Sceau", "Veilleur des archives royales", "clover", "epique", "Terre",
+    6, 5, 9, "Sceau ancien", "Entrée en jeu : piochez 1 carte. Passif : vos autres cartes Clover gagnent +1 de défense. Épines : 1 dégât à qui le frappe.", "Ce qui est scellé le reste."), { entree: { pioche: 1 }, aura: { faction: "clover", def: 1 }, epines: 1 }),
+  /* Neutre */
+  k(c(46, "loup-des-brumes", "Loup des brumes", "Chasseur des vallées", "neutre", "rare", "—",
+    3, 4, 2, "Bond", "Frappe dès le tour où il est posé.", "On ne l'entend jamais arriver."), { charge: true }),
+  k(c(47, "ours-des-cavernes", "Ours des cavernes", "Colosse endormi", "neutre", "rare", "Terre",
+    5, 5, 6, "Fourrure épaisse", "Épines : chaque carte qui le frappe subit 1 dégât.", "Ne réveille pas ce qui dort."), { epines: 1 }),
+  k(c(48, "mercenaire-errant", "Mercenaire errant", "Lame à louer", "neutre", "rare", "—",
+    4, 4, 4, "Contrat", "Entrée en jeu : piochez 1 carte.", "Spade, Clover… L'or a la même couleur partout."), { entree: { pioche: 1 } }),
+  k(c(49, "alchimiste-itinerant", "Alchimiste itinérant", "Marchand de fioles", "neutre", "super_rare", "Eau",
+    3, 2, 4, "Élixir", "En renfort : la carte au front de sa colonne gagne +1 d'attaque et +1 de défense.", "Bois ça. Ne demande pas ce que c'est."), { soutien: { atk: 1, def: 1 } }),
+  k(c(50, "wyverne-des-pics", "Wyverne des pics", "Terreur des sommets", "neutre", "epique", "Vent",
+    6, 6, 5, "Piqué", "Frappe dès le tour où elle est posée. Percée : les dégâts en trop passent jusqu'au joueur adverse.", "Lève les yeux. Trop tard."), { charge: true, percee: true }),
+  k(c(51, "spectre-des-ruines", "Spectre des ruines", "Âme sans repos", "neutre", "super_rare", "Ténèbres",
+    4, 3, 3, "Hantise", "Dernier souffle : inflige 3 dégâts à la carte au front d'en face.", "Tu m'as tué. Je reste."), { dernierSouffle: { degatsFront: 3 } }),
+  k(c(52, "golem-de-cristal", "Golem de cristal", "Cœur de la montagne", "neutre", "epique", "Terre",
+    7, 5, 10, "Éclats", "À chacun de vos tours : inflige 1 dégât à chaque carte adverse.", "Chaque pas fait trembler la roche."), { chaqueTour: { degatsTous: 1 } }),
+  k(c(53, "eclaireuse-de-la-frontiere", "Éclaireuse de la frontière", "Sentinelle des marches", "neutre", "rare", "—",
+    2, 3, 1, "Premier sang", "Frappe dès le tour où elle est posée.", "J'étais là avant vous tous.") , { charge: true })
+);
+
 /* Catalogue de départ avec les textes à jour. */
 /* La carte du tricheur : rareté Hacker, introuvable (ou presque) en booster. */
 CARTES_ORIGINE.push(c(0, "xelor-mordriss", "Xelor Mordriss", "Le Code derrière le jeu", "neutre", "hacker", "Code source",

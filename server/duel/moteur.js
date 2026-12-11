@@ -60,15 +60,43 @@ const etape = (e) => { if(e.observe && rappelEtape) rappelEtape(e); };
 const autre = (cote) => cote === "j" ? "ia" : "j";
 const est = (c, id) => !!c && c.id === id;
 const commence = (c, debut) => !!c && c.id.startsWith(debut);
+/* Effets réutilisables des cartes (champ « kit » du catalogue) :
+   charge, percee, volVie, epines: n, aura: { faction, atk, def }, soutien: { atk, def } (depuis l'arrière de sa colonne),
+   entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche } */
+const kit = (c) => c?.kit || {};
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
 
+/* Une finition rare rend un personnage plus fort en duel. */
+export const BONUS_FINITION = {
+  normale: { atk: 0, def: 0 }, holo: { atk: 1, def: 0 }, inversee: { atk: 0, def: 1 },
+  arcenciel: { atk: 1, def: 1 }, or: { atk: 2, def: 1 }, obsidienne: { atk: 2, def: 2 }
+};
+export const ORDRE_FINITIONS = ["obsidienne", "or", "arcenciel", "inversee", "holo", "normale"];
+/* chaque exemplaire du deck prend la meilleure finition encore disponible dans la collection */
+export function finitionsDeck(ids, collection = {}){
+  const dispo = {};
+  for(const id of new Set(ids)) dispo[id] = ORDRE_FINITIONS.flatMap(f => Array(Math.max(0, collection[`${id}|${f}`] || 0)).fill(f));
+  return ids.map(id => dispo[id].shift() || "normale");
+}
+export const avecFinitions = (cartes, fins) => cartes.map((c, i) => c && ({ ...c, finition: fins?.[i] || "normale" }));
+/* l'IA reçoit quelques finitions selon son niveau */
+export function finitionsIA(n, niveau, alea = Math.random){
+  const table = { apprenti: [], chevalier: [["holo", .2], ["inversee", .1]], souverain: [["or", .06], ["arcenciel", .12], ["inversee", .15], ["holo", .2]] }[niveau] || [];
+  return Array.from({ length: n }, () => { let r = alea(); for(const [f, p] of table){ if(r < p) return f; r -= p; } return "normale"; });
+}
+
 /* Fiche minimale d'une carte du catalogue. */
-export const fiche = (c) => ({
-  id: c._id || c.id, nom: c.nom, type: c.type || "personnage", faction: c.faction, rarete: c.rarete,
-  magie: c.magie || "", element: c.element || null, cout: c.cout ?? 0,
-  attaque: c.attaque ?? 0, defense: c.defense ?? 0, image: c.image || null
-});
+export const fiche = (c) => {
+  const perso = (c.type || "personnage") === "personnage";
+  const b = perso ? BONUS_FINITION[c.finition] || BONUS_FINITION.normale : BONUS_FINITION.normale;
+  return {
+    id: c._id || c.id, nom: c.nom, type: c.type || "personnage", faction: c.faction, rarete: c.rarete,
+    magie: c.magie || "", element: c.element || null, cout: c.cout ?? 0,
+    attaque: (c.attaque ?? 0) + b.atk, defense: (c.defense ?? 0) + b.def, image: c.image || null,
+    finition: c.finition || "normale", kit: c.kit || null
+  };
+};
 
 /* ---------- la table ---------- */
 export const avant = (J, col) => J.terrain.find(x => x.ligne === col && x.rang === 0) || null;
@@ -131,6 +159,29 @@ function bonusMagies(e, cote, c, cle){
   return n;
 }
 
+function bonusKit(J, c, cle){
+  let n = 0;
+  for(const x of J.terrain){
+    if(x === c || x.glitch) continue;
+    const k = kit(x);
+    if(k.aura && (!k.aura.faction || k.aura.faction === c.faction)) n += k.aura[cle] || 0;
+    if(k.soutien && c.rang === 0 && x.ligne === c.ligne && x.rang > 0) n += k.soutien[cle] || 0;
+  }
+  return n;
+}
+/* Effet ponctuel (entrée en jeu, dernier souffle, début de tour) d'une carte. */
+function effetKit(e, cote, c, ef, quoi){
+  if(!ef) return;
+  const ad = autre(cote), J = e.joueurs[cote], A = e.joueurs[ad], faits = [];
+  if(ef.degatsFront){ const f = avant(A, c.ligne); if(f){ infliger(e, ad, f, ef.degatsFront, { source: c, coteSource: cote }); faits.push(`${ef.degatsFront} dégâts à ${f.nom}`); } }
+  if(ef.degatsTous && A.terrain.length){ for(const x of [...A.terrain]) infliger(e, ad, x, ef.degatsTous, { source: c, coteSource: cote }); faits.push(`${ef.degatsTous} dégât${ef.degatsTous > 1 ? "s" : ""} à chaque carte adverse`); }
+  if(ef.heros){ blesserHeros(e, ad, ef.heros); faits.push(`${ef.heros} dégâts à ${A.nom}`); }
+  if(ef.soinAllies){ for(const x of J.terrain) x.blessures = Math.max(0, x.blessures - ef.soinAllies); faits.push(`vos cartes récupèrent ${ef.soinAllies} 🛡`); }
+  if(ef.soinHeros && J.pv < LIMITES.pv){ J.pv = Math.min(LIMITES.pv, J.pv + ef.soinHeros); faits.push(`${J.nom} récupère ${ef.soinHeros} PV`); }
+  if(ef.pioche){ for(let i = 0; i < ef.pioche; i++) piocher(e, cote); faits.push(`${ef.pioche} carte${ef.pioche > 1 ? "s" : ""} piochée${ef.pioche > 1 ? "s" : ""}`); }
+  if(faits.length) noter(e, `${quoi} de ${c.nom} : ${faits.join(", ")}.`, { cote, type: "effet", uid: c.uid });
+}
+
 export function attaqueDe(e, cote, c){
   const J = e.joueurs[cote];
   let a = c.atk + c.temp.reduce((s, t) => s + (t.atk || 0), 0) + bonusMagies(e, cote, c, "atk") + banniere(J, c);
@@ -143,6 +194,7 @@ export function attaqueDe(e, cote, c){
   if(est(J.lieu, "royaume-de-spade") && c.faction === "spade") a += 1;
   if(c.faction === "spade") a += 2 * J.terrain.filter(x => x !== c && est(x, "voxaris-zogratis")).length;
   if(c.faction === "clover") a += J.terrain.filter(x => est(x, "charles-kira-clover")).length;
+  a += bonusKit(J, c, "atk");
   return Math.max(0, a);
 }
 
@@ -155,6 +207,7 @@ export function defenseMaxDe(e, cote, c){
   if(est(c, "habitant-de-clover")) d += J.terrain.filter(x => x !== c && est(x, "habitant-de-clover")).length;
   if(commence(c, "chevalier-mage-novice")) d += J.terrain.filter(x => est(x, "chevalier-mage-2")).length;
   if(est(J.lieu, "royaume-de-clover") && c.faction === "clover") d += 1;
+  d += bonusKit(J, c, "def");
   return d;
 }
 export const defenseDe = (e, cote, c) => defenseMaxDe(e, cote, c) - c.blessures;
@@ -216,6 +269,10 @@ function infliger(e, cote, c, montant, { source = null, coteSource = null, comba
   m = Math.max(0, m);
   if(!m) return 0;
   c.blessures += m;
+  if(combat && kit(c).epines && source && !source.glitch){
+    source.blessures += kit(c).epines;
+    noter(e, `Épines : ${source.nom} se blesse sur ${c.nom} (${kit(c).epines}).`, { cote, type: "effet", uid: source.uid });
+  }
   if(source) c.dernierCoup = { uid: source.uid, cote: coteSource };
   if(combat && est(source, "serpent")) c.poison = coteSource;
   return m;
@@ -242,6 +299,7 @@ function retirerDuTerrain(e, cote, c, cause){
     infliger(e, tueur.cote, tueur.c, 3);
     noter(e, `Dernier souffle de Mal'Zahareth : 3 dégâts à ${tueur.c.nom}.`, { cote, type: "effet" });
   }
+  effetKit(e, cote, c, kit(c).dernierSouffle, "Dernier souffle");
   if(est(c, "champignon") && tueur){
     tueur.c.atk = Math.max(0, tueur.c.atk - 1);
     noter(e, `Spores : ${tueur.c.nom} perd 1 d'attaque.`, { cote, type: "effet" });
@@ -296,7 +354,7 @@ const plusFaibleAvant = (e, cote) => {
 
 function poserPersonnage(e, cote, carte, ligne, rang){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
-  const c = { ...carte, atk: carte.attaque, def: carte.defense, blessures: 0, temp: [], attaques: est(carte, "lancelot") ? 1 : 0, poison: null, ligne, rang };
+  const c = { ...carte, atk: carte.attaque, def: carte.defense, blessures: 0, temp: [], attaques: est(carte, "lancelot") || kit(carte).charge ? 1 : 0, poison: null, ligne, rang };
   J.terrain.push(c);
   noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
@@ -331,6 +389,7 @@ function poserPersonnage(e, cote, carte, ligne, rang){
     for(const x of J.terrain){ x.blessures = 0; x.poison = null; }
     noter(e, "Décret royal : vos cartes retrouvent toute leur défense.", { cote, type: "effet" });
   }
+  effetKit(e, cote, c, kit(c).entree, "Entrée en jeu");
   if(est(c, "rowan-vengeance")){ piocher(e, cote); piocher(e, cote); noter(e, "Conseil de guerre : 2 cartes piochées.", { cote, type: "effet" }); }
   if(est(c, "fidele-sombre-2")){
     const servant = J.terrain.find(x => est(x, "servant-sombre"));
@@ -409,6 +468,7 @@ function frapper(e, cote, c){
   if(!t){
     blesserHeros(e, ad, force);
     noter(e, `${c.nom} frappe ${A.nom} : ${force} dégât${force > 1 ? "s" : ""}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n: force });
+    if(kit(c).volVie && force > 0){ J.pv = Math.min(LIMITES.pv, J.pv + force); noter(e, `Vol de vie : ${J.nom} récupère ${force} PV.`, { cote, type: "effet", uid: c.uid }); }
     verifierFin(e);
     return true;
   }
@@ -419,7 +479,9 @@ function frapper(e, cote, c){
   const fait = infliger(e, ad, t, force, { source: c, coteSource: cote, combat: true });
   noter(e, `${c.nom} frappe ${t.nom} : ${fait} dégât${fait > 1 ? "s" : ""}.`, { cote, type: "combat", uid: c.uid, cible: t.uid, n: fait });
   const tue = defenseDe(e, ad, t) <= 0;
-  resoudreMorts(e);
+  if(kit(c).volVie && fait > 0 && J.pv < LIMITES.pv){ J.pv = Math.min(LIMITES.pv, J.pv + fait); noter(e, `Vol de vie : ${J.nom} récupère ${fait} PV.`, { cote, type: "effet", uid: c.uid }); }
+  const reste = -defenseDe(e, ad, t);
+  if(kit(c).percee && reste > 0){ blesserHeros(e, ad, reste); noter(e, `Percée : ${reste} dégât${reste > 1 ? "s" : ""} passent jusqu'à ${A.nom}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n: reste }); }
   if(tue && est(c, "requin-des-mers") && J.terrain.includes(c) && !e.fini){
     const n = attaqueDe(e, cote, c);
     blesserHeros(e, ad, n);
@@ -546,6 +608,7 @@ function debutTour(e, cote){
     noter(e, x.glitch ? "▓▒░ X̷E̴L̵O̶R̷ ̸C̵H̷A̴R̸G̵E̶ ̸.̷.̴.̵ ░▒▓" : "▓▒░ S̷Y̴S̵T̶È̷M̸E̵ ̷C̴O̸M̵P̶R̸O̷M̴I̵S̶ ░▒▓", { cote, type: "xelor-glitch", uid: x.uid });
     if(!x.glitch) eveilXelor(e, cote, x);
   }
+  for(const x of [...J.terrain]) if(!x.glitch) effetKit(e, cote, x, kit(x).chaqueTour, "Début de tour");
   for(const x of J.terrain) x.attaques = 1;
   piocher(e, cote);
   resoudreMorts(e);
@@ -578,7 +641,7 @@ export function action(e, cote, a = {}){
 export function vue(e, pour = "j"){
   const ad = autre(pour);
   const creature = (cote) => (c) => ({
-    uid: c.uid, id: c.id, nom: c.nom, faction: c.faction, rarete: c.rarete, image: c.image, magie: c.magie,
+    uid: c.uid, id: c.id, nom: c.nom, faction: c.faction, rarete: c.rarete, image: c.image, magie: c.magie, finition: c.finition || "normale",
     ligne: c.ligne, rang: c.rang, base: { attaque: c.attaque, defense: c.defense },
     attaque: attaqueDe(e, cote, c), defense: defenseDe(e, cote, c), defenseMax: defenseMaxDe(e, cote, c),
     blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques, glitch: c.glitch || 0, eveille: !!c.eveille,

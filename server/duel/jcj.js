@@ -4,7 +4,7 @@
    Le joueur qui commence occupe la place « j », l'autre la place « ia » du moteur.
    Chaque navigateur interroge /api/jcj/etat toutes les secondes et demie ;
    le serveur termine lui-même le tour d'un joueur qui dépasse 15 secondes. */
-import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides } from "./moteur.js";
+import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck } from "./moteur.js";
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
@@ -146,7 +146,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     const cat = await catalogue();
     const parId = Object.fromEntries(cat.map(c => [c._id, c]));
     const [premier, second] = Math.random() < .5 ? [A, B] : [B, A];
-    const deck = (x) => x.ids.map(id => parId[id]).filter(Boolean);
+    const deck = (x) => avecFinitions(x.ids.map(id => parId[id]), x.fins).filter(Boolean);
     const e = creerDuel({ deckJ: deck(premier), deckIA: deck(second), nomJ: premier.nom, nomIA: second.nom, niveau: "jcj",
       colonnesJ: premier.colonnes, colonnesIA: second.colonnes });
     e.catalogue = Object.fromEntries([...premier.ids, ...second.ids].filter(id => parId[id]).map(id => [id, fiche(parId[id])]));
@@ -195,7 +195,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         const erreurs = verifierDeck(ids, cat, exemplaires(j.collection));
         if(erreurs.length) return { erreur: mode === "classe" ? `Le classé se joue avec ton propre deck : ${erreurs[0]}` : erreurs[0] };
       }
-      await col("jcj_file").put({ _id: id, mode, ids, initiation, colonnes: colonnesValides(req.body?.colonnes),
+      await col("jcj_file").put({ _id: id, mode, ids, fins: initiation ? null : finitionsDeck(ids, j.collection), initiation, colonnes: colonnesValides(req.body?.colonnes),
         nom: j.nom || "Joueur", elo: classeDe(j).elo, depuis: Date.now(), vu: Date.now() });
       return { ok: true };
     });

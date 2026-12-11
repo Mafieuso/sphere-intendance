@@ -37,7 +37,7 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   el.style.setProperty("--rc", rarete.couleur);
   el.style.setProperty("--fc", faction.couleur);
   /* aura autour des grandes cartes, plus forte selon la finition */
-  const aura = rarete.ordre >= 5 || ["arcenciel", "or", "obsidienne"].includes(finition);
+  const aura = rarete.ordre >= 5 || finition !== "normale";
   el.innerHTML = `${aura ? `<div class="c-aura" aria-hidden="true"></div>` : ""}
     <div class="c-cadre">
       <div class="c-cadre-img" aria-hidden="true"></div>

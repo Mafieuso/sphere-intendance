@@ -243,6 +243,7 @@ function montrerRegles(){
       <li><b>◆ Mana :</b> +1 cristal à chaque tour (10 au plus). Chaque carte coûte son nombre de cristaux.</li>
       <li><b>▦ La table :</b> 3 colonnes de 3 cases de ton côté. La case la plus proche du centre est le <b>front</b>.</li>
       <li><b>⚔ Les frappes :</b> à la fin de ton tour, seul le personnage au front de chaque colonne frappe. Il touche le front d'en face, ou directement l'adversaire si la colonne d'en face est vide. Un personnage frappe à partir du tour suivant sa pose.</li>
+      <li><b>✦ Les finitions :</b> tes cartes jouent avec ta meilleure finition. Holo +1 ⚔, Holo inversé +1 🛡, Arc-en-ciel +1/+1, Or +2 ⚔ +1 🛡, Obsidienne +2/+2.</li>
       <li><b>⇡ Les renforts :</b> un personnage posé derrière le front avance dès que celui de devant tombe.</li>
       <li><b>✦ Magies et Lieux :</b> ils se posent derrière et restent en jeu. Une Magie renforce ton front ou affaiblit celui d'en face dans sa colonne ; un Lieu renforce toute ta faction.</li>
       <li><b>⚑ Les bannières :</b> une colonne Neutre accepte tout. Une colonne Spade ou Clover n'accepte que les Magies et les cartes de sa faction, qui y gagnent +1 ⚔ et +1 🛡. Les créatures ne vont qu'en colonne Neutre.</li>
@@ -276,10 +277,16 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   if(nouvelle) montrerRegles();
 }
 
+/* bonus de duel des finitions (identique au serveur) */
+const BONUS_FIN = { holo: [1, 0], inversee: [0, 1], arcenciel: [1, 1], or: [2, 1], obsidienne: [2, 2] };
+const nomFin = (f) => R.FINITIONS.find(x => x.id === f)?.nom || f;
+const texteFin = (f) => { const b = BONUS_FIN[f]; return b ? [b[0] && `+${b[0]} ⚔`, b[1] && `+${b[1]} 🛡`].filter(Boolean).join(" ") : ""; };
+const ligneFinition = (c) => (c.type || "personnage") === "personnage" && BONUS_FIN[c.finition] ? ligneFiche("✦", `Finition <b>${nomFin(c.finition)}</b> : <span class="vert">${texteFin(c.finition)}</span>`, "ok") : null;
+
 function pion(c, cote){
   const f = fac(c.faction), r = rar(c.rarete);
   const el = document.createElement("div");
-  el.className = `pion r-${c.rarete}`;
+  el.className = `pion r-${c.rarete} fin-${c.finition || "normale"}`;
   el.dataset.uid = c.uid;
   el.dataset.cote = cote;
   el.style.setProperty("--rc", r.couleur);
@@ -292,6 +299,7 @@ function pion(c, cote){
   el.innerHTML = `
     <div class="pion-art">${c.image ? `<img src="${echapper(c.image)}" alt="" draggable="false">` : `<span>${f.embleme}</span>`}</div>
     <b class="pion-nom">${echapper(c.nom)}</b>
+    ${BONUS_FIN[c.finition] ? `<span class="pion-fin" title="${nomFin(c.finition)} : ${texteFin(c.finition)}">✦</span>` : ""}
     <span class="pion-atk ${etatAtk}">${c.attaque}</span>
     <span class="pion-def ${etatDef}">${c.defense}</span>
     <span class="pion-etats">${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}${AURA_IDS.has(c.id) ? '<i title="Répand une aura sur la table">✺</i>' : ""}</span>
@@ -317,7 +325,9 @@ function soutienEl(s, cote){
   el.dataset.carte = s.id;
   el.style.setProperty("--ec", couleur);
   el.title = `${s.nom}${s.effet ? " : " + s.effet : s.type === "lieu" ? " : renforce ta faction" : ""} (clic droit : voir la carte)`;
-  el.innerHTML = `<span class="soutien-sym">${s.type === "lieu" ? "⌂" : elem?.symbole || "✦"}</span><b class="soutien-nom">${echapper(s.nom.replace(/^Magie (de l'|de |du |des )/i, ""))}</b>`;
+  const image = s.image || parId[s.id]?.image;
+  if(image) el.classList.add("avec-image");
+  el.innerHTML = `${image ? `<img class="soutien-img" src="${echapper(image)}" alt="" draggable="false">` : ""}<span class="soutien-sym">${s.type === "lieu" ? "⌂" : elem?.symbole || "✦"}</span><b class="soutien-nom">${echapper(s.nom.replace(/^Magie (de l'|de |du |des )/i, ""))}</b>`;
   return el;
 }
 
@@ -394,7 +404,7 @@ function dessinerMain(){
     w.style.setProperty("--y", `${k * k * 2.2}px`);
     w.style.zIndex = i + 1;
     w.dataset.index = i;
-    const el = creerCarte({ ...base, cout: c.coutActuel }, R, { inclinaison: false });
+    const el = creerCarte({ ...base, cout: c.coutActuel, attaque: c.attaque, defense: c.defense }, R, { inclinaison: false, finition: c.finition || "normale" });
     if(c.coutActuel < c.cout) el.classList.add("cout-reduit");
     w.append(el);
     m.append(w);
@@ -491,8 +501,10 @@ function issueFrappe(atk, cible, nomJoueur){
 
 function ficheMain(c){
   const t = c.type || "personnage", lignes = [];
+  const lf = ligneFinition(c);
   const raison = !c.jouable ? (c.coutActuel > P.moi.mana ? `Il te faut ${c.coutActuel} mana (tu en as ${P.moi.mana}).` : "Aucune case ne l'accepte en ce moment.") : null;
   lignes.push(ligneFiche(c.jouable && P.actif === "moi" ? "✔" : "✖", c.jouable && P.actif === "moi" ? "Jouable maintenant" : P.actif !== "moi" ? "Attends ton tour" : raison, c.jouable ? "ok" : "ko"));
+  if(lf) lignes.push(lf);
   for(let l = 0; l < 3; l++){
     const fc = P.moi.colonnes?.[l] || "neutre", pose = c.poses.find(p => p.ligne === l);
     const ban = `<i class="mini-ban" style="--bc:${BANNIERES[fc].couleur}">${BANNIERES[fc].embleme}</i>`;
@@ -501,7 +513,7 @@ function ficheMain(c){
       if(!pose){ lignes.push(ligneFiche(ban, `${nomCol(l)} : pleine`, "ko")); continue; }
       const atk = c.attaque + bonusBanniere(P.moi, l, c.faction);
       const bonus = bonusBanniere(P.moi, l, c.faction) ? ' <span class="vert">+1/+1 bannière</span>' : "";
-      if(pose.rang === 0) lignes.push(ligneFiche(ban, `${nomCol(l)}, au front${bonus} : frappera ${c.id === "lancelot" ? "dès ce tour" : "au prochain tour"} → ${issueFrappe(atk, avantDe(P.adversaire, l), P.adversaire.nom)}`));
+      if(pose.rang === 0) lignes.push(ligneFiche(ban, `${nomCol(l)}, au front${bonus} : frappera ${c.id === "lancelot" || c.kit?.charge ? "dès ce tour" : "au prochain tour"} → ${issueFrappe(atk, avantDe(P.adversaire, l), P.adversaire.nom)}`));
       else lignes.push(ligneFiche(ban, `${nomCol(l)}, en renfort${bonus} : attend derrière <b>${echapper(avantDe(P.moi, l)?.nom || "le front")}</b> et avancera quand il tombera`));
     }else{
       const libres = c.poses.filter(p => p.ligne === l).length;
@@ -527,6 +539,7 @@ function fichePion(c, cote){
   const J = cote === "moi" ? P.moi : P.adversaire, A = cote === "moi" ? P.adversaire : P.moi;
   const lignes = [];
   const fc = J.colonnes?.[c.ligne] || "neutre";
+  const lfp = ligneFinition(c); if(lfp) lignes.push(lfp);
   lignes.push(ligneFiche(`<i class="mini-ban" style="--bc:${BANNIERES[fc].couleur}">${BANNIERES[fc].embleme}</i>`, `${nomCol(c.ligne)}, ${c.rang === 0 ? "<b>au front</b>" : "en renfort"}${bonusBanniere(J, c.ligne, c.faction) ? ' · <span class="vert">+1/+1 bannière</span>' : ""}`));
   if(c.rang === 0){
     const quand = cote === "moi" ? (c.attaques > 0 ? "À la fin de ton tour" : "Au prochain tour") : "À la fin de son tour";
@@ -563,9 +576,9 @@ function ficheSoutien(so, cote){
 function afficherSurvol(){
   const ap = $("apercu"), fi = $("fiche");
   if(!ap || !P) return;
-  let carte = null, f = null;
-  if(survol?.type === "main"){ const c = P.moi.main.find(x => x.uid === survol.uid); if(c){ carte = parId[c.id] || c; f = ficheMain(c); } }
-  else if(survol?.type === "pion"){ const c = trouverPion(survol.uid); if(c){ carte = parId[c.id] || c; f = fichePion(c, P.moi.terrain.includes(c) ? "moi" : "adv"); } }
+  let carte = null, f = null, finAp = "normale";
+  if(survol?.type === "main"){ const c = P.moi.main.find(x => x.uid === survol.uid); if(c){ carte = { ...(parId[c.id] || c), attaque: c.attaque, defense: c.defense }; finAp = c.finition || "normale"; f = ficheMain(c); } }
+  else if(survol?.type === "pion"){ const c = trouverPion(survol.uid); if(c){ carte = { ...(parId[c.id] || c), attaque: c.base.attaque, defense: c.base.defense }; finAp = c.finition || "normale"; f = fichePion(c, P.moi.terrain.includes(c) ? "moi" : "adv"); } }
   else if(survol?.type === "soutien"){ const J = survol.cote === "moi" ? P.moi : P.adversaire; const so = J.soutiens.find(x => x.ligne === survol.ligne && x.rang === survol.rang); if(so){ carte = so.cache && survol.cote === "adv" ? null : parId[so.id]; f = ficheSoutien(so, survol.cote); } }
   if(!f){
     ap.innerHTML = `<div class="apercu-vide"><span>✦</span><p>Survole une carte de ta main ou du plateau pour la lire ici.</p></div>`;
@@ -573,7 +586,7 @@ function afficherSurvol(){
     return;
   }
   ap.innerHTML = "";
-  if(carte){ const el = creerCarte(carte, R, { inclinaison: false }); ap.append(el); }
+  if(carte){ const el = creerCarte(carte, R, { inclinaison: false, finition: finAp }); ap.append(el); }
   else ap.innerHTML = `<div class="apercu-vide cache-carte"><span>?</span></div>`;
   fi.innerHTML = `<h3>${echapper(f.titre)}</h3><p class="fiche-sous">${f.sous}</p>
     ${f.stats.length ? `<div class="fiche-stats">${f.stats.map(([n, v, k]) => `<div class="fs-${k}"><b>${v}</b><span>${n}</span></div>`).join("")}</div>` : ""}
