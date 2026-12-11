@@ -1979,3 +1979,36 @@ html.reduit .c-aura, html.reduit .c-aura::before{ animation: none; }
   box-shadow: inset 0 0 0 .8cqw #39ff6a, inset 0 0 0 1.4cqw #000, inset 0 0 0 1.8cqw #ff2bd666; }
 .carte.r-hacker .c-cadre{ background: linear-gradient(135deg, #021a0b, #000 40%, #04210f 60%, #000); }
 .carte.r-hacker .c-art img{ filter: saturate(1.1) contrast(1.05); }
+
+/* ================= AURA DE XELOR (rareté Hacker) =================
+   Un écran corrompu : lueur verte dédoublée en magenta et cyan qui tremble par à-coups,
+   pluie de code qui tombe le long des bords, sauts de glitch. */
+.carte.r-hacker.carte .c-aura{ --gl: #39ff6a; --gl2: #ff2bd6; animation: xelor-saut 3.4s steps(1) infinite; }
+.carte.r-hacker.carte .c-aura::before{
+  box-shadow: -1cqw 0 0 .3cqw #ff2bd6aa, 1cqw 0 0 .3cqw #00e5ffaa, 0 0 0 .5cqw #39ff6a,
+              0 0 5cqw 1.4cqw #39ff6acc, 0 0 16cqw 3cqw #39ff6a4d;
+  filter: none; animation: xelor-rgb 2.2s steps(1) infinite, aura-respire 1.8s ease-in-out infinite; }
+@keyframes xelor-rgb{
+  0%, 100%{ box-shadow: -1cqw 0 0 .3cqw #ff2bd6aa, 1cqw 0 0 .3cqw #00e5ffaa, 0 0 0 .5cqw #39ff6a, 0 0 5cqw 1.4cqw #39ff6acc, 0 0 16cqw 3cqw #39ff6a4d; }
+  18%{ box-shadow: -2.6cqw .8cqw 0 .3cqw #ff2bd6, 2.6cqw -.8cqw 0 .3cqw #00e5ff, 0 0 0 .5cqw #39ff6a, 0 0 7cqw 2cqw #39ff6a, 0 0 18cqw 4cqw #39ff6a66; }
+  21%{ box-shadow: 1.6cqw 0 0 .3cqw #ff2bd6aa, -1.6cqw 0 0 .3cqw #00e5ffaa, 0 0 0 .5cqw #c9ffd8, 0 0 5cqw 1.4cqw #39ff6acc, 0 0 16cqw 3cqw #39ff6a4d; }
+  24%{ box-shadow: -1cqw 0 0 .3cqw #ff2bd6aa, 1cqw 0 0 .3cqw #00e5ffaa, 0 0 0 .5cqw #39ff6a, 0 0 5cqw 1.4cqw #39ff6acc, 0 0 16cqw 3cqw #39ff6a4d; }
+  63%{ box-shadow: 0 -1.4cqw 0 .3cqw #ff2bd6aa, 0 1.4cqw 0 .3cqw #00e5ffaa, 0 0 0 .7cqw #ff2bd6, 0 0 6cqw 1.6cqw #ff2bd6aa, 0 0 16cqw 3cqw #39ff6a4d; }
+  65%{ box-shadow: -1cqw 0 0 .3cqw #ff2bd6aa, 1cqw 0 0 .3cqw #00e5ffaa, 0 0 0 .5cqw #39ff6a, 0 0 5cqw 1.4cqw #39ff6acc, 0 0 16cqw 3cqw #39ff6a4d; } }
+/* pluie de code : de fines colonnes vertes qui tombent de chaque côté */
+.carte.r-hacker.carte .c-aura::after{ opacity: 1; inset: -3cqw -8cqw;
+  background-image:
+    linear-gradient(transparent, #39ff6a99 70%, #d6ffe1), linear-gradient(transparent, #39ff6a77 75%, #d6ffe1),
+    linear-gradient(transparent, #39ff6a99 70%, #d6ffe1), linear-gradient(transparent, #39ff6a77 75%, #d6ffe1),
+    linear-gradient(transparent, #39ff6a55 80%, #fff);
+  background-size: .7cqw 15cqw, .5cqw 21cqw, .7cqw 18cqw, .5cqw 13cqw, .4cqw 26cqw;
+  background-repeat: repeat-y;
+  background-position: 1cqw 0, 4cqw 7cqw, calc(100% - 1cqw) 3cqw, calc(100% - 4cqw) 11cqw, 50% 0;
+  -webkit-mask: linear-gradient(transparent, #000 12%, #000 85%, transparent); mask: linear-gradient(transparent, #000 12%, #000 85%, transparent);
+  mix-blend-mode: screen; animation: xelor-pluie 1.6s linear infinite; }
+@keyframes xelor-pluie{ to{ background-position: 1cqw 30cqw, 4cqw 49cqw, calc(100% - 1cqw) 39cqw, calc(100% - 4cqw) 37cqw, 50% 52cqw; } }
+/* sauts de glitch : l'aura décroche une fraction de seconde */
+@keyframes xelor-saut{ 0%, 100%{ translate: 0 0; clip-path: none; } 31%{ translate: 1.5cqw -.5cqw; clip-path: inset(10% -20% 55% -20%); }
+  32%{ translate: -1cqw .5cqw; clip-path: inset(50% -20% 10% -20%); } 33%{ translate: 0 0; clip-path: none; }
+  78%{ translate: -2cqw 0; } 79%{ translate: 0 0; } }
+html.reduit .carte.r-hacker .c-aura, html.reduit .carte.r-hacker .c-aura::before, html.reduit .carte.r-hacker .c-aura::after{ animation: none; }
