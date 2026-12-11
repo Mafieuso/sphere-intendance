@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="entete-page revele">
+    <span class="sur-titre">L'alchimie des grimoires</span>
+    <h1>L'Atelier</h1>
+    <p class="pale">Réduis tes cartes en trop en <b class="or">poussière de grimoire</b>, puis transforme cette poussière en la carte qui te manque.</p>
+  </header>
+
+  <div class="atelier-haut revele">
+    <div class="panneau reserve">
+      <span class="reserve-icone">✧</span>
+      <div><b id="reserve" class="prix">0</b><div class="pale">poussière de grimoire</div></div>
+    </div>
+    <div class="panneau doublons">
+      <h3>♻ Recycler les doublons</h3>
+      <p class="pale" id="doublons-texte">Calcul…</p>
+      <button class="btn" id="doublons-btn" disabled>Recycler</button>
+      <p class="pale petit-texte">Seules les copies en trop de finition normale partent : tu gardes toujours au moins un exemplaire, et tes holos, ors et obsidiennes ne sont jamais touchés.</p>
+    </div>
+    <div class="panneau baremes">
+      <h3>Barème</h3>
+      <table id="bareme"></table>
+    </div>
+  </div>
+
+  <h2 class="titre centre revele">Fabriquer et recycler carte par carte</h2>
+  <p class="pale centre">Clique sur une carte pour la fabriquer ou en recycler un exemplaire précis.</p>
+  <div class="filtres" id="filtres"></div>
+  <div class="grille-cartes" id="grille"></div>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, majCompte, afficherNotifs, echapper } from "/assets/js/api.js";
+import { creerCarte } from "/assets/js/carte.js";
+import { explosion, flash, onde, son } from "/assets/js/fx.js";
+import { ui } from "/assets/js/audio.js";
+
+let moi = await initPage({ actif: "atelier", exige: "joueur" });
+const R = await obtenirRegles();
+const P = R.progression.poussiere;
+const cartes = await api("/api/cartes");
+const $ = (id) => document.getElementById(id);
+const ordreFin = ["obsidienne", "or", "arcenciel", "inversee", "holo", "normale"];
+const nomFin = (f) => R.FINITIONS.find(x => x.id === f)?.nom || f;
+const rar = (id) => R.RARETES.find(r => r.id === id);
+
+$("bareme").innerHTML = `<tr><th>Rareté</th><th>Recycler</th><th>Fabriquer</th></tr>` + R.RARETES.filter(r => cartes.some(c => c.rarete === r.id) || P.fabrication[r.id]).map(r =>
+  `<tr><td style="color:${r.couleur}">${r.nom}</td><td>+${P.recyclage[r.id]}</td><td>${P.fabrication[r.id] ? P.fabrication[r.id] : "—"}</td></tr>`).join("") +
+  `<tr><td colspan="3" class="pale petit-texte">Finitions : recyclage ×2 (holo) à ×25 (obsidienne).</td></tr>`;
+
+function majReserve(){ $("reserve").textContent = (moi.poussiere || 0).toLocaleString("fr-FR"); }
+async function majDoublons(){
+  const d = await api("/api/atelier/doublons");
+  $("doublons-texte").innerHTML = d.nombre ? `<b>${d.nombre}</b> doublon${d.nombre > 1 ? "s" : ""} → <b class="or">+${d.gain} ✧</b>` : "Aucun doublon pour l'instant.";
+  $("doublons-btn").disabled = !d.nombre;
+}
+function apres(r, message){
+  moi = { ...moi, ...r.joueur };
+  majCompte(r.joueur); majReserve(); majDoublons(); dessiner();
+  afficherNotifs(r.notifs);
+  toast(message);
+}
+$("doublons-btn").addEventListener("click", async (e) => {
+  if(!confirm("Recycler tous tes doublons de finition normale ?")) return;
+  try{
+    const r = await api("/api/atelier/doublons", { methode: "POST", corps: {} });
+    const b = e.target.getBoundingClientRect();
+    explosion(b.left + b.width / 2, b.top, { couleurs: ["#b9a6ff", "#ffd47a", "#fff"], nombre: 120, force: 9 });
+    ui.poussiere(); son.whoosh();
+    apres(r, `${r.nombre} cartes recyclées : +${r.gain} poussière de grimoire`);
+  }catch(err){ toast(err.message, true); }
+});
+
+/* ---------- grille ---------- */
+const possede = (id) => Object.fromEntries(ordreFin.map(f => [f, moi.collection[`${id}|${f}`] || 0]));
+const etat = { vue: "manquantes" };
+$("filtres").innerHTML = `<div class="puces">
+  <button class="puce actif" data-v="manquantes">Cartes manquantes</button>
+  <button class="puce" data-v="abordables">Fabricables maintenant</button>
+  <button class="puce" data-v="possedees">Mes cartes</button>
+  <button class="puce" data-v="toutes">Toutes</button></div>`;
+$("filtres").addEventListener("click", (e) => {
+  const b = e.target.closest(".puce"); if(!b) return;
+  etat.vue = b.dataset.v;
+  $("filtres").querySelectorAll(".puce").forEach(x => x.classList.toggle("actif", x === b));
+  dessiner();
+});
+function dessiner(){
+  const g = $("grille");
+  g.innerHTML = "";
+  const liste = cartes.filter(c => {
+    const total = Object.values(possede(c.id)).reduce((a, b) => a + b, 0);
+    const cout = P.fabrication[c.rarete];
+    return etat.vue === "toutes" || (etat.vue === "manquantes" && !total) || (etat.vue === "possedees" && total) || (etat.vue === "abordables" && cout && cout <= moi.poussiere);
+  }).sort((a, b) => R.RARETES.findIndex(r => r.id === b.rarete) - R.RARETES.findIndex(r => r.id === a.rarete) || a.numero - b.numero);
+  if(!liste.length) g.innerHTML = `<p class="pale centre">${etat.vue === "manquantes" ? "Tu as toutes les cartes. Impressionnant." : "Rien ici pour l'instant."}</p>`;
+  liste.forEach((c, i) => {
+    const q = possede(c.id), total = Object.values(q).reduce((a, b) => a + b, 0), cout = P.fabrication[c.rarete];
+    const s = document.createElement("div");
+    s.className = "emplacement";
+    s.style.animationDelay = `${Math.min(i, 20) * 40}ms`;
+    s.append(creerCarte(c, R, { finition: ordreFin.find(f => q[f]) || "normale", compte: total, absente: !total }));
+    s.insertAdjacentHTML("beforeend", `<div class="etiquette-cout ${cout && cout <= moi.poussiere ? "ok" : ""}">${cout ? `✧ ${cout}` : "Introuvable à l'Atelier"}</div>`);
+    s.onclick = () => fiche(c);
+    g.append(s);
+  });
+}
+
+function fiche(c){
+  const q = possede(c.id), cout = P.fabrication[c.rarete], r = rar(c.rarete);
+  const v = document.createElement("div");
+  v.className = "voile voile-carte";
+  v.style.setProperty("--rc", r.couleur);
+  v.innerHTML = `<button class="fermer">✕</button>
+    <div class="fiche-carte">
+      <div class="fiche-visuel"></div>
+      <div class="fiche-infos">
+        <span class="etiquette" style="color:${r.couleur}">${r.nom}</span>
+        <h2>${echapper(c.nom)}</h2>
+        <p class="pale fiche-titre">${echapper(c.titre || "")}</p>
+        <div class="atelier-action">
+          <h3>⚒ Fabriquer</h3>
+          ${cout ? `<p>Coût : <b class="or">${cout} ✧</b> <span class="pale">(tu en as ${moi.poussiere})</span></p>
+            <button class="btn" id="fab" ${cout > moi.poussiere ? "disabled" : ""}>${cout > moi.poussiere ? `Il manque ${cout - moi.poussiere} ✧` : "Fabriquer cette carte"}</button>`
+          : `<p class="pale">Les cartes ${r.nom}s ne se fabriquent pas : seul le destin les donne.</p>`}
+        </div>
+        <div class="atelier-action">
+          <h3>♻ Recycler un exemplaire</h3>
+          ${ordreFin.filter(f => q[f]).map(f => `<div class="ligne-recyclage"><span>${nomFin(f)} <span class="pale">×${q[f]}</span></span><button class="btn sec petit" data-fin="${f}">+${P.recyclage[c.rarete] * P.multiplicateur[f]} ✧</button></div>`).join("") || `<p class="pale">Tu n'as pas cette carte.</p>`}
+        </div>
+      </div>
+    </div>`;
+  const fermer = () => { v.remove(); ui.fermer(); };
+  v.querySelector(".fiche-visuel").append(creerCarte(c, R, { finition: ordreFin.find(f => q[f]) || "normale" }));
+  v.querySelector(".fermer").onclick = fermer;
+  v.addEventListener("click", (e) => { if(e.target === v) fermer(); });
+  v.querySelector("#fab")?.addEventListener("click", async (ev) => {
+    ev.currentTarget.disabled = true;
+    try{
+      const res = await api("/api/atelier/fabriquer", { methode: "POST", corps: { carteId: c.id } });
+      const el = v.querySelector(".fiche-visuel .carte"), b = el.getBoundingClientRect();
+      ui.forge(); flash(r.couleur, 350);
+      explosion(b.left + b.width / 2, b.top + b.height / 2, { couleurs: [r.couleur, "#ffd47a", "#fff"], nombre: 140, force: 10 });
+      onde(b.left + b.width / 2, b.top + b.height / 2, r.couleur);
+      el.classList.add("forgee");
+      setTimeout(() => { fermer(); apres(res, `${c.nom} fabriquée${res.nouvelle ? " — nouvelle carte !" : ""}`); }, 1300);
+    }catch(e){ toast(e.message, true); }
+  });
+  v.querySelectorAll("[data-fin]").forEach(b => b.addEventListener("click", async () => {
+    const f = b.dataset.fin;
+    if(["or", "obsidienne", "arcenciel"].includes(f) && !confirm(`Recycler un exemplaire ${nomFin(f)} ? C'est une finition rare.`)) return;
+    try{
+      const res = await api("/api/atelier/recycler", { methode: "POST", corps: { lot: { [`${c.id}|${f}`]: 1 } } });
+      const bb = b.getBoundingClientRect();
+      explosion(bb.left + bb.width / 2, bb.top, { couleurs: ["#b9a6ff", "#fff"], nombre: 50, force: 6 });
+      ui.poussiere();
+      fermer();
+      apres(res, `+${res.gain} poussière de grimoire`);
+    }catch(e){ toast(e.message, true); }
+  }));
+  document.body.append(v);
+  ui.ouvrir();
+}
+
+majReserve(); majDoublons(); dessiner();
+</script>
+</body>
+</html>

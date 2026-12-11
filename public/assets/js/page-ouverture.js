@@ -2,6 +2,7 @@
 import { obtenirRegles, api, toast } from "./api.js";
 import { creerBooster, attendreDechirure, ouvrirPaquet, revelation, recapitulatif } from "./ouverture.js";
 import { son, sonActif, basculerSon } from "./fx.js";
+import { reglage, regler } from "./audio.js";
 
 export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre }){
   const R = await obtenirRegles();
@@ -9,6 +10,7 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
 
   racine.innerHTML = `
     <div class="outils-ouverture" style="display:flex;justify-content:flex-end;gap:10px">
+      <label class="interrupteur compact" title="Les cartes se retournent toutes seules"><input type="checkbox" id="rapide" ${reglage("rapide") === "1" ? "checked" : ""}><span class="glissiere"></span><span>Ouverture rapide</span></label>
       <button class="son-bouton" id="son" title="Son">${sonActif() ? "🔊" : "🔇"}</button>
     </div>
     <div class="scene" id="scene"></div>
@@ -20,6 +22,7 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
     <p class="centre" style="margin-top:10px"><button class="btn sec petit cache" id="tout">Tout révéler</button></p>`;
   const $ = (id) => racine.querySelector("#" + id);
   $("son").addEventListener("click", (e) => { e.target.textContent = basculerSon() ? "🔊" : "🔇"; });
+  $("rapide").addEventListener("change", (e) => regler("rapide", e.target.checked ? "1" : "0"));
 
   async function nouveauBooster(){
     $("fin").classList.add("cache");
@@ -58,6 +61,7 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
       }
     });
     $("tout").onclick = () => rev.toutReveler();
+    if(reglage("rapide") === "1") setTimeout(() => rev.toutReveler(), 500);
   }
   nouveauBooster();
 }

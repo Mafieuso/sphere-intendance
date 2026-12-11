@@ -6,6 +6,7 @@
 import { creerCarte } from "./carte.js";
 import { explosion, etincellesLigne, flash, son } from "./fx.js";
 import { jouerRevelation } from "./revelations.js";
+import { etoufferMusique } from "./audio.js";
 
 const attendre = (ms) => new Promise(r => setTimeout(r, ms));
 const centre = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -134,6 +135,7 @@ export function revelation({ scene, tirage, catalogue, regles, onFin }){
   async function retourner(s, rapide = false){
     const { t, c, rar } = s._info;
     s.classList.add("actif");
+    if(s._info.niveau >= 5) etoufferMusique(3 + s._info.niveau - 5);
     await jouerRevelation(s, { rarete: c.rarete, finition: t.finition, couleur: rar.couleur, rar, rapide });
     if(t.nouvelle) s.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);
   }

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Échanges</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="entete-page revele">
+    <span class="sur-titre">Le marché des archivistes</span>
+    <h1>Échanges</h1>
+    <p class="pale">Propose tes cartes contre celles d'un autre joueur. Rien ne bouge tant qu'il n'a pas accepté, et tout est revérifié au moment de l'accord.</p>
+  </header>
+  <div class="onglets" id="onglets">
+    <button data-o="nouveau" class="actif">＋ Nouvel échange</button>
+    <button data-o="recus">📥 Reçus <span class="pastille-onglet" id="nb-recus"></span></button>
+    <button data-o="envoyes">📤 Envoyés</button>
+    <button data-o="historique">🕮 Historique</button>
+  </div>
+  <section id="o-nouveau">
+    <div class="panneau">
+      <label class="recherche"><span>⌕</span><input id="cherche" placeholder="Nom du joueur avec qui échanger…" autocomplete="off"></label>
+      <div class="resultats-joueurs" id="resultats"></div>
+    </div>
+    <div id="table" class="cache">
+      <div class="table-echange">
+        <div class="panneau cote">
+          <h3>Tu donnes <small class="pale" id="nb-donne"></small></h3>
+          <div class="choisies" id="choisies-donne"></div>
+          <p class="pale petit-texte">Clique sur tes cartes ci-dessous pour les ajouter.</p>
+          <div class="mini-grille" id="mes-cartes"></div>
+        </div>
+        <div class="fleches-echange">⇄</div>
+        <div class="panneau cote">
+          <h3>Tu demandes à <span class="or" id="nom-autre"></span> <small class="pale" id="nb-demande"></small></h3>
+          <div class="choisies" id="choisies-demande"></div>
+          <p class="pale petit-texte">Ses cartes : clique pour les demander.</p>
+          <div class="mini-grille" id="ses-cartes"></div>
+        </div>
+      </div>
+      <p class="centre"><button class="btn grand" id="envoyer" disabled>Envoyer la proposition</button></p>
+    </div>
+  </section>
+  <section id="o-recus" class="cache"></section>
+  <section id="o-envoyes" class="cache"></section>
+  <section id="o-historique" class="cache"></section>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, echapper, afficherNotifs, ilYa, majCompte } from "/assets/js/api.js";
+import { creerCarte, apercuSurvol } from "/assets/js/carte.js";
+import { explosion } from "/assets/js/fx.js";
+import { ui } from "/assets/js/audio.js";
+
+let moi = await initPage({ actif: "echanges", exige: "joueur" });
+const R = await obtenirRegles();
+const parId = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
+const $ = (id) => document.getElementById(id);
+const nomFin = (f) => R.FINITIONS.find(x => x.id === f)?.nom || f;
+const rangR = (cle) => R.RARETES.findIndex(r => r.id === parId[cle.split("|")[0]]?.rarete);
+
+/* ---------- onglets ---------- */
+function onglet(o){
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.o === o));
+  ["nouveau", "recus", "envoyes", "historique"].forEach(x => $("o-" + x).classList.toggle("cache", x !== o));
+}
+$("onglets").addEventListener("click", (e) => { const b = e.target.closest("button"); if(b) onglet(b.dataset.o); });
+
+/* ---------- liste des échanges ---------- */
+const miniLot = (lot) => lot.length ? lot.map(cle => {
+  const c = parId[cle.split("|")[0]]; if(!c) return "";
+  const w = document.createElement("div"); w.className = "mini-carte"; w.title = `${c.nom} — ${nomFin(cle.split("|")[1])}`;
+  w.append(creerCarte(c, R, { finition: cle.split("|")[1], inclinaison: false }));
+  return w.outerHTML;
+}).join("") : `<span class="pale">rien</span>`;
+const STATUTS = { attente: "En attente", acceptee: "Accepté ✔", refusee: "Refusé", annulee: "Annulé", expiree: "Expiré" };
+
+async function chargerEchanges(){
+  const tous = await api("/api/echanges");
+  const carte = (e) => {
+    const recu = e.sens === "recu";
+    const tuDonnes = recu ? e.demande : e.donne, tuRecois = recu ? e.donne : e.demande;
+    return `<div class="panneau echange ${e.statut}" data-id="${e.id}">
+      <div class="echange-tete"><b>${recu ? `${echapper(e.deNom)} te propose` : `Proposé à ${echapper(e.aNom)}`}</b><span class="pale">${ilYa(e.le)} · ${STATUTS[e.statut]}</span></div>
+      <div class="echange-corps"><div><small class="pale">Tu donnes</small><div class="lot">${miniLot(tuDonnes)}</div></div><span class="fleches-echange">⇄</span><div><small class="pale">Tu reçois</small><div class="lot">${miniLot(tuRecois)}</div></div></div>
+      ${e.statut === "attente" ? `<div class="echange-actions">${recu ? `<button class="btn" data-a="accepter">Accepter</button><button class="btn sec" data-a="refuser">Refuser</button>` : `<button class="btn sec" data-a="annuler">Annuler</button>`}</div>` : ""}
+    </div>`;
+  };
+  const recus = tous.filter(e => e.sens === "recu" && e.statut === "attente");
+  const envoyes = tous.filter(e => e.sens === "envoye" && e.statut === "attente");
+  const histo = tous.filter(e => e.statut !== "attente");
+  $("nb-recus").textContent = recus.length || "";
+  $("o-recus").innerHTML = recus.map(carte).join("") || `<p class="pale centre">Aucune proposition reçue pour le moment.</p>`;
+  $("o-envoyes").innerHTML = envoyes.map(carte).join("") || `<p class="pale centre">Aucune proposition en attente.</p>`;
+  $("o-historique").innerHTML = histo.map(carte).join("") || `<p class="pale centre">Aucun échange terminé.</p>`;
+  return recus.length;
+}
+document.querySelector("main").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-a]"); if(!b) return;
+  const bloc = b.closest(".echange"), action = b.dataset.a;
+  if(action === "accepter" && !confirm("Accepter cet échange ? Les cartes changent de main immédiatement.")) return;
+  try{
+    const r = await api(`/api/echanges/${bloc.dataset.id}/${action}`, { methode: "POST", corps: {} });
+    if(action === "accepter"){
+      const rr = bloc.getBoundingClientRect();
+      ui.echange();
+      explosion(rr.left + rr.width / 2, rr.top + rr.height / 2, { couleurs: ["#ffd47a", "#3fbf7f", "#fff"], nombre: 120, force: 9 });
+      moi = await api("/api/moi");
+      toast("Échange conclu ! Les cartes sont dans ta collection.");
+    }else toast(action === "refuser" ? "Échange refusé." : "Proposition annulée.");
+    await chargerEchanges();
+  }catch(err){ toast(err.message, true); chargerEchanges(); }
+});
+
+/* ---------- nouvel échange ---------- */
+let autre = null;
+const donne = [], demande = [];
+let minuteur;
+$("cherche").addEventListener("input", (e) => {
+  clearTimeout(minuteur);
+  minuteur = setTimeout(async () => {
+    const q = e.target.value.trim();
+    if(q.length < 2){ $("resultats").innerHTML = ""; return; }
+    const liste = (await api(`/api/joueurs?q=${encodeURIComponent(q)}`)).filter(j => j.steamId !== moi.steamId);
+    $("resultats").innerHTML = liste.map(j => `<button class="joueur-trouve" data-id="${j.steamId}"><span class="avatar">${echapper(j.nom[0].toUpperCase())}</span>${echapper(j.nom)}<small class="pale">${j.ouverts} boosters</small></button>`).join("") || `<p class="pale">Aucun joueur trouvé.</p>`;
+  }, 250);
+});
+$("resultats").addEventListener("click", (e) => { const b = e.target.closest(".joueur-trouve"); if(b) choisirJoueur(b.dataset.id); });
+
+async function choisirJoueur(id){
+  try{ autre = await api(`/api/joueurs/${id}`); }
+  catch(e){ return toast(e.message, true); }
+  afficherNotifs(autre.notifs);
+  donne.length = 0; demande.length = 0;
+  $("cherche").value = autre.nom; $("resultats").innerHTML = "";
+  $("nom-autre").textContent = autre.nom;
+  $("table").classList.remove("cache");
+  dessinerTable();
+  $("table").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function grille(el, collection, lot){
+  el.innerHTML = "";
+  const cles = Object.entries(collection).filter(([k, n]) => n > 0 && parId[k.split("|")[0]]).map(([k]) => k).sort((a, b) => rangR(b) - rangR(a));
+  if(!cles.length) el.innerHTML = `<p class="pale">Aucune carte.</p>`;
+  for(const cle of cles){
+    const restant = collection[cle] - lot.filter(x => x === cle).length;
+    const w = document.createElement("div");
+    w.className = `mini-carte ${restant <= 0 ? "epuisee" : ""}`;
+    w.title = `${parId[cle.split("|")[0]].nom} — ${nomFin(cle.split("|")[1])} (×${restant})`;
+    w.append(creerCarte(parId[cle.split("|")[0]], R, { finition: cle.split("|")[1], inclinaison: false, compte: restant }));
+    w.onclick = () => { if(restant <= 0) return; if(lot.length >= 6) return toast("6 cartes maximum de chaque côté.", true); lot.push(cle); dessinerTable(); };
+    el.append(w);
+  }
+}
+function choisies(el, lot){
+  el.innerHTML = lot.length ? "" : `<p class="pale">Aucune carte choisie</p>`;
+  lot.forEach((cle, i) => {
+    const w = document.createElement("div");
+    w.className = "mini-carte choisie"; w.title = "Retirer";
+    w.append(creerCarte(parId[cle.split("|")[0]], R, { finition: cle.split("|")[1], inclinaison: false }));
+    w.onclick = () => { lot.splice(i, 1); dessinerTable(); };
+    el.append(w);
+  });
+}
+function dessinerTable(){
+  grille($("mes-cartes"), moi.collection, donne);
+  grille($("ses-cartes"), autre.collection, demande);
+  choisies($("choisies-donne"), donne); choisies($("choisies-demande"), demande);
+  $("nb-donne").textContent = `${donne.length}/6`; $("nb-demande").textContent = `${demande.length}/6`;
+  $("envoyer").disabled = !(donne.length + demande.length);
+}
+$("envoyer").addEventListener("click", async () => {
+  try{
+    const r = await api("/api/echanges", { methode: "POST", corps: { a: autre.steamId, donne, demande } });
+    ui.succes();
+    afficherNotifs(r.notifs);
+    majCompte(await api("/api/moi"));
+    toast(`Proposition envoyée à ${autre.nom} !`);
+    donne.length = 0; demande.length = 0; dessinerTable();
+    await chargerEchanges(); onglet("envoyes");
+  }catch(e){ toast(e.message, true); }
+});
+
+apercuSurvol(document.querySelector("main"));
+const nbRecus = await chargerEchanges();
+const avec = new URLSearchParams(location.search).get("avec");
+if(avec) choisirJoueur(avec);
+else if(nbRecus) onglet("recus");
+</script>
+</body>
+</html>

@@ -19,6 +19,8 @@
     <div class="eventail" id="eventail"></div>
   </section>
 
+  <div class="fil-direct" id="fil-direct"><span class="fil-label"><i></i>EN DIRECT</span><div class="fil-piste"><div class="fil-defile" id="fil-defile"></div></div></div>
+
   <section class="bandeau-demo revele">
     <img class="bandeau-booster" src="/img/site/booster" alt="">
     <div class="bandeau-texte">
@@ -32,6 +34,19 @@
     <h2 class="titre-section">Les cartes de Yügen</h2>
     <div class="defile"><div class="defile-piste" id="defile"></div></div>
     <p class="centre"><a class="btn sec" href="/codex">Voir tout le Codex →</a></p>
+  </section>
+
+  <section class="revele bloc">
+    <h2 class="titre-section">Reviens chaque jour</h2>
+    <p class="pale centre">Même sans booster, la bibliothèque a toujours quelque chose pour toi.</p>
+    <div class="tuiles-jeu">
+      <a class="tuile" href="/quotidien" style="--tc:#b9a6ff"><span class="tuile-ic">🔮</span><b>Pioche du destin</b><small>Chaque jour, choisis à l'aveugle une carte parmi 5 tirées du booster d'un autre joueur. Elle est à toi.</small></a>
+      <a class="tuile" href="/quotidien" style="--tc:#ffd47a"><span class="tuile-ic">✧</span><b>Série & quêtes</b><small>Connecte-toi chaque jour : récompense qui grimpe jusqu'au 7e jour, plus 3 quêtes du jour.</small></a>
+      <a class="tuile" href="/atelier" style="--tc:#4fc27f"><span class="tuile-ic">⚒</span><b>L'Atelier</b><small>Recycle tes doublons en poussière de grimoire et fabrique exactement la carte qu'il te manque.</small></a>
+      <a class="tuile" href="/echanges" style="--tc:#3f8cff"><span class="tuile-ic">⇄</span><b>Échanges</b><small>Propose tes cartes à un autre joueur contre les siennes. Tout est vérifié, rien ne se perd.</small></a>
+      <a class="tuile" href="/ouvrir" style="--tc:#ff2d55"><span class="tuile-ic">🔒</span><b>Sceau du destin</b><small>20 boosters sans Légendaire ? Le suivant en contient forcément une, ou mieux.</small></a>
+      <a class="tuile" href="/classement" style="--tc:#ff9f1a"><span class="tuile-ic">♛</span><b>Classement & badges</b><small>Grimpe au classement, débloque des badges et expose tes plus belles cartes dans ta vitrine.</small></a>
+    </div>
   </section>
 
   <section class="revele bloc">
@@ -71,7 +86,7 @@
 </main>
 
 <script type="module">
-import { initPage, obtenirRegles, api, yulles, echapper, toast, animerEntrees } from "/assets/js/api.js";
+import { initPage, obtenirRegles, api, yulles, echapper, toast, animerEntrees, ilYa } from "/assets/js/api.js";
 import { creerCarte, agrandir } from "/assets/js/carte.js";
 
 const moi = await initPage({ actif: "accueil" });
@@ -146,6 +161,27 @@ if(tirages.length){
     <span><b>${echapper(t.joueur)}</b> a obtenu <b>${echapper(t.carteNom)}</b>${t.finition !== "normale" ? ` <span class="pale">(${R.FINITIONS.find(f => f.id === t.finition).nom})</span>` : ""}</span>
     <span class="pale" style="margin-left:auto;font-size:.85rem">${new Date(t.le).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span></div>`).join("");
 }
+
+/* fil en direct : grands tirages, fabrications et échanges de tous les joueurs */
+async function chargerFil(){
+  const fil = await api("/api/fil");
+  const zone = document.getElementById("fil-direct");
+  if(!fil.length){ zone.classList.add("vide"); return; }
+  const rar = Object.fromEntries(R.RARETES.map(r => [r.id, r]));
+  const txt = (e) => {
+    const carte = e.carteNom ? `<b style="color:${rar[e.rarete]?.couleur}">${echapper(e.carteNom)}</b>${e.finition && e.finition !== "normale" ? ` <i>${R.FINITIONS.find(f => f.id === e.finition).nom}</i>` : ""}` : "";
+    if(e.type === "tirage") return `✦ <b>${echapper(e.joueur)}</b> a tiré ${carte}`;
+    if(e.type === "pioche") return `🔮 <b>${echapper(e.joueur)}</b> a pioché ${carte} grâce au destin`;
+    if(e.type === "fabrication") return `⚒ <b>${echapper(e.joueur)}</b> a fabriqué ${carte}`;
+    if(e.type === "echange") return `⇄ <b>${echapper(e.joueur)}</b> et <b>${echapper(e.avec)}</b> ont échangé ${e.nombre} carte${e.nombre > 1 ? "s" : ""}`;
+    return "";
+  };
+  const items = fil.map(e => `<span class="fil-item">${txt(e)} <small>${ilYa(e.le)}</small></span>`).join("");
+  const d = document.getElementById("fil-defile");
+  d.innerHTML = items + items;
+  d.style.animationDuration = `${Math.max(30, fil.length * 7)}s`;
+}
+chargerFil(); setInterval(chargerFil, 60000);
 </script>
 </body>
 </html>

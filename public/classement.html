@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classement</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="entete-page revele centre">
+    <span class="sur-titre">Les plus grands collectionneurs de Yügen</span>
+    <h1>Classement</h1>
+  </header>
+  <div class="onglets centre-flex" id="onglets">
+    <button data-k="score" class="actif">♛ Points de collection</button>
+    <button data-k="completion">📖 Complétion</button>
+    <button data-k="ouverts">🎴 Boosters ouverts</button>
+    <button data-k="badges">🏅 Badges</button>
+  </div>
+  <div class="podium" id="podium"></div>
+  <div class="panneau classement" id="liste"></div>
+  <p class="pale centre petit-texte">Points : chaque carte différente rapporte selon sa rareté (1 pour une Commune, 250 pour une Interdite), plus un bonus pour chaque finition spéciale possédée.</p>
+</main>
+<script type="module">
+import { initPage, api, echapper, animerEntrees } from "/assets/js/api.js";
+const moi = await initPage({ actif: "classement" });
+const data = await api("/api/classement");
+const unite = { score: (l) => `${l.score.toLocaleString("fr-FR")} pts`, completion: (l) => `${l.completion} %`, ouverts: (l) => `${l.ouverts} boosters`, badges: (l) => `${l.badges} badges` };
+function afficher(k){
+  const liste = data[k];
+  const podium = document.getElementById("podium"), el = document.getElementById("liste");
+  if(!liste.length){ podium.innerHTML = ""; el.innerHTML = `<p class="pale centre">Personne n'est encore classé. Ouvre un booster pour être le premier !</p>`; return; }
+  const place = (l, i) => `<a class="marche m${i + 1} ${l.steamId === moi?.steamId ? "moi" : ""}" href="/profil?id=${l.steamId}" style="animation-delay:${[200, 0, 400][i]}ms">
+      <span class="couronne">${["👑", "🥈", "🥉"][i]}</span><span class="avatar grand">${echapper(l.nom[0].toUpperCase())}</span>
+      <b>${echapper(l.nom)}</b><small>${unite[k](l)}</small><div class="socle-podium">${i + 1}</div></a>`;
+  const top = liste.slice(0, 3);
+  podium.innerHTML = [top[1] && place(top[1], 1), top[0] && place(top[0], 0), top[2] && place(top[2], 2)].filter(Boolean).join("");
+  el.innerHTML = liste.map((l, i) => `<a class="ligne-classement ${l.steamId === moi?.steamId ? "moi" : ""}" href="/profil?id=${l.steamId}" style="animation-delay:${i * 40}ms">
+    <span class="rang">${i + 1}</span><span class="avatar">${echapper(l.nom[0].toUpperCase())}</span>
+    <b>${echapper(l.nom)}</b><span class="pale">${l.possedees} cartes · ${l.badges} badges</span><span class="valeur">${unite[k](l)}</span></a>`).join("");
+}
+document.getElementById("onglets").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if(!b) return;
+  document.querySelectorAll("#onglets button").forEach(x => x.classList.toggle("actif", x === b));
+  afficher(b.dataset.k);
+});
+afficher("score");
+animerEntrees();
+</script>
+</body>
+</html>

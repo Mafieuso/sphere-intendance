@@ -8,7 +8,7 @@
 </head>
 <body>
 <main class="page">
-  <h1>Ma collection</h1>
+  <div class="bloc-titre"><h1>Ma collection</h1><span class="profil-actions"><a class="btn sec petit" href="/atelier">⚒ Atelier</a><a class="btn sec petit" id="lien-profil" href="/profil">👤 Mon profil & vitrine</a></span></div>
   <div class="panneau bilan revele">
     <div class="anneau" id="anneau"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="fond-anneau"/><circle cx="60" cy="60" r="52" class="plein-anneau" id="arc"/></svg><div><b id="pourcent">0%</b><small>complété</small></div></div>
     <div class="chiffres">
@@ -26,6 +26,7 @@ import { initPage, obtenirRegles, api } from "/assets/js/api.js";
 import { galerie } from "/assets/js/galerie.js";
 
 const moi = await initPage({ actif: "collection", exige: "joueur" });
+document.getElementById("lien-profil").href = `/profil?id=${moi.steamId}`;
 const R = await obtenirRegles();
 const cartes = await api("/api/cartes");
 const ids = new Set(cartes.map(c => c.id));

@@ -11,8 +11,9 @@ import { initStockage, col } from "./stockage.js";
 import { lireSession, roleDe } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART } from "./cartes-depart.js";
+import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
-  JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, PRIX_DEFAUT,
+  JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
   rareteIds, factionIds, ouvrirBooster, chancesAffichees
 } from "./regles.js";
 
@@ -43,7 +44,8 @@ async function prix(){
 function joueurPublic(j){
   return {
     steamId: j._id, nom: j.nom || "", boosters: j.boosters || 0,
-    collection: j.collection || {}, ouverts: j.ouverts || 0, creeLe: j.creeLe
+    collection: j.collection || {}, ouverts: j.ouverts || 0, creeLe: j.creeLe,
+    ...etatJeu(j)
   };
 }
 
@@ -79,10 +81,11 @@ const admin = (req, res, next) => req.role === "admin" ? next() : erreur(res, 40
 
 routesSteam(app);
 app.use("/api", session);
+const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, texte, joueurPublic });
 
 /* ---------- public ---------- */
 app.get("/api/regles", asyncRoute(async (req, res) => {
-  res.json({ JEU, RARETES, FACTIONS, FINITIONS, BOOSTER: { taille: BOOSTER.taille }, chances: chancesAffichees(), prix: await prix() });
+  res.json({ JEU, RARETES, FACTIONS, FINITIONS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie }, chances: chancesAffichees(), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
 }));
 
 app.get("/api/cartes", asyncRoute(async (req, res) => {
@@ -141,8 +144,14 @@ app.get("/api/tirages-recents", asyncRoute(async (req, res) => {
 
 /* ---------- joueur ---------- */
 app.get("/api/moi", connecte, asyncRoute(async (req, res) => {
-  const j = await obtenirJoueur(req.session.steamId);
-  res.json({ ...joueurPublic(j), role: req.role });
+  const j = await sousVerrou(req.session.steamId, async () => {
+    const j = await obtenirJoueur(req.session.steamId);
+    const avant = j.quetes?.jour;
+    if(prog.quetesDuJour(j).jour !== avant) await col("joueurs").put(j);
+    return j;
+  });
+  const echangesRecus = (await col("echanges").find({ a: j._id })).filter(e => e.statut === "attente").length;
+  res.json({ ...joueurPublic(j), role: req.role, echangesRecus });
 }));
 
 app.put("/api/moi/nom", connecte, asyncRoute(async (req, res) => {
@@ -162,7 +171,12 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
     const actives = await col("cartes").find({ actif: true });
     if(!actives.length) return { erreur: "Le catalogue est vide pour l'instant." };
 
-    const tirage = ouvrirBooster(actives);
+    /* Sceau du destin : le BOOSTER.garantie-ième booster sans grande carte en donne forcément une */
+    const garanti = (j.sansGrand || 0) >= BOOSTER.garantie - 1;
+    const tirage = ouvrirBooster(actives, { garanti });
+    const parIdTirage = Object.fromEntries(actives.map(c => [c._id, c]));
+    const grande = tirage.some(t => GRANDES.includes(parIdTirage[t.carteId].rarete));
+    j.sansGrand = grande ? 0 : (j.sansGrand || 0) + 1;
     j.boosters -= 1;
     j.ouverts = (j.ouverts || 0) + 1;
     j.collection ||= {};
@@ -174,6 +188,7 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
       nouveautes.add(t.carteId);
       j.collection[cle] = (j.collection[cle] || 0) + 1;
     }
+    const notifs = prog.progresser(j, "ouvrir");
     await col("joueurs").put(j);
 
     const le = Date.now();
@@ -187,8 +202,10 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
           carteNom: carte.nom, rarete: carte.rarete, finition: t.finition, le
         });
       }
+      if(["epique", ...GRANDES].includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition))
+        await prog.evenement({ type: "tirage", joueur: j.nom || "Un joueur", carteId: carte._id, carteNom: carte.nom, rarete: carte.rarete, finition: t.finition });
     }
-    return { cartes: tirage, joueur: joueurPublic(j) };
+    return { cartes: tirage, garanti, notifs, joueur: joueurPublic(j) };
   });
   if(resultat.erreur) return erreur(res, 400, resultat.erreur);
   res.json(resultat);

@@ -45,10 +45,16 @@ const BASE    = { commune: 70, peu_commune: 25, rare: 5 };
 const AVANCE  = { peu_commune: 45, rare: 35, super_rare: 15, epique: 5 };
 const VEDETTE = { rare: 40, super_rare: 28, epique: 18, legendaire: 9, mythique: 3.5, divine: 1.2, interdite: 0.3 };
 
+/* Sceau du destin : après GARANTIE - 1 boosters sans Légendaire ou mieux,
+   la carte vedette du suivant est forcément Légendaire ou mieux. */
+const GARANTIE = { legendaire: 72, mythique: 21, divine: 5.5, interdite: 1.5 };
+
 export const BOOSTER = {
   taille: 7,
-  emplacements: [BASE, BASE, BASE, BASE, AVANCE, AVANCE, VEDETTE]
+  emplacements: [BASE, BASE, BASE, BASE, AVANCE, AVANCE, VEDETTE],
+  garantie: 20
 };
+export const GRANDES = ["legendaire", "mythique", "divine", "interdite"];
 
 export const PRIX_DEFAUT = {
   booster: 1_000_000,
@@ -80,12 +86,13 @@ function rareteDisponible(voulue, parRarete){
   return null;
 }
 
-export function ouvrirBooster(cartesActives){
+export function ouvrirBooster(cartesActives, { garanti = false } = {}){
   const parRarete = {};
   for(const c of cartesActives) (parRarete[c.rarete] ||= []).push(c);
   const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
 
-  return BOOSTER.emplacements.map(poids => {
+  return BOOSTER.emplacements.map((poids, i) => {
+    if(garanti && i === BOOSTER.emplacements.length - 1) poids = GARANTIE;
     const rarete = rareteDisponible(tirage(poids), parRarete);
     const liste = parRarete[rarete];
     const carte = liste[randomInt(liste.length)];

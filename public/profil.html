@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profil</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page" id="page">
+  <p class="pale centre">Chargement du profil…</p>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, echapper, afficherNotifs } from "/assets/js/api.js";
+import { creerCarte, agrandir } from "/assets/js/carte.js";
+import { ui } from "/assets/js/audio.js";
+
+const moi = await initPage({ actif: "profil" });
+const R = await obtenirRegles();
+const id = new URLSearchParams(location.search).get("id") || moi?.steamId;
+const page = document.getElementById("page");
+if(!id){ location.href = "/classement"; }
+let p;
+try{ p = await api(`/api/joueurs/${encodeURIComponent(id)}`); }
+catch(e){ page.innerHTML = `<div class="panneau centre"><h2>Profil introuvable</h2><p class="pale">${echapper(e.message)}</p><a class="btn" href="/classement">Voir le classement</a></div>`; throw e; }
+afficherNotifs(p.notifs);
+const cartes = await api("/api/cartes");
+const parId = Object.fromEntries(cartes.map(c => [c.id, c]));
+const estMoi = moi?.steamId === p.steamId;
+const obtenus = p.badges.filter(b => b.obtenu);
+const ratio = p.total ? p.possedees / p.total : 0;
+const depuis = new Date(p.creeLe || Date.now()).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+document.title = `${p.nom} — Grimoires`;
+
+page.innerHTML = `
+  <section class="profil-tete revele">
+    <div class="profil-avatar">${echapper(p.nom[0].toUpperCase())}</div>
+    <div class="profil-id">
+      <span class="sur-titre">${estMoi ? "Ton grimoire" : "Grimoire de"}</span>
+      <h1>${echapper(p.nom)}</h1>
+      <p class="pale">Collectionneur depuis ${depuis} · ${obtenus.length} badge${obtenus.length > 1 ? "s" : ""} sur ${p.badges.length}</p>
+      <div class="profil-actions">
+        ${!estMoi && moi ? `<a class="btn" href="/echanges?avec=${p.steamId}">⇄ Proposer un échange</a>` : ""}
+        ${estMoi ? `<button class="btn sec" id="modif-vitrine">✎ Modifier ma vitrine</button><a class="btn sec" href="/collection">▦ Ma collection</a>` : ""}
+      </div>
+    </div>
+    <div class="profil-score"><b>${p.score.toLocaleString("fr-FR")}</b><small>points de collection</small></div>
+  </section>
+
+  <section class="chiffres-profil revele">
+    <div class="panneau"><b>${p.possedees}<small>/${p.total}</small></b><span>cartes différentes</span><div class="jauge"><i style="width:${ratio * 100}%"></i></div></div>
+    <div class="panneau"><b>${p.ouverts}</b><span>boosters ouverts</span></div>
+    <div class="panneau"><b>${p.stats.echanges || 0}</b><span>échanges conclus</span></div>
+    <div class="panneau"><b>${p.stats.fabriques || 0}</b><span>cartes fabriquées</span></div>
+    <div class="panneau"><b>${p.serie}</b><span>jours d'affilée (record)</span></div>
+  </section>
+
+  <section class="revele">
+    <h2 class="titre centre">Vitrine</h2>
+    <div class="vitrine" id="vitrine"></div>
+  </section>
+
+  <section class="revele">
+    <h2 class="titre centre">Badges</h2>
+    <div class="badges">${[...p.badges].sort((a, b) => b.obtenu - a.obtenu).map(b => `<div class="badge ${b.obtenu ? "obtenu" : ""}" title="${echapper(b.description)}"><span>${b.icone}</span><b>${echapper(b.nom)}</b><small>${echapper(b.description)}</small></div>`).join("")}</div>
+  </section>`;
+
+function dessinerVitrine(cles){
+  const v = document.getElementById("vitrine");
+  v.innerHTML = "";
+  const liste = cles.map(cle => ({ cle, c: parId[cle.split("|")[0]], f: cle.split("|")[1] })).filter(x => x.c);
+  if(!liste.length){
+    v.innerHTML = `<p class="pale centre">${estMoi ? "Ta vitrine est vide. Expose jusqu'à 6 de tes plus belles cartes !" : "Ce joueur n'expose encore aucune carte."}</p>`;
+    return;
+  }
+  liste.forEach(({ c, f }, i) => {
+    const s = document.createElement("div");
+    s.className = "socle";
+    s.style.animationDelay = `${i * 110}ms`;
+    s.append(creerCarte(c, R, { finition: f }));
+    s.onclick = () => agrandir(c, R, { finition: f });
+    v.append(s);
+  });
+}
+dessinerVitrine(p.vitrine);
+
+document.getElementById("modif-vitrine")?.addEventListener("click", () => {
+  const choix = new Set(p.vitrine);
+  const ordreFin = ["obsidienne", "or", "arcenciel", "inversee", "holo", "normale"];
+  const cles = Object.entries(p.collection).filter(([k, n]) => n > 0 && parId[k.split("|")[0]]).map(([k]) => k)
+    .sort((a, b) => R.RARETES.findIndex(r => r.id === parId[b.split("|")[0]].rarete) - R.RARETES.findIndex(r => r.id === parId[a.split("|")[0]].rarete) || ordreFin.indexOf(a.split("|")[1]) - ordreFin.indexOf(b.split("|")[1]));
+  const v = document.createElement("div");
+  v.className = "voile";
+  v.innerHTML = `<div class="panneau selecteur"><h2>Ma vitrine <small class="pale" id="nb-choix"></small></h2>
+    <p class="pale">Choisis jusqu'à 6 cartes à exposer sur ton profil.</p>
+    <div class="selecteur-grille"></div>
+    <p class="selecteur-pied"><button class="btn sec" id="annuler">Annuler</button><button class="btn" id="valider">Enregistrer</button></p></div>`;
+  const grille = v.querySelector(".selecteur-grille");
+  const majNb = () => v.querySelector("#nb-choix").textContent = `${choix.size}/6`;
+  for(const cle of cles){
+    const [cid, f] = cle.split("|");
+    const s = document.createElement("div");
+    s.className = `choix-carte ${choix.has(cle) ? "choisie" : ""}`;
+    s.append(creerCarte(parId[cid], R, { finition: f, inclinaison: false }));
+    s.onclick = () => {
+      if(choix.has(cle)) choix.delete(cle);
+      else if(choix.size < 6) choix.add(cle);
+      else return toast("6 cartes maximum.", true);
+      s.classList.toggle("choisie", choix.has(cle)); majNb();
+    };
+    grille.append(s);
+  }
+  majNb();
+  v.querySelector("#annuler").onclick = () => v.remove();
+  v.querySelector("#valider").onclick = async () => {
+    try{
+      const r = await api("/api/moi/vitrine", { methode: "PUT", corps: { cles: [...choix] } });
+      p.vitrine = r.vitrine;
+      v.remove();
+      dessinerVitrine(p.vitrine);
+      ui.succes();
+      afficherNotifs(r.notifs);
+      toast("Vitrine enregistrée.");
+    }catch(e){ toast(e.message, true); }
+  };
+  document.body.append(v);
+});
+import("/assets/js/api.js").then(m => m.animerEntrees());
+</script>
+</body>
+</html>

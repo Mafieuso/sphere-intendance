@@ -28,3 +28,11 @@ test("la dernière carte est toujours Rare ou mieux quand le catalogue est compl
 test("les chances affichées restent entre 0 et 100", () => {
   for(const v of Object.values(chancesAffichees())) assert.ok(v >= 0 && v <= 100);
 });
+
+test("le Sceau du destin donne toujours Légendaire ou mieux quand il en existe", () => {
+  const complet = rareteIds.map(r => ({ _id: r, rarete: r }));
+  for(let i = 0; i < 2000; i++){
+    const derniere = ouvrirBooster(complet, { garanti: true }).at(-1);
+    assert.ok(rareteIds.indexOf(derniere.carteId) >= rareteIds.indexOf("legendaire"));
+  }
+});

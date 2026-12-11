@@ -107,3 +107,32 @@ export function agrandir(c, regles, options = {}){
   afficher(c);
   document.body.append(v);
 }
+
+/* Aperçu en grand quand la souris passe sur une petite carte (échanges, listes). */
+export function apercuSurvol(racine = document){
+  if(!matchMedia("(hover: hover)").matches) return;
+  let bulle = null;
+  racine.addEventListener("pointerover", (e) => {
+    const m = e.target.closest(".mini-carte, .mini");
+    if(!m || m === bulle?._source) return;
+    bulle?.remove();
+    const carte = m.querySelector(".carte");
+    if(!carte) return;
+    bulle = document.createElement("div");
+    bulle.className = "apercu-survol";
+    bulle._source = m;
+    const copie = carte.cloneNode(true);
+    copie.style.transform = "";
+    copie.querySelector(".compteur")?.remove();
+    bulle.append(copie);
+    document.body.append(bulle);
+    const r = m.getBoundingClientRect();
+    const gauche = r.right + 250 < innerWidth ? r.right + 12 : r.left - 232;
+    bulle.style.left = `${Math.max(8, gauche)}px`;
+    bulle.style.top = `${Math.min(innerHeight - 330, Math.max(70, r.top - 60))}px`;
+  });
+  racine.addEventListener("pointerout", (e) => {
+    const m = e.target.closest(".mini-carte, .mini");
+    if(m && !m.contains(e.relatedTarget)){ bulle?.remove(); bulle = null; }
+  });
+}

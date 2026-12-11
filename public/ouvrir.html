@@ -9,13 +9,26 @@
 <body>
 <main class="page">
   <h1 class="centre">Ouvrir un booster</h1>
+  <div class="sceau panneau" id="sceau" title="Tous les 20 boosters sans Légendaire, le suivant en contient forcément une (ou mieux)">
+    <span class="sceau-icone">🔮</span>
+    <div class="sceau-texte"><b>Sceau du destin</b><small id="sceau-texte"></small></div>
+    <div class="jauge sceau-jauge"><i id="sceau-jauge"></i></div>
+  </div>
   <div id="racine"></div>
 </main>
 <script type="module">
-import { initPage, api, yulles } from "/assets/js/api.js";
+import { initPage, api, yulles, obtenirRegles, afficherNotifs, toast } from "/assets/js/api.js";
 import { pageOuverture } from "/assets/js/page-ouverture.js";
 
 let moi = await initPage({ actif: "ouvrir", exige: "joueur" });
+const G = (await obtenirRegles()).BOOSTER.garantie;
+const majSceau = () => {
+  const n = moi.sansGrand || 0, reste = G - n;
+  document.getElementById("sceau-jauge").style.width = `${n / (G - 1) * 100}%`;
+  document.getElementById("sceau-texte").textContent = reste <= 1 ? "Le prochain booster contient forcément une Légendaire ou mieux !" : `Légendaire ou mieux garantie dans ${reste} boosters au plus`;
+  document.getElementById("sceau").classList.toggle("charge", reste <= 1);
+};
+majSceau();
 const majPastille = () => { const a = document.querySelector('.btn-boosters'); if(!a) return; a.querySelector('.pastille').textContent = moi.boosters; a.classList.toggle('plein', moi.boosters > 0); };
 
 await pageOuverture({
@@ -24,7 +37,9 @@ await pageOuverture({
   obtenirTirage: async () => {
     const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: {} });
     moi = { ...moi, ...res.joueur };
-    majPastille();
+    majPastille(); majSceau();
+    if(res.garanti) toast("🔮 Le Sceau du destin s'est brisé : une grande carte t'attend !");
+    setTimeout(() => afficherNotifs(res.notifs), 4000);
     return res.cartes;
   },
   apresOuverture: {

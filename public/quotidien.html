@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quotidien</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="entete-page revele">
+    <span class="sur-titre">Chaque jour, la bibliothèque t'offre quelque chose</span>
+    <h1>Ton rendez-vous quotidien</h1>
+    <p class="pale">Nouvelle journée à minuit (heure de Paris) — dans <b id="minuit" class="or"></b></p>
+  </header>
+
+  <section class="panneau revele bloc-serie">
+    <div class="bloc-titre"><h2>✧ Série de connexion</h2><span class="pale" id="serie-texte"></span></div>
+    <div class="serie" id="serie"></div>
+    <p class="centre"><button class="btn grand" id="reclamer">Récupérer ma récompense</button></p>
+  </section>
+
+  <section class="panneau revele bloc-pioche">
+    <div class="bloc-titre"><h2>🔮 Pioche du destin</h2><span class="pale" id="pioche-source"></span></div>
+    <p class="pale">Cinq cartes tirées d'un vrai booster ouvert par un autre joueur. Regarde-les bien, mélange-les, puis choisis-en une à l'aveugle : elle est à toi. Une fois par jour.</p>
+    <div class="pioche" id="pioche"></div>
+    <p class="centre" id="pioche-actions"></p>
+  </section>
+
+  <section class="panneau revele">
+    <div class="bloc-titre"><h2>📜 Quêtes du jour</h2><span class="pale">récompenses en poussière de grimoire, données dès la quête finie</span></div>
+    <div class="quetes" id="quetes"></div>
+  </section>
+</main>
+<script type="module">
+import { initPage, obtenirRegles, api, toast, majCompte, afficherNotifs, echapper } from "/assets/js/api.js";
+import { creerCarte } from "/assets/js/carte.js";
+import { explosion, flash, son, onde } from "/assets/js/fx.js";
+import { ui, etoufferMusique } from "/assets/js/audio.js";
+
+let moi = await initPage({ actif: "quotidien", exige: "joueur" });
+const R = await obtenirRegles();
+const catalogue = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
+const $ = (id) => document.getElementById(id);
+const attendre = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ---------- compte à rebours jusqu'à minuit, heure de Paris ---------- */
+function minuit(){
+  const [h, m, s] = new Date().toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour12: false }).split(":").map(Number);
+  const reste = 86400 - (h * 3600 + m * 60 + s);
+  $("minuit").textContent = `${Math.floor(reste / 3600)} h ${String(Math.floor(reste % 3600 / 60)).padStart(2, "0")} min ${String(reste % 60).padStart(2, "0")} s`;
+}
+minuit(); setInterval(minuit, 1000);
+
+/* ---------- série de connexion ---------- */
+function dessinerSerie(){
+  const gains = R.progression.serie;
+  /* jour à réclamer (ou réclamé) dans le cycle de 7 */
+  const actuel = moi.quotidienDispo ? (moi.serie % 7) + 1 : ((moi.serie - 1) % 7) + 1;
+  $("serie").innerHTML = gains.map((g, i) => {
+    const jour = i + 1;
+    const etat = jour < actuel || (!moi.quotidienDispo && jour === actuel) ? "fait" : jour === actuel ? "aujourdhui" : "";
+    return `<div class="jour ${etat} ${jour === 7 ? "coffre" : ""}"><small>Jour ${jour}</small><span class="jour-icone">${etat === "fait" ? "✔" : jour === 7 ? "🎁" : "✧"}</span><b>+${g}</b></div>`;
+  }).join("");
+  $("serie-texte").textContent = moi.serie ? `${moi.serie} jour${moi.serie > 1 ? "s" : ""} d'affilée` : "Commence ta série aujourd'hui";
+  $("reclamer").disabled = !moi.quotidienDispo;
+  $("reclamer").textContent = moi.quotidienDispo ? "Récupérer ma récompense" : "Déjà récupérée — reviens demain";
+}
+dessinerSerie();
+$("reclamer").addEventListener("click", async () => {
+  try{
+    const r = await api("/api/quotidien", { methode: "POST", corps: {} });
+    const b = document.querySelector(".jour.aujourdhui")?.getBoundingClientRect();
+    if(b){ explosion(b.left + b.width / 2, b.top + b.height / 2, { couleurs: ["#ffd47a", "#fff", "#d8b25a"], nombre: 90, force: 9 }); onde(b.left + b.width / 2, b.top + b.height / 2, "#ffd47a"); }
+    ui.poussiere(); ui.recompense();
+    moi = { ...moi, ...r.joueur };
+    majCompte(r.joueur);
+    dessinerSerie();
+    toast(`+${r.gain} poussière de grimoire — série de ${r.serie} jour${r.serie > 1 ? "s" : ""} !`);
+  }catch(e){ toast(e.message, true); }
+});
+
+/* ---------- Pioche du destin ---------- */
+const piocheEl = $("pioche");
+function emplacement(t){
+  const c = catalogue[t.carteId];
+  const s = document.createElement("div");
+  s.className = "pioche-carte";
+  s.innerHTML = `<div class="pioche-inner"><div class="pioche-face"></div><div class="pioche-dos"><img src="/img/site/dos" alt=""></div></div>`;
+  if(c) s.querySelector(".pioche-face").append(creerCarte(c, R, { finition: t.finition, inclinaison: false }));
+  s._t = t;
+  return s;
+}
+async function chargerPioche(){
+  const p = await api("/api/pioche");
+  $("pioche-source").textContent = p.source ? `tirées du booster de ${p.source}` : "tirées d'un booster mystère";
+  piocheEl.innerHTML = "";
+  const slots = p.options.map(emplacement);
+  slots.forEach(s => piocheEl.append(s));
+  if(p.choix !== null){
+    slots.forEach((s, i) => s.classList.toggle("ratee", i !== p.choix));
+    slots[p.choix].classList.add("gagnee");
+    $("pioche-actions").innerHTML = `<span class="pale">Tu as déjà tenté ta chance aujourd'hui. La carte entourée est dans ta collection.</span>`;
+    return;
+  }
+  $("pioche-actions").innerHTML = `<button class="btn grand" id="melanger">🔀 Mélanger et choisir</button>`;
+  $("melanger").onclick = () => melanger(slots, p.options);
+}
+async function melanger(slots, options){
+  $("pioche-actions").innerHTML = `<span class="pale">Mélange…</span>`;
+  slots.forEach((s, i) => setTimeout(() => { s.classList.add("cachee"); son.retourne(); }, i * 90));
+  await attendre(700);
+  ui.melange();
+  piocheEl.classList.add("melange");
+  await attendre(1300);
+  piocheEl.classList.remove("melange");
+  slots.forEach(s => s.querySelector(".pioche-face").innerHTML = "");
+  ui.mystere();
+  $("pioche-actions").innerHTML = `<span class="consigne">Choisis une carte…</span>`;
+  piocheEl.classList.add("choix");
+  slots.forEach((s, i) => s.onclick = () => choisir(i, slots));
+}
+async function choisir(clic, slots){
+  piocheEl.classList.remove("choix");
+  slots.forEach(s => s.onclick = null);
+  let r;
+  try{ r = await api("/api/pioche", { methode: "POST", corps: {} }); }
+  catch(e){ toast(e.message, true); return chargerPioche(); }
+  /* la carte gagnée va là où le joueur a cliqué ; les autres se répartissent sur le reste */
+  const autres = r.options.filter((_, i) => i !== r.choix);
+  const ordre = slots.map((_, i) => i === clic ? r.options[r.choix] : autres.shift());
+  slots.forEach((s, i) => { const c = catalogue[ordre[i].carteId]; if(c) s.querySelector(".pioche-face").append(creerCarte(c, R, { finition: ordre[i].finition, inclinaison: false })); });
+  const gagnee = slots[clic], c = catalogue[ordre[clic].carteId];
+  const niveau = R.RARETES.findIndex(x => x.id === c.rarete), coul = R.RARETES[niveau].couleur;
+  gagnee.classList.add("suspense");
+  son.suspense();
+  if(niveau >= 5) etoufferMusique(3);
+  await attendre(900 + niveau * 120);
+  gagnee.classList.remove("suspense", "cachee");
+  gagnee.classList.add("gagnee");
+  const b = gagnee.getBoundingClientRect();
+  if(niveau >= 4) flash(coul, 400);
+  explosion(b.left + b.width / 2, b.top + b.height / 2, { couleurs: [coul, "#fff"], nombre: 40 + niveau * 25, force: 6 + niveau });
+  onde(b.left + b.width / 2, b.top + b.height / 2, coul);
+  son.rarete(niveau);
+  if(r.nouvelle) gagnee.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);
+  await attendre(1400);
+  slots.forEach((s, i) => { if(i !== clic) setTimeout(() => { s.classList.remove("cachee"); s.classList.add("ratee"); son.retourne(); }, (i + 1) * 160); });
+  $("pioche-actions").innerHTML = `<b class="or">${echapper(c.nom)}</b> <span class="pale">rejoint ta collection. Les autres cartes montrent ce que cachait le paquet.</span>`;
+  moi = { ...moi, ...r.joueur };
+  majCompte(r.joueur);
+  afficherNotifs(r.notifs);
+  dessinerQuetes();
+}
+chargerPioche();
+
+/* ---------- quêtes ---------- */
+function dessinerQuetes(){
+  $("quetes").innerHTML = (moi.quetes || []).map(q => `
+    <div class="quete ${q.finie ? "finie" : ""}">
+      <span class="quete-etat">${q.finie ? "✔" : "📜"}</span>
+      <div class="quete-texte"><b>${q.texte}</b><div class="jauge"><i style="width:${q.fait / q.objectif * 100}%"></i></div></div>
+      <span class="quete-gain">${q.finie ? "Accomplie" : `${q.fait}/${q.objectif}`}<small>+${q.recompense} ✧</small></span>
+    </div>`).join("") || `<p class="pale">Pas de quête aujourd'hui.</p>`;
+}
+dessinerQuetes();
+</script>
+</body>
+</html>

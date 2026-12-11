@@ -1,3 +1,4 @@
+import { contexte, sortieEffets, reglage, regler } from "./audio.js";
 /* Effets visuels et sonores communs : braises en fond, explosions de
    particules, rayons de lumière, tremblement d'écran, sons de synthèse
    (aucun fichier audio à charger). */
@@ -135,15 +136,10 @@ export function annonce(texte, couleur){
 }
 
 /* ---------- sons (Web Audio, synthétisés) ---------- */
-let audio = null;
-export const sonActif = () => localStorage.getItem("grimoiresSon") !== "0";
-export function basculerSon(){ localStorage.setItem("grimoiresSon", sonActif() ? "0" : "1"); return sonActif(); }
-function ac(){
-  if(!sonActif()) return null;
-  audio ||= new (window.AudioContext || window.webkitAudioContext)();
-  if(audio.state === "suspended") audio.resume();
-  return audio;
-}
+/* passent par le bus « effets » d'audio.js : un seul réglage de volume pour tout le site */
+export const sonActif = () => reglage("son") === "1";
+export function basculerSon(){ regler("son", sonActif() ? "0" : "1"); return sonActif(); }
+function ac(){ return sortieEffets() ? contexte() : null; }
 function note(freq, debut, duree, { type = "sine", vol = .15, glisse = null } = {}){
   const a = ac(); if(!a) return;
   const o = a.createOscillator(), g = a.createGain();
@@ -152,7 +148,7 @@ function note(freq, debut, duree, { type = "sine", vol = .15, glisse = null } = 
   g.gain.setValueAtTime(0, a.currentTime + debut);
   g.gain.linearRampToValueAtTime(vol, a.currentTime + debut + .02);
   g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + debut + duree);
-  o.connect(g).connect(a.destination);
+  o.connect(g).connect(sortieEffets());
   o.start(a.currentTime + debut); o.stop(a.currentTime + debut + duree + .05);
 }
 function bruit(duree, { vol = .2, filtre = 2000, debut = 0 } = {}){
@@ -162,7 +158,7 @@ function bruit(duree, { vol = .2, filtre = 2000, debut = 0 } = {}){
   for(let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
   s.buffer = buf; f.type = "bandpass"; f.frequency.value = filtre; g.gain.value = vol;
-  s.connect(f).connect(g).connect(a.destination);
+  s.connect(f).connect(g).connect(sortieEffets());
   s.start(a.currentTime + debut);
 }
 export const son = {

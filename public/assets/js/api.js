@@ -34,6 +34,7 @@ export function toast(message, estErreur = false){
   t.textContent = message;
   t.classList.toggle("erreur", estErreur);
   t.classList.add("visible");
+  if(estErreur) import("./audio.js").then(m => m.ui.erreur());
   clearTimeout(t._m);
   t._m = setTimeout(() => t.classList.remove("visible"), 3200);
 }
@@ -52,37 +53,59 @@ export async function initPage({ actif, exige } = {}){
   const liens = [
     ["/", "Accueil", "accueil", "⌂"],
     ["/codex", "Codex", "codex", "❖"],
-    ["/demo", "Démo", "demo", "✦"],
-    ...(moi ? [["/collection", "Collection", "collection", "▦"], ["/commande", "Commander", "commande", "✎"]] : []),
-    ...(moi && ["vendeur", "admin"].includes(moi.role) ? [["/staff", "Vente", "staff", "⚖"]] : []),
-    ...(moi?.role === "admin" ? [["/admin", "Admin", "admin", "⚙"]] : [])
+    ...(moi ? [
+      ["/collection", "Collection", "collection", "▦"],
+      ["/quotidien", "Quotidien", "quotidien", "✧", moi.quotidienDispo || moi.piocheDispo],
+      ["/atelier", "Atelier", "atelier", "⚒"],
+      ["/echanges", "Échanges", "echanges", "⇄", moi.echangesRecus > 0]
+    ] : [["/demo", "Démo", "demo", "✦"]]),
+    ["/classement", "Classement", "classement", "♛"]
   ];
   const nb = moi?.boosters || 0;
+  const menuCompte = moi ? [
+    [`/profil?id=${moi.steamId}`, "👤 Mon profil"],
+    ["/commande", "✎ Commander ma carte"],
+    ["/demo", "✦ Booster de démo"],
+    ...(["vendeur", "admin"].includes(moi.role) ? [["/staff", "⚖ Espace vente"]] : []),
+    ...(moi.role === "admin" ? [["/admin", "⚙ Administration"]] : [])
+  ] : [];
   const nav = document.createElement("nav");
   nav.className = "nav";
   nav.innerHTML = `
     <a class="logo" href="/"><span class="logo-embleme">♠</span>${echapper(regl.JEU.nom.toUpperCase())}</a>
     <button class="burger" aria-label="Menu"><span></span><span></span><span></span></button>
     <div class="nav-menu">
-      <div class="liens">${liens.map(([h, t, id, ic]) => `<a href="${h}" class="${id === actif ? "actif" : ""}"><i>${ic}</i>${t}</a>`).join("")}</div>
-      <div class="compte">${moi
-        ? `<a class="btn-boosters ${nb ? "plein" : ""} ${actif === "ouvrir" ? "actif" : ""}" href="/ouvrir">
+      <div class="liens">${liens.map(([h, t, id, ic, point]) => `<a href="${h}" class="${id === actif ? "actif" : ""}"><i>${ic}</i>${t}${point ? '<b class="point" title="Récompense disponible"></b>' : ""}</a>`).join("")}</div>
+      <div class="compte">
+        <button class="btn-icone" id="btn-reglages" title="Musique et sons">♫</button>
+        ${moi
+        ? `<a class="jeton-poussiere" href="/atelier" title="Poussière de grimoire : recycle tes doublons et fabrique les cartes qui te manquent"><span>✧</span><b id="nav-poussiere">${moi.poussiere.toLocaleString("fr-FR")}</b></a>
+           <a class="btn-boosters ${nb ? "plein" : ""} ${actif === "ouvrir" ? "actif" : ""}" href="/ouvrir">
              <img src="/img/site/booster" alt="">Boosters<span class="pastille">${nb}</span></a>
-           <span class="avatar" title="${echapper(moi.nom || "")}">${echapper((moi.nom || "?")[0].toUpperCase())}</span>
-           <span class="nom-joueur">${echapper(moi.nom || "Sans nom")}</span>
-           <button class="btn-icone" id="deco" title="Se déconnecter">⏻</button>`
-        : `<a class="btn petit btn-steam" href="/auth/steam"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.96 9.06l5.36 2.22a2.83 2.83 0 0 1 1.6-.5l2.4-3.47v-.05a3.79 3.79 0 1 1 3.79 3.79h-.09l-3.42 2.44a2.84 2.84 0 0 1-5.62.6L2.3 14.5A10 10 0 1 0 12 2Zm-4.7 15.17-1.23-.51a2.13 2.13 0 1 0 1.16-2.9l1.27.53a1.57 1.57 0 1 1-1.2 2.88Zm9.13-6.53a2.52 2.52 0 1 0-2.52-2.52 2.52 2.52 0 0 0 2.52 2.52Z"/></svg>Connexion Steam</a>`}</div>
+           <div class="menu-compte">
+             <button class="avatar-bouton" title="${echapper(moi.nom || "")}"><span class="avatar">${echapper((moi.nom || "?")[0].toUpperCase())}</span><span class="nom-joueur">${echapper(moi.nom || "Sans nom")}</span><span class="chevron">▾</span></button>
+             <div class="menu-deroulant">
+               ${menuCompte.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}
+               <button id="deco">⏻ Se déconnecter</button>
+             </div>
+           </div>`
+        : `<a class="btn petit btn-steam" href="/auth/steam"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.96 9.06l5.36 2.22a2.83 2.83 0 0 1 1.6-.5l2.4-3.47v-.05a3.79 3.79 0 1 1 3.79 3.79h-.09l-3.420 2.44a2.84 2.84 0 0 1-5.62.6L2.3 14.5A10 10 0 1 0 12 2Zm-4.7 15.17-1.23-.51a2.13 2.13 0 1 0 1.16-2.9l1.27.53a1.570 1.570 0 1 1-1.2 2.88Zm9.13-6.53a2.52 2.52 0 1 0-2.52-2.52 2.52 2.52 0 0 0 2.52 2.52Z"/></svg>Connexion Steam</a>`}</div>
     </div>`;
   document.body.prepend(nav);
   nav.querySelector("#deco")?.addEventListener("click", deconnecter);
   nav.querySelector(".burger").addEventListener("click", () => nav.classList.toggle("ouvert"));
+  const menu = nav.querySelector(".menu-compte");
+  menu?.querySelector(".avatar-bouton").addEventListener("click", (e) => { e.stopPropagation(); menu.classList.toggle("ouvert"); });
+  document.addEventListener("click", (e) => { if(menu && !menu.contains(e.target)) menu.classList.remove("ouvert"); });
+  nav.querySelector("#btn-reglages").addEventListener("click", (e) => { e.stopPropagation(); ouvrirReglages(e.currentTarget); });
   addEventListener("scroll", () => nav.classList.toggle("defile", scrollY > 10), { passive: true });
+  import("./audio.js").then(m => m.brancherSonsInterface());
 
   const pied = document.createElement("footer");
   pied.className = "pied";
   pied.innerHTML = `<div><b>${echapper(regl.JEU.nom)}</b> — ${echapper(regl.JEU.sousTitre)}</div>
     <div class="pale">Boosters et commandes payés uniquement en jeu, en ${echapper(regl.JEU.monnaie)}, auprès d'un vendeur.</div>
-    <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a>${moi ? `<a href="/collection">Ma collection</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
+    <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
   document.body.append(pied);
   document.body.classList.add("avec-fond");
   import("./fx.js").then(m => m.fondAnime());
@@ -126,4 +149,78 @@ export function animerEntrees(racine = document){
   els.forEach(el => obs.observe(el));
   /* filet de sécurité : rien ne doit rester invisible */
   setTimeout(() => els.forEach(voir), 4000);
+}
+
+/* Met à jour la barre (poussière, boosters) après une action du joueur. */
+export function majCompte(joueur){
+  if(!joueur) return;
+  const p = document.getElementById("nav-poussiere");
+  if(p && joueur.poussiere !== undefined){
+    const avant = Number(p.textContent.replace(/\D/g, "")) || 0;
+    compterVers(p, avant, joueur.poussiere);
+    if(joueur.poussiere > avant){ p.parentElement.classList.remove("gain"); void p.offsetWidth; p.parentElement.classList.add("gain"); }
+  }
+  const b = document.querySelector(".btn-boosters");
+  if(b && joueur.boosters !== undefined){ b.querySelector(".pastille").textContent = joueur.boosters; b.classList.toggle("plein", joueur.boosters > 0); }
+}
+function compterVers(el, de, a){
+  const t0 = performance.now(), d = 700;
+  const pas = (t) => { const k = Math.min(1, (t - t0) / d); el.textContent = Math.round(de + (a - de) * (1 - Math.pow(1 - k, 3))).toLocaleString("fr-FR"); if(k < 1) requestAnimationFrame(pas); };
+  requestAnimationFrame(pas);
+}
+
+/* Bannières de récompense (quêtes accomplies, gains) qui glissent l'une après l'autre. */
+export async function afficherNotifs(notifs = []){
+  if(!notifs?.length) return;
+  const { ui } = await import("./audio.js");
+  let pile = document.getElementById("notifs");
+  if(!pile){ pile = document.createElement("div"); pile.id = "notifs"; document.body.append(pile); }
+  notifs.forEach((n, i) => setTimeout(() => {
+    const el = document.createElement("div");
+    el.className = "notif";
+    el.innerHTML = `<span class="notif-icone">${n.type === "quete" ? "📜" : "✧"}</span><div><b>${echapper(n.texte)}</b>${n.poussiere ? `<small>+${n.poussiere} poussière de grimoire</small>` : ""}</div>`;
+    pile.append(el);
+    ui.recompense();
+    setTimeout(() => { el.classList.add("sort"); setTimeout(() => el.remove(), 400); }, 4200);
+  }, i * 900));
+  /* les quêtes donnent de la poussière : la barre se met à jour */
+  if(notifs.some(n => n.poussiere)) api("/api/moi").then(majCompte).catch(() => {});
+}
+
+/* Panneau des réglages : musique, effets, volumes, ouverture rapide, animations réduites. */
+async function ouvrirReglages(bouton){
+  const A = await import("./audio.js");
+  let p = document.getElementById("reglages");
+  if(p){ p.remove(); return; }
+  p = document.createElement("div");
+  p.id = "reglages";
+  p.className = "panneau-reglages";
+  const ligne = (cle, titre, aide) => `<label class="interrupteur"><input type="checkbox" data-r="${cle}" ${A.reglage(cle) === "1" ? "checked" : ""}><span class="glissiere"></span><span><b>${titre}</b>${aide ? `<small>${aide}</small>` : ""}</span></label>`;
+  p.innerHTML = `<h3>Ambiance</h3>
+    ${ligne("musique", "Musique", "« Les Pages de Yügen », thème original")}
+    <input type="range" min="0" max="1" step=".05" value="${A.reglage("volMusique")}" data-v="volMusique" aria-label="Volume de la musique">
+    ${ligne("son", "Effets sonores", "Clics, révélations, récompenses")}
+    <input type="range" min="0" max="1" step=".05" value="${A.reglage("volSon")}" data-v="volSon" aria-label="Volume des effets">
+    <h3>Confort</h3>
+    ${ligne("rapide", "Ouverture rapide", "Les cartes se retournent toutes seules")}
+    ${ligne("reduit", "Animations réduites", "Moins de particules et de mouvements")}`;
+  document.body.append(p);
+  const r = bouton.getBoundingClientRect();
+  p.style.top = `${r.bottom + 10}px`;
+  p.style.right = `${Math.max(10, innerWidth - r.right)}px`;
+  p.addEventListener("change", (e) => {
+    if(e.target.dataset.r) A.regler(e.target.dataset.r, e.target.checked ? "1" : "0");
+    if(e.target.dataset.r === "son" && e.target.checked) A.ui.succes();
+  });
+  p.addEventListener("input", (e) => { if(e.target.dataset.v){ A.regler(e.target.dataset.v, e.target.value); if(e.target.dataset.v === "volSon") A.ui.puce(); } });
+  setTimeout(() => document.addEventListener("click", function fermer(e){ if(!p.contains(e.target)){ p.remove(); document.removeEventListener("click", fermer); } }));
+}
+
+/* Temps écoulé lisible (« il y a 5 min »). */
+export function ilYa(t){
+  const s = Math.max(1, Math.round((Date.now() - t) / 1000));
+  if(s < 60) return "à l'instant";
+  if(s < 3600) return `il y a ${Math.round(s / 60)} min`;
+  if(s < 86400) return `il y a ${Math.round(s / 3600)} h`;
+  return `il y a ${Math.round(s / 86400)} j`;
 }
