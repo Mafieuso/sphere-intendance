@@ -1,4 +1,4 @@
-import { existsSync } from "fs";
+import { existsSync, readdirSync } from "fs";
 /* Grimoires — JCC de Yügen. Serveur Express : API JSON + site statique.
    Toute décision qui compte (contenu d'un booster, crédit de boosters,
    rôles) est prise ici, jamais dans le navigateur. */
@@ -460,6 +460,12 @@ export async function demarrer(){
   if(xelor && xelor.attaque === 9 && xelor.defense === 30){
     await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : fait venir des cartes de votre pioche, vole des cartes adverses. S'il tombe, vous reprenez la main." } });
     console.log("Xelor Mordriss rééquilibré.");
+  }
+  /* illustrations des cartes intermédiaires livrées avec le site (une image posée via l'Admin n'est jamais écrasée) */
+  const illustrations = readdirSync(new URL("../public/assets/img/cartes/", import.meta.url)).filter(n => n.endsWith(".webp"));
+  for(const n of illustrations){
+    const carte = await col("cartes").get(n.slice(0, -5));
+    if(carte && !carte.image){ await col("cartes").put({ ...carte, image: "/assets/img/cartes/" + n }); console.log("Illustration posée :", carte.nom); }
   }
   /* illustration de Xelor livrée avec le site (nom de fichier impossible à deviner : la carte reste secrète) */
   const xelorImg = await col("cartes").get("xelor-mordriss");
