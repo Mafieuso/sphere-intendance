@@ -42,7 +42,8 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
   /* 15 secondes par tour. Le serveur ajoute le temps des animations et une marge,
      puis termine lui-même le tour d'un joueur qui dépasse. */
   const DUREE_TOUR = 15000, MARGE = 5000, PAR_ETAPE = 1600;
-  const lancerChrono = (e, etapes = 0) => { e.limiteTour = Date.now() + DUREE_TOUR + MARGE + etapes * PAR_ETAPE; };
+  const LECTURE_REGLES = 25000; /* le premier tour laisse le temps de lire les règles */
+  const lancerChrono = (e, etapes = 0, extra = 0) => { e.limiteTour = Date.now() + DUREE_TOUR + MARGE + etapes * PAR_ETAPE + extra; };
   const avecChrono = (e) => ({ ...vue(e), resteMs: e.actif === "j" && !e.fini && e.limiteTour ? Math.max(0, Math.min(DUREE_TOUR, e.limiteTour - MARGE - Date.now())) : null });
 
   /* Partie en cours (ou null). */
@@ -70,7 +71,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         colonnesJ: colonnesValides(req.body?.colonnes), colonnesIA: colonnesIA(adv.deck, cat, adv.faction) });
       e.catalogue = Object.fromEntries([...ids, ...adv.deck].map(id => [id, fiche(parId[id])]));
       e.factionIA = adv.faction;
-      lancerChrono(e);
+      lancerChrono(e, 0, LECTURE_REGLES);
       await col("duels").put({ _id: cle(req), e, le: Date.now() });
       return { partie: vue(e) };
     });

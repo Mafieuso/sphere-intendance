@@ -18,6 +18,9 @@ let mode = null;       /* ciblage en cours */
 let occupe = false;
 let dernierChoix = { niveau: "apprenti", deck: "perso" };
 let infos = null;
+let jeu = "ia";            /* "ia" ou "jcj" */
+let modeJcj = "amical";
+let sondage = null;        /* minuteur d'interrogation du serveur en JcJ */
 const BANNIERES = { neutre: { nom: "Neutre", embleme: "✦", couleur: "#c9b27c" }, spade: { nom: "Spade", embleme: "♠", couleur: "#d0435a" }, clover: { nom: "Clover", embleme: "♣", couleur: "#3fbf7f" } };
 let colonnes = (() => { try{ const t = JSON.parse(localStorage.getItem("duel-colonnes")); if(Array.isArray(t) && t.length === 3 && t.every(x => BANNIERES[x])) return t; }catch{} return ["neutre", "neutre", "neutre"]; })();
 const autorise = (fCol, c) => fCol === "neutre" || c.type === "magie" || c.faction === fCol;
@@ -94,10 +97,104 @@ async function salon(){
       ${pn ? `<span class="niveau-record pale">${pn.gagnes} victoire${pn.gagnes > 1 ? "s" : ""} sur ${pn.joues}</span>` : ""}
     </button>`;
   }).join("");
+  salonJcj();
   $("niveaux").onclick = (e) => {
     const b = e.target.closest("[data-niveau]");
     if(b) lancer(b.dataset.niveau, dernierChoix.deck);
   };
+}
+
+/* ================= joueur contre joueur ================= */
+async function salonJcj(){
+  try{
+    const [inf, cl] = await Promise.all([api("/api/jcj/infos"), api("/api/jcj/classement")]);
+    const k = inf.classe, r = k.rang;
+    const prochain = inf.rangs.find(x => x.min > k.elo);
+    $("jcj-modes").innerHTML = `
+      <button class="jcj-mode m-amical" data-jcj="amical">
+        <span class="jcj-icone">⚔</span><b>Partie amicale</b>
+        <span class="pale">Contre un vrai joueur, sans enjeu de classement. Le deck d'initiation est permis.</span>
+        <span class="jcj-gain">Victoire <b class="or">+25 ✧</b> · Défaite +6 ✧</span>
+        <span class="jcj-file">${inf.enFile.amical ? `● ${inf.enFile.amical} joueur${inf.enFile.amical > 1 ? "s" : ""} en attente` : "Personne en attente pour l'instant"}</span>
+      </button>
+      <button class="jcj-mode m-classe" data-jcj="classe" style="--rc:${r.couleur}">
+        <span class="jcj-icone">${r.icone}</span><b>Partie classée</b>
+        <span class="jcj-rang">${r.nom} · <b>${k.elo}</b> points${prochain ? ` <span class="pale">(${prochain.nom} à ${prochain.min})</span>` : ""}</span>
+        <span class="pale">Avec ton propre deck. Chaque victoire fait monter ta cote, chaque défaite la fait baisser.</span>
+        <span class="jcj-gain">Victoire <b class="or">+35 ✧</b> · Défaite +8 ✧ · ${k.gagnes}/${k.joues} victoires</span>
+        <span class="jcj-file">${inf.enFile.classe ? `● ${inf.enFile.classe} joueur${inf.enFile.classe > 1 ? "s" : ""} en attente` : "Personne en attente pour l'instant"}</span>
+      </button>`;
+    $("jcj-classement").innerHTML = `<h3>Classement</h3>${cl.classement.length ? `<ol>${cl.classement.slice(0, 10).map(x => `<li class="${x.steamId === infos?.moi ? "moi" : ""}"><span class="cl-place">${x.place}</span><span class="cl-rang" style="--rc:${x.rang.couleur}" title="${x.rang.nom}">${x.rang.icone}</span><b>${echapper(x.nom)}</b><span class="cl-elo">${x.elo}</span></li>`).join("")}</ol>` : '<p class="pale">Personne n\'a encore joué en classé. La première place est à prendre !</p>'}
+      <p class="pale petit-texte">${inf.rangs.map(x => `<span style="color:${x.couleur}">${x.icone} ${x.nom}</span>`).join(" · ")}</p>`;
+    $("jcj-modes").onclick = (e) => { const b = e.target.closest("[data-jcj]"); if(b) chercherJcj(b.dataset.jcj); };
+  }catch(err){ $("jcj-modes").innerHTML = `<p class="pale">${echapper(err.message)}</p>`; }
+}
+
+let recherche = null;
+async function chercherJcj(mode){
+  if(occupe) return;
+  modeJcj = mode;
+  try{
+    const r = await api("/api/jcj/file", { methode: "POST", corps: { mode, deck: dernierChoix.deck, colonnes } });
+    ui.clic?.();
+    traiterEtat(r);
+  }catch(err){ toast(err.message, true); }
+}
+
+function afficherRecherche(depuis){
+  if(!recherche){
+    recherche = document.createElement("div");
+    recherche.className = "recherche-jcj";
+    recherche.innerHTML = `<div class="recherche-boite"><div class="recherche-anneau"><span>${modeJcj === "classe" ? "♛" : "⚔"}</span></div>
+      <h2>Recherche d'un adversaire…</h2><p class="pale">${modeJcj === "classe" ? "Partie classée" : "Partie amicale"} · <span id="recherche-temps">0 s</span></p>
+      <p class="pale petit-texte">Garde cette page ouverte : la partie commencera dès qu'un joueur sera trouvé.</p>
+      <button class="btn sec" id="recherche-annuler">Annuler</button></div>`;
+    document.body.append(recherche);
+    recherche.querySelector("#recherche-annuler").onclick = async () => {
+      arreterSondage(); recherche?.remove(); recherche = null;
+      await api("/api/jcj/quitter-file", { methode: "POST", corps: {} }).catch(() => {});
+      salonJcj();
+    };
+  }
+  const t = recherche.querySelector("#recherche-temps");
+  if(t) t.textContent = `${Math.round((Date.now() - depuis) / 1000)} s`;
+}
+
+function arreterSondage(){ clearInterval(sondage); sondage = null; }
+function demarrerSondage(){
+  if(sondage) return;
+  let enCoursSondage = false;
+  sondage = setInterval(async () => {
+    if(enCoursSondage || occupe) return;
+    enCoursSondage = true;
+    try{ traiterEtat(await api("/api/jcj/etat")); }catch{}
+    enCoursSondage = false;
+  }, 1500);
+}
+
+let finAffichee = false;
+async function traiterEtat(r){
+  if(r.statut === "file"){ afficherRecherche(r.depuis); demarrerSondage(); return; }
+  if(r.statut === "aucun"){ arreterSondage(); recherche?.remove(); recherche = null; return; }
+  /* une partie */
+  const p = r.partie;
+  if(recherche){ recherche.remove(); recherche = null; ui.recompense?.(); }
+  if(jeu !== "jcj" || !P || $("plateau").classList.contains("cache")){
+    jeu = "jcj"; finAffichee = false;
+    ouvrirPlateau(p, { nouvelle: p.tour <= 2 && !p.fini });
+    demarrerSondage();
+    if(p.fini && !finAffichee){ finAffichee = true; arreterSondage(); finDuel(p, r.recompense); }
+    return;
+  }
+  if(p.seq !== P.seq && !occupe){
+    occupe = true;
+    const avaitLaMain = P.actif === "moi";
+    try{ await transition(p); }catch{}
+    P = p; occupe = false;
+    dessiner();
+    if(!avaitLaMain && p.actif === "moi" && !p.fini) banniere("À toi de jouer !", "moi");
+  }
+  if(p.fini && !finAffichee){ finAffichee = true; arreterSondage(); finDuel(p, r.recompense); }
 }
 
 async function lancer(niveau, deck){
@@ -105,10 +202,11 @@ async function lancer(niveau, deck){
   occupe = true;
   try{
     dernierChoix = { niveau, deck };
+    jeu = "ia"; arreterSondage();
     const r = await api("/api/duel/nouveau", { methode: "POST", corps: { niveau, deck, colonnes } });
     ui.melange?.();
     occupe = false;
-    ouvrirPlateau(r.partie);
+    ouvrirPlateau(r.partie, { nouvelle: true });
   }catch(err){ occupe = false; toast(err.message, true); }
 }
 
@@ -128,7 +226,45 @@ for(const cote of ["adv", "moi"]) for(let l = 0; l < 3; l++){
 }
 const caseDe = (cote, l, r) => document.querySelector(`.case[data-cote="${cote}"][data-ligne="${l}"][data-rang="${r}"]`);
 
-function ouvrirPlateau(partie){
+/* ---------- règles, à chaque début de partie ---------- */
+const LECTURE = 25;
+let lectureRegles = false;
+function montrerRegles(){
+  document.querySelector(".regles-debut")?.remove();
+  lectureRegles = true;
+  const ban = (J) => J.colonnes.map((fc, i) => `<span class="rb" style="--bc:${BANNIERES[fc].couleur}">${["Gauche", "Centre", "Droite"][i]} ${BANNIERES[fc].embleme}</span>`).join("");
+  const v = document.createElement("div");
+  v.className = "regles-debut";
+  v.innerHTML = `<div class="regles-boite">
+    <span class="regles-sur">Avant de commencer</span>
+    <h2>Les règles du duel</h2>
+    <ol class="regles-liste">
+      <li><b>♥ But :</b> fais tomber les <b>25 points de vie</b> de ${echapper(P.adversaire.nom)}.</li>
+      <li><b>◆ Mana :</b> +1 cristal à chaque tour (10 au plus). Chaque carte coûte son nombre de cristaux.</li>
+      <li><b>▦ La table :</b> 3 colonnes de 3 cases de ton côté. La case la plus proche du centre est le <b>front</b>.</li>
+      <li><b>⚔ Les frappes :</b> à la fin de ton tour, seul le personnage au front de chaque colonne frappe. Il touche le front d'en face, ou directement l'adversaire si la colonne d'en face est vide. Un personnage frappe à partir du tour suivant sa pose.</li>
+      <li><b>⇡ Les renforts :</b> un personnage posé derrière le front avance dès que celui de devant tombe.</li>
+      <li><b>✦ Magies et Lieux :</b> ils se posent derrière et restent en jeu. Une Magie renforce ton front ou affaiblit celui d'en face dans sa colonne ; un Lieu renforce toute ta faction.</li>
+      <li><b>⚑ Les bannières :</b> une colonne Neutre accepte tout. Une colonne Spade ou Clover n'accepte que les Magies et les cartes de sa faction, qui y gagnent +1 ⚔ et +1 🛡. Les créatures ne vont qu'en colonne Neutre.</li>
+      <li><b>⏳ Le temps :</b> <b>15 secondes</b> par tour. À zéro, ton tour se termine tout seul.</li>
+      <li><b>👁 Lire une carte :</b> survole-la pour la voir en grand et savoir ce qu'elle fera, ou clic droit pour l'agrandir.</li>
+    </ol>
+    <div class="regles-bannieres"><div><span class="pale">Tes colonnes</span>${ban(P.moi)}</div><div><span class="pale">Celles de ${echapper(P.adversaire.nom)}</span>${ban(P.adversaire)}</div></div>
+    <p class="regles-qui">${P.actif === "moi" ? "C'est toi qui commences." : `${echapper(P.adversaire.nom)} commence : tu reçois une carte de plus.`}</p>
+    <button class="btn" id="regles-ok">J'ai compris (<span id="regles-n">${LECTURE}</span>)</button>
+  </div>`;
+  document.body.append(v);
+  let n = LECTURE;
+  const fermer = () => {
+    clearInterval(t); v.remove(); lectureRegles = false;
+    tourChrono = P.tour; finChrono = Date.now() + DUREE_TOUR * 1000;
+    dessiner();
+  };
+  const t = setInterval(() => { n--; const el = v.querySelector("#regles-n"); if(el) el.textContent = n; if(n <= 0) fermer(); }, 1000);
+  v.querySelector("#regles-ok").onclick = fermer;
+}
+
+function ouvrirPlateau(partie, { nouvelle = false } = {}){
   $("salon").classList.add("cache");
   $("plateau").classList.remove("cache");
   document.querySelector(".fin-duel")?.remove();
@@ -137,6 +273,7 @@ function ouvrirPlateau(partie){
   survol = null;
   dessiner();
   scrollTo({ top: 0 });
+  if(nouvelle) montrerRegles();
 }
 
 function pion(c, cote){
@@ -187,7 +324,7 @@ let AURA_IDS = new Set();
 function dessinerCamp(cote){
   const J = cote === "moi" ? P.moi : P.adversaire;
   const s = cote === "moi" ? "moi" : "adv";
-  const faction = cote === "moi" ? "clover" : (P.factionAdv || "spade");
+  const faction = cote === "moi" ? (P.factionMoi || "clover") : (P.factionAdv || "spade");
   $(`nom-${s}`).textContent = J.nom;
   $(`pv-${s}`).innerHTML = `<i>♥</i>${Math.max(0, J.pv)}`;
   $(`pv-${s}`).classList.toggle("bas", J.pv <= 8);
@@ -407,6 +544,7 @@ $("plateau").addEventListener("mouseover", (e) => {
 const DUREE_TOUR = 15;
 let finChrono = 0, tourChrono = null, minuteur = null;
 function chrono(monTour){
+  if(lectureRegles){ clearInterval(minuteur); minuteur = null; const c = $("chrono"); if(c) c.textContent = "⏳ 15 s"; return; }
   if(!monTour){ clearInterval(minuteur); minuteur = null; tourChrono = null; $("chrono")?.remove(); return; }
   if(tourChrono !== P.tour){ tourChrono = P.tour; finChrono = Date.now() + DUREE_TOUR * 1000; }
   if(!$("chrono")){ const c = document.createElement("div"); c.id = "chrono"; c.className = "chrono"; document.querySelector(".cote-droit").prepend(c); }
@@ -519,7 +657,7 @@ async function envoyer(a){
   $("fin-tour").disabled = true;
   try{
     if(a.type === "jouer") ui.clic?.();
-    const r = await api("/api/duel/action", { methode: "POST", corps: a });
+    const r = await api(jeu === "jcj" ? "/api/jcj/action" : "/api/duel/action", { methode: "POST", corps: a });
     if(r.tempsEcoule){ annulerMode(); toast("Temps écoulé : ton tour se termine.", true); }
     if(a.type === "finTour") $("plateau").classList.add("tour-adv");
     let tourAdvAnnonce = false;
@@ -529,14 +667,17 @@ async function envoyer(a){
       await pause(260);
     }
     await transition(r.partie);
-    if(a.type === "finTour" && !r.partie.fini) banniere("À toi de jouer !", "moi");
+    if(a.type === "finTour" && !r.partie.fini && r.partie.actif === "moi") banniere("À toi de jouer !", "moi");
     occupe = false;
     dessiner();
-    if(r.partie.fini) finDuel(r.partie, r.recompense);
+    if(r.partie.fini && !(jeu === "jcj" && finAffichee)){ if(jeu === "jcj"){ finAffichee = true; arreterSondage(); } finDuel(r.partie, r.recompense); }
   }catch(err){
     occupe = false;
     toast(err.message, true);
-    try{ const d = await api("/api/duel"); if(d.partie){ P = d.partie; dessiner(); } }catch{}
+    try{
+      if(jeu === "jcj"){ const d = await api("/api/jcj/etat"); if(d.partie){ P = d.partie; dessiner(); } }
+      else{ const d = await api("/api/duel"); if(d.partie){ P = d.partie; dessiner(); } }
+    }catch{}
   }
 }
 
@@ -642,11 +783,12 @@ function finDuel(partie, rec){
     <h2>${gagne ? "Victoire !" : egal ? "Égalité" : "Défaite"}</h2>
     <p class="pale">${gagne ? `Tu as vaincu ${echapper(partie.adversaire.nom)}.` : egal ? "Personne ne l'emporte cette fois." : `${echapper(partie.adversaire.nom)} l'emporte.`}</p>
     ${rec ? `<div class="fin-gain">${rec.poussiere ? `<span><b class="or">+${rec.poussiere} ✧</b> poussière de grimoire</span>` : rec.limite ? "Limite de 10 duels récompensés atteinte aujourd'hui." : "Pas de récompense pour un abandon."}
+      ${rec.classe ? `<span class="fin-cote" style="--rc:${rec.classe.rang.couleur}">${rec.classe.rang.icone} ${rec.classe.rang.nom} · <b>${rec.classe.apres}</b> points <b class="${rec.classe.apres >= rec.classe.avant ? "vert" : "rouge"}">(${rec.classe.apres >= rec.classe.avant ? "+" : ""}${rec.classe.apres - rec.classe.avant})</b></span>${rec.classe.rang.nom !== rec.classe.rangAvant.nom ? `<span class="fin-promo">${rec.classe.apres > rec.classe.avant ? "Promotion" : "Rétrogradation"} : ${rec.classe.rang.nom} !</span>` : ""}` : ""}
       ${gagne && rec.serie > 1 ? `<span class="pale">Série de ${rec.serie} victoires !</span>` : ""}
       ${rec.poussiere && rec.restantes != null ? `<span class="pale petit-texte">Encore ${rec.restantes} duel${rec.restantes > 1 ? "s" : ""} récompensé${rec.restantes > 1 ? "s" : ""} aujourd'hui.</span>` : ""}</div>` : ""}
     <div class="fin-actions">
-      <button class="btn" id="rejouer">⚔ Rejouer</button>
-      <button class="btn sec" id="retour">Changer d'adversaire</button>
+      <button class="btn" id="rejouer">⚔ ${jeu === "jcj" ? "Chercher un autre adversaire" : "Rejouer"}</button>
+      <button class="btn sec" id="retour">${jeu === "jcj" ? "Retour au salon" : "Changer d'adversaire"}</button>
     </div>
   </div>`;
   document.body.append(v);
@@ -656,13 +798,21 @@ function finDuel(partie, rec){
     for(let i = 0; i < 3; i++) setTimeout(() => explosion(b.left + b.width / 2, b.top + b.height / 2, { couleurs: ["#ffd47a", "#fff1b0", "#ffb21f", "#fff"], nombre: 90, force: 10 }), i * 300);
   }else ui.fermer?.();
   if(rec){ majCompte(rec.joueur); afficherNotifs(rec.notifs); }
-  v.querySelector("#rejouer").onclick = async () => { v.remove(); await api("/api/duel/quitter", { methode: "POST", corps: {} }); lancer(dernierChoix.niveau, dernierChoix.deck); };
-  v.querySelector("#retour").onclick = async () => { v.remove(); await api("/api/duel/quitter", { methode: "POST", corps: {} }); salon(); };
+  const quitter = () => jeu === "jcj" ? api("/api/jcj/fermer", { methode: "POST", corps: {} }) : api("/api/duel/quitter", { methode: "POST", corps: {} });
+  v.querySelector("#rejouer").onclick = async () => {
+    v.remove(); await quitter();
+    if(jeu === "jcj"){ jeu = "ia"; P = null; $("plateau").classList.add("cache"); $("salon").classList.remove("cache"); chercherJcj(modeJcj); }
+    else lancer(dernierChoix.niveau, dernierChoix.deck);
+  };
+  v.querySelector("#retour").onclick = async () => { v.remove(); await quitter(); jeu = "ia"; salon(); };
 }
 
 /* ================= démarrage ================= */
+const etatJcj = await api("/api/jcj/etat").catch(() => ({ statut: "aucun" }));
 const enCours = (await api("/api/duel")).partie;
-if(enCours && !enCours.fini) ouvrirPlateau(enCours);
+if(etatJcj.statut === "partie"){ salon(); traiterEtat(etatJcj); }
+else if(etatJcj.statut === "file"){ salon(); traiterEtat(etatJcj); }
+else if(enCours && !enCours.fini) ouvrirPlateau(enCours);
 else{
   if(enCours) await api("/api/duel/quitter", { methode: "POST", corps: {} });
   salon();

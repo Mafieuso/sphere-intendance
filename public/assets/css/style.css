@@ -1855,3 +1855,55 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
 .fiche-lignes .fi{ flex: none; width: 1.4em; text-align: center; }
 .fiche-cote .vert{ color: #6ff0a8; } .fiche-cote .rouge{ color: #ff6b7d; }
 .mini-ban{ --bc: #c9b27c; font-style: normal; color: var(--bc); text-shadow: 0 0 6px var(--bc); }
+
+/* ================= RÈGLES EN DÉBUT DE PARTIE ================= */
+.regles-debut{ position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: #06050acc; backdrop-filter: blur(4px); animation: fondu .3s; }
+.regles-boite{ width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 24px 28px; border-radius: 20px; text-align: center;
+  background: radial-gradient(120% 60% at 50% 0%, #2a2033, #0e0b12 70%); border: 1px solid #c9b27c55; box-shadow: 0 0 0 1px #000, 0 30px 80px #000, 0 0 60px #ffd47a22; animation: regles-entre .4s cubic-bezier(.2,1.2,.4,1); }
+@keyframes regles-entre{ from{ transform: translateY(20px) scale(.96); opacity: 0; } }
+.regles-sur{ font: 700 .72rem "Cinzel"; letter-spacing: .18em; text-transform: uppercase; color: #c9b27c; }
+.regles-boite h2{ margin: 4px 0 14px; font: 700 1.6rem "Cinzel"; color: #ffe9b0; }
+.regles-liste{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; text-align: left; font-size: .98rem; line-height: 1.35; }
+.regles-liste li{ padding: 7px 12px; border-radius: 10px; background: #ffffff07; border-left: 3px solid #ffd47a66; }
+.regles-liste b:first-child{ color: #ffd47a; }
+.regles-bannieres{ display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 24px; margin: 14px 0 6px; }
+.regles-bannieres > div{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: .9rem; }
+.regles-bannieres .rb{ --bc: #c9b27c; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--bc); color: color-mix(in srgb, var(--bc) 70%, #fff); background: color-mix(in srgb, var(--bc) 15%, #0c0a10); }
+.regles-qui{ margin: 10px 0 14px; font: 700 1rem "Cinzel"; color: #b9ffd6; }
+@keyframes fondu{ from{ opacity: 0; } }
+
+/* ================= JOUEUR CONTRE JOUEUR ================= */
+.jcj-zone{ display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; margin: 12px 0 26px; }
+.jcj-modes{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.jcj-mode{ --rc: #ffd47a; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 22px 18px; border-radius: 18px; cursor: pointer; text-align: center; color: inherit; font: inherit;
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--rc) 22%, #171220), #0d0a12 70%); border: 1px solid color-mix(in srgb, var(--rc) 45%, transparent);
+  box-shadow: 0 10px 30px #0008; transition: transform .2s, box-shadow .2s; }
+.jcj-mode:hover{ transform: translateY(-4px); box-shadow: 0 16px 40px #000a, 0 0 30px color-mix(in srgb, var(--rc) 35%, transparent); }
+.jcj-mode.m-amical{ --rc: #6fb8ff; }
+.jcj-mode b{ font: 700 1.25rem "Cinzel"; color: #fff3d6; }
+.jcj-icone{ font-size: 2.6rem; line-height: 1; color: var(--rc); text-shadow: 0 0 18px var(--rc); }
+.jcj-rang{ font: 600 1rem "Cinzel"; color: var(--rc); }
+.jcj-rang b{ font-size: 1.15rem; }
+.jcj-gain{ font-size: .9rem; }
+.jcj-file{ font-size: .82rem; color: #6ff0a8; }
+.jcj-classement h3{ margin: 0 0 8px; font: 700 1.05rem "Cinzel"; color: #ffe9b0; }
+.jcj-classement ol{ list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.jcj-classement li{ display: grid; grid-template-columns: 1.6em 1.6em 1fr auto; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; background: #ffffff06; }
+.jcj-classement li:nth-child(1) .cl-place{ color: #ffd47a; } .jcj-classement li:nth-child(2) .cl-place{ color: #d7dde4; } .jcj-classement li:nth-child(3) .cl-place{ color: #d69a62; }
+.cl-place{ font: 700 .9rem "Cinzel"; color: var(--pale); text-align: center; }
+.cl-rang{ color: var(--rc); text-shadow: 0 0 8px var(--rc); text-align: center; }
+.cl-elo{ font: 700 .95rem "Cinzel"; color: #ffe9b0; }
+.jcj-classement b{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+@media (max-width: 860px){ .jcj-zone{ grid-template-columns: 1fr; } }
+@media (max-width: 560px){ .jcj-modes{ grid-template-columns: 1fr; } }
+
+.recherche-jcj{ position: fixed; inset: 0; z-index: 210; display: grid; place-items: center; padding: 16px; background: #06050add; backdrop-filter: blur(5px); animation: fondu .3s; }
+.recherche-boite{ text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.recherche-boite h2{ margin: 10px 0 0; font: 700 1.5rem "Cinzel"; color: #ffe9b0; }
+.recherche-anneau{ width: 130px; height: 130px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.recherche-anneau::before{ content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #ffd47a22; border-top-color: #ffd47a; animation: tourne 1.1s linear infinite; box-shadow: 0 0 30px #ffd47a33; }
+.recherche-anneau span{ font-size: 3rem; color: #ffd47a; text-shadow: 0 0 20px #ffd47a; animation: aura-souffle 1.6s ease-in-out infinite; }
+@keyframes tourne{ to{ transform: rotate(1turn); } }
+.fin-cote{ --rc: #ffd47a; font: 600 1.05rem "Cinzel"; color: var(--rc); }
+.fin-cote .vert{ color: #6ff0a8; } .fin-cote .rouge{ color: #ff6b7d; }
+.fin-promo{ font: 700 1.2rem "Cinzel"; color: #fff3c8; text-shadow: 0 0 14px #ffd47a; animation: regles-entre .5s; }

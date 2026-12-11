@@ -195,7 +195,7 @@ function piocher(e, cote, silencieux = false){
     return null;
   }
   J.main.push({ ...c, uid: e.uid++ });
-  if(!silencieux && cote === "j") noter(e, `Tu pioches ${c.nom}.`, { cote, type: "pioche" });
+  if(!silencieux) noter(e, `Tu pioches ${c.nom}.`, { cote, type: "pioche", prive: cote });
   return c;
 }
 
@@ -268,7 +268,7 @@ function verifierFin(e){
   if(j || ia){
     e.fini = true;
     e.gagnant = j && ia ? null : j ? "ia" : "j";
-    noter(e, e.gagnant === "j" ? "Victoire !" : e.gagnant === "ia" ? "Défaite…" : "Égalité.", { type: "fin" });
+    noter(e, e.gagnant ? `${e.joueurs[e.gagnant].nom} remporte le duel !` : "Égalité.", { type: "fin" });
   }else if(e.tour > LIMITES.tourMax){
     e.fini = true; e.gagnant = null;
     noter(e, "Le duel s'éternise : égalité.", { type: "fin" });
@@ -518,12 +518,13 @@ export function vue(e, pour = "j"){
   return {
     tour: e.tour, actif: e.actif === pour ? "moi" : "adversaire", fini: e.fini,
     gagnant: e.gagnant == null ? null : e.gagnant === pour ? "moi" : "adversaire",
-    niveau: e.niveau, entrainement: e.entrainement, factionAdv: pour === "j" ? (e.factionIA || null) : null,
+    niveau: e.niveau, entrainement: e.entrainement, factionAdv: e.factions?.[ad] || (pour === "j" ? (e.factionIA || null) : null), factionMoi: e.factions?.[pour] || null,
+    /* le journal est réécrit du point de vue du lecteur : « j » = lui, « ia » = son adversaire */
     moi: { nom: J.nom, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
       terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),
       main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c), effet: EFFETS_MAGIE[c.id]?.texte || null })) },
     adversaire: { nom: A.nom, colonnes: A.colonnes, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,
       terrain: A.terrain.map(creature(ad)), soutiens: A.soutiens.map(soutien(false)), auras: auras(A) },
-    journal: e.journal.filter(l => !l.prive || l.prive === pour).slice(-25)
+    journal: e.journal.filter(l => !l.prive || l.prive === pour).slice(-25).map(l => l.cote ? { ...l, cote: l.cote === pour ? "j" : "ia" } : l)
   };
 }

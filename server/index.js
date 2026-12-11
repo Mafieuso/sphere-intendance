@@ -13,6 +13,7 @@ import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
+import { routesJcj } from "./duel/jcj.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
@@ -86,6 +87,7 @@ routesSteam(app);
 app.use("/api", session);
 const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, texte, joueurPublic });
 routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
+routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 
 /* ---------- public ---------- */
 app.get("/api/regles", asyncRoute(async (req, res) => {

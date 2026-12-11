@@ -1,0 +1,275 @@
+/* Duels entre joueurs : file d'attente, parties, classement.
+   - « amical » : n'importe quel deck valide (ou celui d'initiation), pas de cote.
+   - « classe » : ton propre deck, la cote (Elo) monte ou descend.
+   Le joueur qui commence occupe la place « j », l'autre la place « ia » du moteur.
+   Chaque navigateur interroge /api/jcj/etat toutes les secondes et demie ;
+   le serveur termine lui-même le tour d'un joueur qui dépasse 15 secondes. */
+import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides } from "./moteur.js";
+import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
+import { progresser, jourDe } from "../progression.js";
+
+export const RANGS_CLASSE = [
+  { min: 0, nom: "Bronze", icone: "🜃", couleur: "#c0814a" },
+  { min: 1100, nom: "Argent", icone: "🜄", couleur: "#c8d2dc" },
+  { min: 1200, nom: "Or", icone: "🜂", couleur: "#ffd47a" },
+  { min: 1350, nom: "Platine", icone: "✧", couleur: "#7fe6d6" },
+  { min: 1500, nom: "Diamant", icone: "◆", couleur: "#7fb8ff" },
+  { min: 1700, nom: "Légende", icone: "♛", couleur: "#ff7ae6" }
+];
+export const rangDe = (elo) => [...RANGS_CLASSE].reverse().find(r => elo >= r.min);
+export const COTE_DEPART = 1000;
+
+/* Nouvelle cote après une partie. K plus fort pendant les 10 premières parties. */
+export function nouvelleCote(a, b, score, joues = 99){
+  const attendu = 1 / (1 + 10 ** ((b - a) / 400));
+  const k = joues < 10 ? 48 : 32;
+  return Math.round(a + k * (score - attendu));
+}
+
+const GAINS = { amical: { gain: 25, perte: 6 }, classe: { gain: 35, perte: 8 } };
+const PARTIES_RECOMPENSEES = 10;
+const DUREE_TOUR = 15000, MARGE = 5000, PAR_ETAPE = 1600, LECTURE_REGLES = 25000;
+const PERIME = 12000;            /* un joueur de la file qui ne s'est pas manifesté depuis 12 s est retiré */
+const ABSENCES_MAX = 3;          /* 3 tours manqués d'affilée = défaite */
+
+const autre = (c) => c === "j" ? "ia" : "j";
+const factionDe = (cartes) => {
+  const n = { spade: 0, clover: 0 };
+  for(const c of cartes) if(n[c.faction] != null) n[c.faction]++;
+  return n.spade >= n.clover ? (n.spade ? "spade" : "clover") : "clover";
+};
+
+export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic }){
+  const catalogue = async () => (await col("cartes").find({ actif: true }));
+  const lancerChrono = (e, etapes = 0, extra = 0) => { e.limiteTour = Date.now() + DUREE_TOUR + MARGE + etapes * PAR_ETAPE + extra; };
+  const vueJcj = (m, cote) => ({ ...vue(m.e, cote), mode: m.mode, seq: m.e.seq || 0,
+    resteMs: m.e.actif === cote && !m.e.fini && m.e.limiteTour ? Math.max(0, Math.min(DUREE_TOUR, m.e.limiteTour - MARGE - Date.now())) : null,
+    coteAdv: m.cotes?.[autre(cote)] ?? null });
+  const coteDe = (m, steamId) => m.a === steamId ? "j" : m.b === steamId ? "ia" : null;
+  const classeDe = (j) => j.classe || { elo: COTE_DEPART, joues: 0, gagnes: 0, serie: 0, pic: COTE_DEPART };
+
+  async function partieDe(steamId){
+    const p = await col("jcj_joueurs").get(steamId);
+    if(!p?.match) return null;
+    const m = await col("jcj").get(p.match);
+    return m && coteDe(m, steamId) ? m : null;
+  }
+
+  /* Tour dépassé : le serveur le termine. Trois de suite et le joueur perd. */
+  function verifierTemps(m){
+    const e = m.e;
+    if(e.fini || !e.limiteTour || Date.now() <= e.limiteTour) return false;
+    const cote = e.actif;
+    e.absences = { j: 0, ia: 0, ...(e.absences || {}) };
+    e.absences[cote] = (e.absences[cote] || 0) + 1;
+    e.journal.push({ t: `Temps écoulé pour ${e.joueurs[cote].nom}.`, tour: e.tour, type: "effet" });
+    if(e.absences[cote] >= ABSENCES_MAX){
+      e.fini = true; e.gagnant = autre(cote); e.abandon = cote;
+      e.journal.push({ t: `${e.joueurs[cote].nom} ne joue plus : ${e.joueurs[autre(cote)].nom} remporte le duel !`, tour: e.tour, type: "fin" });
+    }else{
+      finirTour(e, cote);
+      lancerChrono(e, 3);
+    }
+    e.seq = (e.seq || 0) + 1;
+    return true;
+  }
+
+  /* Fin de partie : cote, statistiques et poussière pour les deux joueurs, une seule fois. */
+  async function finaliser(m){
+    const e = m.e;
+    if(!e.fini || e.recompenses) return;
+    e.recompenses = {};
+    const ids = { j: m.a, ia: m.b };
+    const avant = {};
+    for(const c of ["j", "ia"]) avant[c] = classeDe(await obtenirJoueur(ids[c])).elo;
+    for(const c of ["j", "ia"]){
+      e.recompenses[c] = await sousVerrou(ids[c], async () => {
+        const j = await obtenirJoueur(ids[c]);
+        const gagne = e.gagnant === c, egal = e.gagnant == null;
+        const s = j.jcj ||= { joues: 0, gagnes: 0, serie: 0, meilleureSerie: 0, jour: null, recompensees: 0 };
+        const jour = jourDe();
+        if(s.jour !== jour){ s.jour = jour; s.recompensees = 0; }
+        s.joues++;
+        if(gagne){ s.gagnes++; s.serie++; s.meilleureSerie = Math.max(s.meilleureSerie, s.serie); } else s.serie = 0;
+        let poussiere = 0;
+        const limite = s.recompensees >= PARTIES_RECOMPENSEES;
+        if(!limite && e.abandon !== c && !egal){
+          poussiere = gagne ? GAINS[m.mode].gain : GAINS[m.mode].perte;
+          if(gagne && m.initiation?.[c]) poussiere = Math.ceil(poussiere / 2);
+          s.recompensees++;
+          j.poussiere = (j.poussiere || 0) + poussiere;
+        }
+        let classe = null;
+        if(m.mode === "classe"){
+          const k = j.classe = classeDe(j);
+          const ancien = k.elo;
+          k.elo = Math.max(0, nouvelleCote(ancien, avant[autre(c)], gagne ? 1 : egal ? .5 : 0, k.joues));
+          k.joues++;
+          if(gagne){ k.gagnes++; k.serie = (k.serie || 0) + 1; } else k.serie = 0;
+          k.pic = Math.max(k.pic || COTE_DEPART, k.elo);
+          classe = { avant: ancien, apres: k.elo, rang: rangDe(k.elo), rangAvant: rangDe(ancien) };
+        }
+        const notifs = gagne ? progresser(j, "duel") : [];
+        await col("joueurs").put(j);
+        return { gagne, poussiere, limite, serie: s.serie, classe, notifs, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
+      });
+    }
+  }
+
+  /* Deux joueurs compatibles dans la file : la partie commence. */
+  async function apparier(){
+    return sousVerrou("jcj-file", async () => {
+      const maintenant = Date.now();
+      const file = [];
+      for(const x of await col("jcj_file").find()){
+        if(maintenant - x.vu > PERIME) await col("jcj_file").del(x._id);
+        else file.push(x);
+      }
+      file.sort((a, b) => a.depuis - b.depuis);
+      for(let i = 0; i < file.length; i++) for(let k = i + 1; k < file.length; k++){
+        const A = file[i], B = file[k];
+        if(A.mode !== B.mode || A._id === B._id) continue;
+        if(A.mode === "classe"){
+          const attente = (maintenant - Math.min(A.depuis, B.depuis)) / 1000;
+          if(attente < 60 && Math.abs(A.elo - B.elo) > 150 + attente * 10) continue;
+        }
+        await creerPartie(A, B);
+        return true;
+      }
+      return false;
+    });
+  }
+
+  async function creerPartie(A, B){
+    const cat = await catalogue();
+    const parId = Object.fromEntries(cat.map(c => [c._id, c]));
+    const [premier, second] = Math.random() < .5 ? [A, B] : [B, A];
+    const deck = (x) => x.ids.map(id => parId[id]).filter(Boolean);
+    const e = creerDuel({ deckJ: deck(premier), deckIA: deck(second), nomJ: premier.nom, nomIA: second.nom, niveau: "jcj",
+      colonnesJ: premier.colonnes, colonnesIA: second.colonnes });
+    e.catalogue = Object.fromEntries([...premier.ids, ...second.ids].filter(id => parId[id]).map(id => [id, fiche(parId[id])]));
+    e.factions = { j: factionDe(deck(premier)), ia: factionDe(deck(second)) };
+    e.seq = 1;
+    lancerChrono(e, 0, LECTURE_REGLES);
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const m = { _id: id, e, a: premier._id, b: second._id, mode: A.mode, cree: Date.now(),
+      initiation: { j: premier.initiation, ia: second.initiation },
+      cotes: A.mode === "classe" ? { j: premier.elo, ia: second.elo } : null };
+    await col("jcj").put(m);
+    for(const x of [A, B]){
+      await col("jcj_joueurs").put({ _id: x._id, match: id });
+      await col("jcj_file").del(x._id);
+    }
+    return m;
+  }
+
+  /* ---------- routes ---------- */
+  app.get("/api/jcj/infos", connecte, asyncRoute(async (req, res) => {
+    const j = await obtenirJoueur(req.session.steamId);
+    const k = classeDe(j);
+    const file = (await col("jcj_file").find()).filter(x => Date.now() - x.vu < PERIME);
+    res.json({ classe: { ...k, rang: rangDe(k.elo) }, jcj: j.jcj || { joues: 0, gagnes: 0, serie: 0 }, rangs: RANGS_CLASSE,
+      enFile: { amical: file.filter(x => x.mode === "amical").length, classe: file.filter(x => x.mode === "classe").length } });
+  }));
+
+  app.get("/api/jcj/classement", asyncRoute(async (req, res) => {
+    const tous = (await col("joueurs").find()).filter(j => j.classe?.joues > 0);
+    tous.sort((a, b) => b.classe.elo - a.classe.elo);
+    res.json({ classement: tous.slice(0, 25).map((j, i) => ({ place: i + 1, steamId: j._id, nom: j.nom || "Inconnu", elo: j.classe.elo,
+      rang: rangDe(j.classe.elo), joues: j.classe.joues, gagnes: j.classe.gagnes })) });
+  }));
+
+  app.post("/api/jcj/file", connecte, asyncRoute(async (req, res) => {
+    const id = req.session.steamId;
+    const mode = req.body?.mode === "classe" ? "classe" : "amical";
+    const initiation = mode === "amical" && req.body?.deck === "initiation";
+    const r = await sousVerrou("jcj-file", async () => {
+      if(await partieDe(id).then(m => m && !m.e.fini)) return { erreur: "Tu as déjà une partie en cours." };
+      const [j, cat] = await Promise.all([obtenirJoueur(id), catalogue()]);
+      let ids;
+      if(initiation) ids = deckInitiation(cat);
+      else{
+        ids = j.deck || [];
+        const erreurs = verifierDeck(ids, cat, exemplaires(j.collection));
+        if(erreurs.length) return { erreur: mode === "classe" ? `Le classé se joue avec ton propre deck : ${erreurs[0]}` : erreurs[0] };
+      }
+      await col("jcj_file").put({ _id: id, mode, ids, initiation, colonnes: colonnesValides(req.body?.colonnes),
+        nom: j.nom || "Joueur", elo: classeDe(j).elo, depuis: Date.now(), vu: Date.now() });
+      return { ok: true };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    await apparier();
+    res.json(await etat(id));
+  }));
+
+  app.post("/api/jcj/quitter-file", connecte, asyncRoute(async (req, res) => {
+    await sousVerrou("jcj-file", () => col("jcj_file").del(req.session.steamId));
+    res.json({ ok: true });
+  }));
+
+  async function etat(id){
+    const m = await partieDe(id);
+    if(m){
+      return sousVerrou("jcj:" + m._id, async () => {
+        const k = await col("jcj").get(m._id);
+        if(verifierTemps(k)){ await finaliser(k); await col("jcj").put(k); }
+        const cote = coteDe(k, id);
+        return { statut: "partie", partie: vueJcj(k, cote), recompense: k.e.fini ? k.e.recompenses?.[cote] || null : null };
+      });
+    }
+    const f = await col("jcj_file").get(id);
+    if(f){
+      f.vu = Date.now();
+      await col("jcj_file").put(f);
+      if(await apparier()) return etat(id);
+      return { statut: "file", mode: f.mode, depuis: f.depuis };
+    }
+    return { statut: "aucun" };
+  }
+
+  app.get("/api/jcj/etat", connecte, asyncRoute(async (req, res) => res.json(await etat(req.session.steamId))));
+
+  app.post("/api/jcj/action", connecte, asyncRoute(async (req, res) => {
+    const id = req.session.steamId;
+    const m0 = await partieDe(id);
+    if(!m0) return erreur(res, 400, "Aucune partie en cours.");
+    const r = await sousVerrou("jcj:" + m0._id, async () => {
+      const m = await col("jcj").get(m0._id);
+      const e = m.e, cote = coteDe(m, id);
+      let a = req.body || {};
+      if(a.type !== "abandon" && verifierTemps(m)){
+        await finaliser(m); await col("jcj").put(m);
+        return { partie: vueJcj(m, cote), etapes: [], tempsEcoule: true, recompense: e.fini ? e.recompenses?.[cote] : null };
+      }
+      const etapes = [];
+      let res1;
+      if(a.type === "abandon"){
+        if(e.fini) return { erreur: "Le duel est déjà terminé." };
+        e.fini = true; e.gagnant = autre(cote); e.abandon = cote;
+        e.journal.push({ t: `${e.joueurs[cote].nom} abandonne : ${e.joueurs[autre(cote)].nom} remporte le duel !`, tour: e.tour, type: "fin" });
+        res1 = { ok: true };
+      }else{
+        const tour = e.tour;
+        e.observe = true;
+        observerEtapes((x) => etapes.push({ ...vue(x, cote), mode: m.mode }));
+        try{ res1 = action(e, cote, a); } finally{ observerEtapes(null); e.observe = false; }
+        if(res1.erreur) return { erreur: res1.erreur };
+        e.absences = { ...(e.absences || {}), [cote]: 0 };
+        if(e.tour !== tour) lancerChrono(e, etapes.length);
+      }
+      e.seq = (e.seq || 0) + 1;
+      await finaliser(m);
+      await col("jcj").put(m);
+      return { partie: vueJcj(m, cote), etapes, recompense: e.fini ? e.recompenses?.[cote] : null };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    res.json(r);
+  }));
+
+  /* Le joueur a vu l'écran de fin : il peut relancer une recherche. */
+  app.post("/api/jcj/fermer", connecte, asyncRoute(async (req, res) => {
+    const m = await partieDe(req.session.steamId);
+    if(m && m.e.fini) await col("jcj_joueurs").del(req.session.steamId);
+    res.json({ ok: true });
+  }));
+}
