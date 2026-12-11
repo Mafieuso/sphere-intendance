@@ -1,44 +1,56 @@
 /* Moteur des duels : règles, effets des cartes, tours.
    Tout se joue sur le serveur ; le navigateur ne reçoit qu'une « vue »
-   (la main et la pioche adverses restent cachées).
+   (la main, la pioche et les pièges adverses restent cachés).
 
-   Règles :
-   - 20 points de vie, deck de 20 cartes, 3 cartes en main (4 pour le second joueur) ;
-   - chaque tour : +1 mana max (10 au plus), mana rechargé, 1 carte piochée ;
-     pioche vide : fatigue (1, puis 2, puis 3… dégâts) ;
-   - 3 lignes par joueur, face à face : un personnage par ligne, 1 Lieu, 1 Piège caché, 8 cartes en main ;
-   - à la fin de son tour, chaque personnage frappe la carte en face dans sa ligne,
-     ou le joueur adverse si la ligne d'en face est vide (pas de riposte) ;
-   - un personnage posé ce tour-ci ne frappe pas encore (sauf Lancelot) ;
-   - la défense sert de points de vie : à 0, la carte est détruite. */
+   La table : chaque joueur a 3 colonnes de 3 cases (9 cartes au plus).
+   - rang 0 = l'avant, tourné vers le centre ; rangs 1 et 2 = derrière.
+   - Seul le personnage à l'avant d'une colonne frappe, à la fin du tour de son joueur :
+     il frappe le personnage à l'avant de la colonne d'en face, ou le joueur si elle est vide.
+   - Quand l'avant meurt, le personnage suivant de la colonne avance.
+   - Magies et Lieux se posent derrière (rangs 1 et 2) et agissent tant qu'ils restent en jeu :
+     une Magie renforce l'avant de sa colonne ou affaiblit l'avant d'en face, un Lieu renforce sa faction.
+   - 25 points de vie, deck de 20, mana +1 par tour (10 au plus), fatigue quand la pioche est vide. */
 import { RARETES } from "../regles.js";
 
-export const LIMITES = { pv: 25, mana: 10, terrain: 3, main: 8, tourMax: 80 };
-export const LIGNES = 3;
-export const VERSION_DUEL = 2;
+export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
+export const COLONNES = 3, RANGS = 3;
+export const VERSION_DUEL = 3;
+const ORDRE = Object.fromEntries(RARETES.map(r => [r.id, r.ordre]));
 
 /* Cartes dont le pouvoir s'étend à toute la table : affichées comme des auras. */
 export const AURAS = {
-  "voxaris-zogratis": { nom: "Couronne des Zogratis", couleur: "#ff3cf0", portee: "deux" },
-  "charles-kira-clover": { nom: "Décret royal", couleur: "#fff1b0", portee: "allie" },
-  "mal-zahareth": { nom: "Faim du Trône", couleur: "#ff2d55", portee: "adverse" },
-  "rowan-vengeance": { nom: "Conseil de guerre", couleur: "#ff3cf0", portee: "allie" },
-  "merydvia-zogratis": { nom: "Brasier secret", couleur: "#ff6a2c", portee: "allie" },
-  "golem": { nom: "Inébranlable", couleur: "#c08a45", portee: "allie" },
-  "suo-agatsume": { nom: "Vigilance", couleur: "#9fd8ff", portee: "allie" },
-  "fidele-sombre-2": { nom: "Ferveur ardente", couleur: "#8b5cf6", portee: "allie" },
-  "chevalier-mage-2": { nom: "Formation", couleur: "#4fc27f", portee: "allie" }
+  "voxaris-zogratis": { nom: "Couronne des Zogratis", couleur: "#ff3cf0" },
+  "charles-kira-clover": { nom: "Décret royal", couleur: "#fff1b0" },
+  "mal-zahareth": { nom: "Faim du Trône", couleur: "#ff2d55" },
+  "rowan-vengeance": { nom: "Conseil de guerre", couleur: "#ff3cf0" },
+  "merydvia-zogratis": { nom: "Brasier secret", couleur: "#ff6a2c" },
+  "golem": { nom: "Inébranlable", couleur: "#c08a45" },
+  "suo-agatsume": { nom: "Vigilance", couleur: "#9fd8ff" },
+  "fidele-sombre-2": { nom: "Ferveur ardente", couleur: "#8b5cf6" },
+  "chevalier-mage-2": { nom: "Formation", couleur: "#4fc27f" }
 };
+
+/* Effet durable de chaque Magie posée derrière une colonne. */
+export const EFFETS_MAGIE = {
+  "magie-terre":    { allie: { def: 2 }, texte: "+2 🛡 à l'avant de la colonne" },
+  "magie-feu":      { allie: { atk: 2 }, texte: "+2 ⚔ à l'avant de la colonne" },
+  "magie-lumiere":  { allie: { atk: 1, def: 1 }, texte: "+1 ⚔ et +1 🛡 à l'avant de la colonne" },
+  "magie-eau":      { soin: 2, texte: "soigne l'avant de la colonne de 2 chaque tour" },
+  "magie-vent":     { adverse: { atk: -1, def: -1 }, texte: "−1 ⚔ et −1 🛡 à l'avant d'en face" },
+  "magie-tenebres": { adverse: { atk: -2 }, texte: "−2 ⚔ à l'avant d'en face" },
+  "magie-temps":    { double: true, texte: "l'avant de la colonne frappe deux fois, une seule fois" },
+  "magie-piege":    { piege: true, texte: "piège caché : stoppe la première frappe d'en face" }
+};
+
 let rappelEtape = null;
 /* fonction appelée après chaque frappe d'une partie observée (pour animer côté navigateur) */
 export function observerEtapes(f){ rappelEtape = f; }
 const etape = (e) => { if(e.observe && rappelEtape) rappelEtape(e); };
-const ORDRE = Object.fromEntries(RARETES.map(r => [r.id, r.ordre]));
 
 /* ---------- utilitaires ---------- */
 const autre = (cote) => cote === "j" ? "ia" : "j";
-const est = (c, id) => c && c.id === id;
-const commence = (c, debut) => c && c.id.startsWith(debut);
+const est = (c, id) => !!c && c.id === id;
+const commence = (c, debut) => !!c && c.id.startsWith(debut);
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
 
@@ -49,12 +61,64 @@ export const fiche = (c) => ({
   attaque: c.attaque ?? 0, defense: c.defense ?? 0, image: c.image || null
 });
 
+/* ---------- la table ---------- */
+export const avant = (J, col) => J.terrain.find(x => x.ligne === col && x.rang === 0) || null;
+export const enFace = (e, cote, c) => avant(e.joueurs[autre(cote)], c.ligne);
+const occupee = (J, col, rang) => J.terrain.some(x => x.ligne === col && x.rang === rang) || J.soutiens.some(x => x.ligne === col && x.rang === rang);
+const magiesDe = (J, col, id = null) => J.soutiens.filter(s => s.ligne === col && s.type === "magie" && (!id || s.id === id));
+
+/* Case où un personnage arrive dans une colonne : la plus proche de l'avant. */
+export function caseArrivee(J, col){
+  for(let r = 0; r < RANGS; r++) if(!occupee(J, col, r)) return r;
+  return null;
+}
+/* Cases libres derrière, pour une Magie ou un Lieu. */
+export function casesSoutien(J){
+  const t = [];
+  for(let col = 0; col < COLONNES; col++) for(let r = 1; r < RANGS; r++) if(!occupee(J, col, r)) t.push({ ligne: col, rang: r });
+  return t;
+}
+export function posesPersonnage(J){
+  const t = [];
+  for(let col = 0; col < COLONNES; col++){ const r = caseArrivee(J, col); if(r != null) t.push({ ligne: col, rang: r }); }
+  return t;
+}
+
+/* Fait avancer les personnages vers l'avant de chaque colonne. */
+function avancer(e){
+  for(const cote of ["j", "ia"]){
+    const J = e.joueurs[cote];
+    for(let col = 0; col < COLONNES; col++){
+      const persos = J.terrain.filter(x => x.ligne === col).sort((a, b) => a.rang - b.rang);
+      const libres = [0, 1, 2].filter(r => !J.soutiens.some(s => s.ligne === col && s.rang === r));
+      persos.forEach((p, i) => {
+        if(libres[i] != null && libres[i] < p.rang){
+          if(libres[i] === 0) noter(e, `${p.nom} avance au front.`, { cote, type: "avance", uid: p.uid });
+          p.rang = libres[i];
+        }
+      });
+    }
+  }
+}
+
 /* ---------- statistiques en jeu (auras comprises) ---------- */
 function controle(J, filtre){ return J.terrain.filter(filtre).length + (J.lieu && filtre(J.lieu) ? 1 : 0); }
+function bonusMagies(e, cote, c, cle){
+  if(c.rang !== 0) return 0;
+  const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
+  let n = 0;
+  for(const m of magiesDe(J, c.ligne)){
+    const ef = EFFETS_MAGIE[m.id]?.allie;
+    if(ef?.[cle]) n += ef[cle] + (cle === "atk" && m.id === "magie-feu" ? J.terrain.filter(x => est(x, "merydvia-zogratis")).length : 0)
+      + (cle === "def" && m.id === "magie-terre" && c.magie === "Terre" ? 1 : 0);
+  }
+  for(const m of magiesDe(A, c.ligne)){ const ef = EFFETS_MAGIE[m.id]?.adverse; if(ef?.[cle]) n += ef[cle]; }
+  return n;
+}
 
 export function attaqueDe(e, cote, c){
   const J = e.joueurs[cote];
-  let a = c.atk + c.temp.reduce((s, t) => s + (t.atk || 0), 0);
+  let a = c.atk + c.temp.reduce((s, t) => s + (t.atk || 0), 0) + bonusMagies(e, cote, c, "atk");
   if(est(c, "mal-zahareth") && J.terrain.some(x => est(x, "voxaris-zogratis"))) a += 3;
   if(est(c, "shigi-akawa") && J.terrain.some(x => est(x, "shinta-akawa"))) a += 2;
   if(est(c, "fidele-sombre-3") && controle(J, x => x !== c && x.faction === "spade")) a += 1;
@@ -62,13 +126,14 @@ export function attaqueDe(e, cote, c){
   if(est(c, "chevalier-mage-novice-3") && controle(J, x => x.faction === "clover" && ORDRE[x.rarete] >= 3)) a += 1;
   if(est(c, "chevalier-mage-2")) a += J.terrain.filter(x => commence(x, "chevalier-mage-novice")).length;
   if(est(J.lieu, "royaume-de-spade") && c.faction === "spade") a += 1;
+  if(c.faction === "spade") a += 2 * J.terrain.filter(x => x !== c && est(x, "voxaris-zogratis")).length;
   if(c.faction === "clover") a += J.terrain.filter(x => est(x, "charles-kira-clover")).length;
   return Math.max(0, a);
 }
 
 export function defenseMaxDe(e, cote, c){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
-  let d = c.def + c.temp.reduce((s, t) => s + (t.def || 0), 0);
+  let d = c.def + c.temp.reduce((s, t) => s + (t.def || 0), 0) + bonusMagies(e, cote, c, "def");
   if(c.faction === "clover") d -= A.terrain.filter(x => est(x, "voxaris-zogratis")).length;
   if(c.faction === "clover") d += 2 * J.terrain.filter(x => est(x, "charles-kira-clover")).length;
   if(est(c, "shinta-akawa") && J.terrain.some(x => est(x, "shigi-akawa"))) d += 2;
@@ -90,7 +155,7 @@ export function coutDe(e, cote, carte){
 /* ---------- création ---------- */
 export function creerDuel({ deckJ, deckIA, nomJ, nomIA, niveau, entrainement = false, alea = Math.random }){
   const joueur = (nom, deck) => ({ nom, pv: LIMITES.pv, manaMax: 0, mana: 0, pioche: melanger(deck.map(fiche), alea),
-    main: [], terrain: [], lieu: null, secret: null, cimetiere: [], fatigue: 0, xonnoth: false });
+    main: [], terrain: [], soutiens: [], lieu: null, cimetiere: [], fatigue: 0, xonnoth: false });
   const e = { version: VERSION_DUEL, tour: 1, actif: "j", fini: false, gagnant: null, niveau, entrainement, uid: 1, journal: [],
     joueurs: { j: joueur(nomJ, deckJ), ia: joueur(nomIA, deckIA) }, debut: Date.now() };
   for(let i = 0; i < 3; i++) piocher(e, "j", true);
@@ -136,15 +201,12 @@ function infliger(e, cote, c, montant, { source = null, coteSource = null, comba
   m = Math.max(0, m);
   if(!m) return 0;
   c.blessures += m;
-  if(source){ c.dernierCoup = { uid: source.uid, cote: coteSource }; }
+  if(source) c.dernierCoup = { uid: source.uid, cote: coteSource };
   if(combat && est(source, "serpent")) c.poison = coteSource;
   return m;
 }
 
-function blesserHeros(e, cote, n){
-  if(n <= 0) return;
-  e.joueurs[cote].pv -= n;
-}
+function blesserHeros(e, cote, n){ if(n > 0) e.joueurs[cote].pv -= n; }
 
 function trouver(e, uid){
   for(const cote of ["j", "ia"]){
@@ -159,9 +221,7 @@ function retirerDuTerrain(e, cote, c, cause){
   J.terrain = J.terrain.filter(x => x !== c);
   J.cimetiere.push(c.id);
   noter(e, `${c.nom} est détruit${cause ? " " + cause : ""}.`, { cote, type: "mort", uid: c.uid });
-  /* Xonnoth grandit à chaque carte détruite */
   for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain) if(est(x, "xonnoth")){ x.atk += 1; x.def += 1; }
-  /* Derniers souffles */
   const tueur = c.dernierCoup && trouver(e, c.dernierCoup.uid);
   if(est(c, "mal-zahareth") && tueur){
     infliger(e, tueur.cote, tueur.c, 3);
@@ -174,7 +234,7 @@ function retirerDuTerrain(e, cote, c, cause){
 }
 
 export function resoudreMorts(e){
-  for(let garde = 0; garde < 20; garde++){
+  for(let garde = 0; garde < 30; garde++){
     let mort = null;
     for(const cote of ["j", "ia"]){
       const c = e.joueurs[cote].terrain.find(x => defenseDe(e, cote, x) <= 0);
@@ -183,6 +243,7 @@ export function resoudreMorts(e){
     if(!mort) break;
     retirerDuTerrain(e, mort.cote, mort.c);
   }
+  avancer(e);
   verifierFin(e);
 }
 
@@ -199,60 +260,35 @@ function verifierFin(e){
   }
 }
 
-/* ---------- ciblage ---------- */
-const CIBLES_MAGIE = { "magie-terre": "allie", "magie-eau": "allie", "magie-lumiere": "allie", "magie-temps": "allie",
-  "magie-feu": "ennemi", "magie-tenebres": "ennemi", "magie-vent": "vent" };
-export const cibleRequise = (carte) => carte.type === "magie" ? (CIBLES_MAGIE[carte.id] || null) : null;
-
-export function ciblesPour(e, cote, carte){
-  const genre = cibleRequise(carte);
-  if(!genre) return [];
-  const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
-  const libre = (x) => x.immunise !== cote && !x.immunise ? true : x.immunise === cote;
-  if(genre === "allie") return J.terrain.map(x => x.uid);
-  if(genre === "ennemi") return A.terrain.filter(x => !x.immunise).map(x => x.uid);
-  if(genre === "vent") return A.terrain.filter(x => !x.immunise && x.cout <= 2 && !est(x, "golem")).map(x => x.uid);
-  void libre;
-  return [];
-}
+/* ---------- jouer une carte ---------- */
+export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "personnage" ? posesPersonnage(e.joueurs[cote]) : casesSoutien(e.joueurs[cote]);
 
 export function jouable(e, cote, carte){
-  const J = e.joueurs[cote];
   if(e.fini || e.actif !== cote) return false;
-  if(coutDe(e, cote, carte) > J.mana) return false;
-  if(carte.type === "personnage" && J.terrain.length >= LIGNES) return false;
-  if(carte.id === "magie-piege" && J.secret) return false;
-  if(cibleRequise(carte) && !ciblesPour(e, cote, carte).length) return false;
-  return true;
+  if(coutDe(e, cote, carte) > e.joueurs[cote].mana) return false;
+  return posesPour(e, cote, carte).length > 0;
 }
-
-function plusFaible(e, cote){
-  const t = e.joueurs[cote].terrain;
-  if(!t.length) return null;
-  return t.reduce((m, x) => defenseDe(e, cote, x) < defenseDe(e, cote, m) ? x : m, t[0]);
-}
-
-export const lignesLibres = (e, cote) => [0, 1, 2].filter(l => !e.joueurs[cote].terrain.some(x => x.ligne === l));
-export const enFace = (e, cote, c) => e.joueurs[autre(cote)].terrain.find(x => x.ligne === c.ligne) || null;
 
 export function ciblesSacrifice(e, cote, c){
   if(e.fini || e.actif !== cote || !est(c, "servant-sombre")) return [];
   return e.joueurs[cote].terrain.filter(x => x !== c && x.faction === "spade").map(x => x.uid);
 }
 
-/* ---------- jouer une carte ---------- */
-function poserPersonnage(e, cote, carte, ligne){
+const plusFaibleAvant = (e, cote) => {
+  const t = e.joueurs[cote].terrain.filter(x => x.rang === 0);
+  return t.length ? t.reduce((m, x) => defenseDe(e, cote, x) < defenseDe(e, cote, m) ? x : m, t[0]) : null;
+};
+
+function poserPersonnage(e, cote, carte, ligne, rang){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
-  const c = { ...carte, atk: carte.attaque, def: carte.defense, blessures: 0, temp: [], attaques: 0, poison: null, ligne };
-  if(est(c, "lancelot")) c.attaques = 1;
+  const c = { ...carte, atk: carte.attaque, def: carte.defense, blessures: 0, temp: [], attaques: est(carte, "lancelot") ? 1 : 0, poison: null, ligne, rang };
   J.terrain.push(c);
-  noter(e, `${J.nom} pose ${c.nom}.`, { cote, type: "pose", uid: c.uid });
+  noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
 
   if(est(c, "voxaris-zogratis")){
-    const f = enFace(e, cote, c);
+    const f = avant(A, c.ligne);
     if(f){ f.blessures += 999; noter(e, `Voxaris anéantit ${f.nom} d'un regard.`, { cote, type: "effet", uid: f.uid }); }
-    for(const x of J.terrain) if(x.faction === "spade") x.atk += 2;
     noter(e, "Couronne des Zogratis : vos cartes Spade gagnent +2 d'attaque.", { cote, type: "effet" });
   }
   if(est(c, "merydvia-zogratis")){
@@ -269,9 +305,7 @@ function poserPersonnage(e, cote, carte, ligne){
       noter(e, `Dernière pelletée : ${e.catalogue[i[0]].nom} revient en main.`, { cote, type: "effet" });
     }
   }
-  if(est(c, "asdrael")){
-    noter(e, `Asdrael espionne : ${A.main.map(x => x.nom).join(", ") || "main vide"}.`, { cote, type: "effet", prive: cote });
-  }
+  if(est(c, "asdrael")) noter(e, `Asdrael espionne : ${A.main.map(x => x.nom).join(", ") || "main vide"}.`, { cote, type: "effet", prive: cote });
   if(est(c, "charles-kira-clover")){
     for(const x of J.terrain){ x.blessures = 0; x.poison = null; }
     noter(e, "Décret royal : vos cartes retrouvent toute leur défense.", { cote, type: "effet" });
@@ -287,91 +321,65 @@ function poserPersonnage(e, cote, carte, ligne){
   }
 }
 
-function lancerMagie(e, cote, carte, cibleUid){
-  const J = e.joueurs[cote], ad = autre(cote), A = e.joueurs[ad];
-  const cible = cibleUid != null ? trouver(e, cibleUid)?.c : null;
-  const finTour = { joueur: cote, moment: "fin" }, prochain = { joueur: cote, moment: "debut" };
-  noter(e, `${J.nom} lance ${carte.nom}${cible ? ` sur ${cible.nom}` : ""}.`, { cote, type: "magie", uid: cible?.uid, element: carte.element });
-  switch(carte.id){
-    case "magie-terre": cible.temp.push({ def: cible.magie === "Terre" ? 3 : 2, ...prochain }); break;
-    case "magie-vent":
-      A.terrain = A.terrain.filter(x => x !== cible);
-      if(A.main.length < LIMITES.main) A.main.push({ ...fiche(cible), uid: e.uid++ });
-      else A.cimetiere.push(cible.id);
-      piocher(e, cote);
-      break;
-    case "magie-eau": cible.blessures = 0; cible.immunise = cote; break;
-    case "magie-feu": {
-      const n = 2 + J.terrain.filter(x => est(x, "merydvia-zogratis")).length;
-      infliger(e, ad, cible, n);
-      resoudreMorts(e);
-      if(!A.terrain.includes(cible) && A.terrain.length){
-        const autreC = A.terrain[Math.floor(Math.random() * A.terrain.length)];
-        infliger(e, ad, autreC, 1);
-        noter(e, `Les flammes se propagent : 1 dégât à ${autreC.nom}.`, { cote, type: "effet" });
-      }
-      break;
+function poserSoutien(e, cote, carte, ligne, rang){
+  const J = e.joueurs[cote];
+  if(carte.type === "lieu"){
+    if(J.lieu){
+      J.soutiens = J.soutiens.filter(s => s !== J.lieu);
+      J.cimetiere.push(J.lieu.id);
+      noter(e, `${J.lieu.nom} s'efface.`, { cote, type: "effet" });
     }
-    case "magie-lumiere":
-      cible.temp = cible.temp.filter(t => (t.atk || 0) >= 0 && (t.def || 0) >= 0);
-      cible.poison = null;
-      cible.temp.push({ atk: 1, def: 1, ...finTour });
-      break;
-    case "magie-tenebres":
-      cible.temp.push({ atk: -2, ...prochain });
-      for(const x of J.terrain) if(x.faction === "spade") x.temp.push({ atk: 1, ...finTour });
-      break;
-    case "magie-temps": cible.attaques += 1; cible.epuise = true; break;
-    case "magie-piege": break;
-    default: break;
+    const s = { ...carte, ligne, rang };
+    J.soutiens.push(s);
+    J.lieu = s;
+    noter(e, `${J.nom} installe le lieu ${carte.nom}.`, { cote, type: "lieu", ligne, rang });
+    return;
   }
+  const s = { ...carte, ligne, rang, cache: carte.id === "magie-piege" };
+  J.soutiens.push(s);
+  if(s.cache) noter(e, `${J.nom} pose une carte face cachée…`, { cote, type: "secret", ligne, rang });
+  else noter(e, `${J.nom} pose ${carte.nom} derrière sa colonne ${ligne + 1}.`, { cote, type: "magie", element: carte.element, ligne, rang });
 }
 
-export function jouerCarte(e, cote, index, cibleUid = null, ligne = null){
+export function jouerCarte(e, cote, index, ligne, rang = null){
   const J = e.joueurs[cote];
   const carte = J.main[index];
   if(!carte) return { erreur: "Carte introuvable." };
   if(!jouable(e, cote, carte)) return { erreur: "Tu ne peux pas jouer cette carte maintenant." };
-  if(cibleRequise(carte) && !ciblesPour(e, cote, carte).includes(cibleUid)) return { erreur: "Choisis une cible valide." };
-  if(carte.type === "personnage" && !lignesLibres(e, cote).includes(ligne)) return { erreur: "Choisis une ligne libre." };
+  const perso = (carte.type || "personnage") === "personnage";
+  const pose = posesPour(e, cote, carte).find(p => p.ligne === ligne && (perso || p.rang === rang));
+  if(!pose) return { erreur: "Choisis une case libre." };
   J.mana -= coutDe(e, cote, carte);
   J.main.splice(index, 1);
-  if(carte.type === "personnage") poserPersonnage(e, cote, carte, ligne);
-  else if(carte.type === "lieu"){
-    if(J.lieu) J.cimetiere.push(J.lieu.id);
-    J.lieu = carte;
-    noter(e, `${J.nom} installe le lieu ${carte.nom}.`, { cote, type: "lieu" });
-  }else if(carte.id === "magie-piege"){
-    J.secret = carte;
-    noter(e, `${J.nom} pose une carte face cachée…`, { cote, type: "secret" });
-  }else{
-    lancerMagie(e, cote, carte, cibleUid);
-    J.cimetiere.push(carte.id);
-  }
+  if(perso) poserPersonnage(e, cote, carte, pose.ligne, pose.rang);
+  else poserSoutien(e, cote, carte, pose.ligne, pose.rang);
   resoudreMorts(e);
   return { ok: true };
 }
 
-/* ---------- attaquer ---------- */
-/* Une frappe de c (côté cote). Renvoie false si l'attaquant doit s'arrêter. */
+/* ---------- frappes ---------- */
 function frapper(e, cote, c){
   const J = e.joueurs[cote], ad = autre(cote), A = e.joueurs[ad];
-  if(A.secret){
-    const p = A.secret; A.secret = null; A.cimetiere.push(p.id);
+  /* piège caché derrière la colonne d'en face */
+  const piege = A.soutiens.find(s => s.id === "magie-piege" && s.ligne === c.ligne);
+  if(piege){
+    A.soutiens = A.soutiens.filter(s => s !== piege); A.cimetiere.push(piege.id);
     c.blessures += 3;
     noter(e, `Piège ! ${c.nom} perd 3 de défense et s'arrête net.`, { cote: ad, type: "piege", uid: c.uid });
     resoudreMorts(e);
     return false;
   }
-  /* Mal'Zahareth frappe toute la table */
-  if(est(c, "mal-zahareth") && A.terrain.length){
-    const force = attaqueDe(e, cote, c);
-    for(const t of [...A.terrain]) infliger(e, ad, t, force, { source: c, coteSource: cote, combat: true });
-    noter(e, `${c.nom} dévore toute la ligne adverse : ${force} dégâts à chaque carte.`, { cote, type: "combat", uid: c.uid, cible: A.terrain[0]?.uid, n: force });
-    resoudreMorts(e);
-    return true;
+  if(est(c, "mal-zahareth")){
+    const cibles = A.terrain.filter(x => x.rang === 0);
+    if(cibles.length){
+      const force = attaqueDe(e, cote, c);
+      for(const t of cibles) infliger(e, ad, t, force, { source: c, coteSource: cote, combat: true });
+      noter(e, `${c.nom} dévore tout le front adverse : ${force} dégâts à chaque carte.`, { cote, type: "combat", uid: c.uid, cible: cibles[0].uid, n: force });
+      resoudreMorts(e);
+      return true;
+    }
   }
-  let t = est(c, "sanglier-corrompu") ? plusFaible(e, ad) : enFace(e, cote, c);
+  let t = est(c, "sanglier-corrompu") ? plusFaibleAvant(e, ad) : enFace(e, cote, c);
   if(t && est(t, "shigi-akawa")){
     const shinta = A.terrain.find(x => est(x, "shinta-akawa"));
     if(shinta){ t = shinta; noter(e, "Shinta s'interpose pour protéger son frère !", { cote: ad, type: "effet" }); }
@@ -400,19 +408,25 @@ function frapper(e, cote, c){
   return true;
 }
 
-/* Fin de tour : chaque personnage frappe dans sa ligne, de gauche à droite. */
+/* Fin de tour : l'avant de chaque colonne frappe, de gauche à droite. */
 export function phaseAttaque(e, cote){
   const J = e.joueurs[cote];
-  for(const l of [0, 1, 2]){
-    const c = J.terrain.find(x => x.ligne === l);
-    if(!c) continue;
-    while(c.attaques > 0 && !e.fini && J.terrain.includes(c)){
-      c.attaques -= 1;
+  for(let col = 0; col < COLONNES && !e.fini; col++){
+    const c = avant(J, col);
+    if(!c || c.attaques <= 0) continue;
+    let coups = c.attaques;
+    const sablier = magiesDe(J, col, "magie-temps")[0];
+    if(sablier){
+      coups += 1;
+      J.soutiens = J.soutiens.filter(s => s !== sablier); J.cimetiere.push(sablier.id);
+      noter(e, `Sablier inversé : ${c.nom} frappe deux fois !`, { cote, type: "effet", uid: c.uid });
+    }
+    for(let i = 0; i < coups && !e.fini && J.terrain.includes(c) && c.rang === 0; i++){
       const continuer = frapper(e, cote, c);
       etape(e);
-      if(!continuer){ c.attaques = 0; break; }
+      if(!continuer) break;
     }
-    if(e.fini) break;
+    c.attaques = 0;
   }
 }
 
@@ -429,24 +443,21 @@ export function sacrifier(e, cote, uid, cibleUid){
 }
 
 /* ---------- tours ---------- */
-function expirer(e, joueur, moment){
-  for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain) x.temp = x.temp.filter(t => !(t.joueur === joueur && t.moment === moment));
-}
-
 function debutTour(e, cote){
   const J = e.joueurs[cote], ad = autre(cote);
   J.manaMax = Math.min(LIMITES.mana, J.manaMax + 1);
   J.mana = J.manaMax;
-  expirer(e, cote, "debut");
-  for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain){
-    x.bouclier = false; x.protege = false;
-    if(x.immunise === cote) x.immunise = null;
-  }
+  for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain){ x.bouclier = false; x.protege = false; }
   for(const x of e.joueurs[ad].terrain) if(x.poison === cote){
     x.blessures += 1;
     noter(e, `Le venin ronge ${x.nom} : 1 de défense en moins.`, { cote: ad, type: "poison", uid: x.uid });
   }
-  for(const x of J.terrain){ x.attaques = x.epuise ? 0 : 1; x.epuise = false; x.frenesie = false; }
+  /* Magie de l'Eau : soigne l'avant de sa colonne */
+  for(const m of J.soutiens.filter(s => s.id === "magie-eau")){
+    const f = avant(J, m.ligne);
+    if(f && f.blessures > 0){ f.blessures = Math.max(0, f.blessures - 2); noter(e, `Marée apaisante : ${f.nom} est soigné.`, { cote, type: "effet", uid: f.uid }); }
+  }
+  for(const x of J.terrain) x.attaques = 1;
   piocher(e, cote);
   resoudreMorts(e);
 }
@@ -455,7 +466,6 @@ export function finirTour(e, cote){
   if(e.fini || e.actif !== cote) return { erreur: "Ce n'est pas ton tour." };
   phaseAttaque(e, cote);
   if(e.fini) return { ok: true };
-  expirer(e, cote, "fin");
   e.actif = autre(cote);
   e.tour += 1;
   resoudreMorts(e);
@@ -467,7 +477,7 @@ export function action(e, cote, a = {}){
   if(e.fini) return { erreur: "Le duel est terminé." };
   if(e.actif !== cote) return { erreur: "Ce n'est pas ton tour." };
   switch(a.type){
-    case "jouer": return jouerCarte(e, cote, Number(a.index), a.cible ?? null, a.ligne == null ? null : Number(a.ligne));
+    case "jouer": return jouerCarte(e, cote, Number(a.index), Number(a.ligne), a.rang == null ? null : Number(a.rang));
     case "sacrifier": return sacrifier(e, cote, Number(a.uid), Number(a.cible));
     case "finTour": return finirTour(e, cote);
     default: return { erreur: "Action inconnue." };
@@ -479,25 +489,26 @@ export function vue(e, pour = "j"){
   const ad = autre(pour);
   const creature = (cote) => (c) => ({
     uid: c.uid, id: c.id, nom: c.nom, faction: c.faction, rarete: c.rarete, image: c.image, magie: c.magie,
+    ligne: c.ligne, rang: c.rang, base: { attaque: c.attaque, defense: c.defense },
     attaque: attaqueDe(e, cote, c), defense: defenseDe(e, cote, c), defenseMax: defenseMaxDe(e, cote, c),
-    blesse: c.blessures > 0, poison: !!c.poison, immunise: !!c.immunise,
-    ligne: c.ligne, base: { attaque: c.attaque, defense: c.defense },
-    frappera: c.attaques > 0 || (c.ligne != null && e.actif !== cote) ? (est(c, "mal-zahareth") && e.joueurs[autre(cote)].terrain.length ? "tous" : est(c, "sanglier-corrompu") ? (plusFaible(e, autre(cote))?.uid ?? "heros") : (enFace(e, cote, c)?.uid ?? "heros")) : null,
-    attaques: c.attaques,
+    blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques,
     sacrifice: cote === pour ? ciblesSacrifice(e, cote, c) : []
   });
+  const soutien = (visible) => (s) => s.cache && !visible
+    ? { cache: true, ligne: s.ligne, rang: s.rang, type: "magie" }
+    : { id: s.id, nom: s.nom, type: s.type, element: s.element, faction: s.faction, rarete: s.rarete, image: s.image, ligne: s.ligne, rang: s.rang, cache: !!s.cache, effet: EFFETS_MAGIE[s.id]?.texte || null };
+  const auras = (K) => [...K.terrain.filter(c => AURAS[c.id]).map(c => ({ id: c.id, ...AURAS[c.id] })),
+    ...(K.lieu ? [{ id: K.lieu.id, nom: K.lieu.nom, couleur: K.lieu.faction === "spade" ? "#b3122e" : K.lieu.faction === "clover" ? "#3fbf7f" : "#c9b27c", lieu: true }] : [])];
   const J = e.joueurs[pour], A = e.joueurs[ad];
-  const auras = (K) => [...K.terrain.filter(c => AURAS[c.id]).map(c => ({ id: c.id, ...AURAS[c.id], ligne: c.ligne })),
-    ...(K.lieu ? [{ id: K.lieu.id, nom: K.lieu.nom, couleur: K.lieu.faction === "spade" ? "#b3122e" : K.lieu.faction === "clover" ? "#3fbf7f" : "#c9b27c", portee: "lieu" }] : [])];
   return {
     tour: e.tour, actif: e.actif === pour ? "moi" : "adversaire", fini: e.fini,
     gagnant: e.gagnant == null ? null : e.gagnant === pour ? "moi" : "adversaire",
     niveau: e.niveau, entrainement: e.entrainement, factionAdv: pour === "j" ? (e.factionIA || null) : null,
     moi: { nom: J.nom, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
-      lieu: J.lieu, secret: J.secret ? J.secret.nom : null, terrain: J.terrain.map(creature(pour)), libres: lignesLibres(e, pour), auras: auras(J),
-      main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), cible: cibleRequise(c), cibles: ciblesPour(e, pour, c) })) },
+      terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),
+      main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c) })) },
     adversaire: { nom: A.nom, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,
-      lieu: A.lieu, secret: !!A.secret, terrain: A.terrain.map(creature(ad)), auras: auras(A) },
+      terrain: A.terrain.map(creature(ad)), soutiens: A.soutiens.map(soutien(false)), auras: auras(A) },
     journal: e.journal.filter(l => !l.prive || l.prive === pour).slice(-25)
   };
 }

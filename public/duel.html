@@ -29,10 +29,11 @@
       <ul>
         <li>Chaque tour, tu gagnes <b>1 cristal de mana</b> de plus (10 au maximum) et tu pioches une carte.</li>
         <li><b>Clique sur une carte de ta main</b> pour la jouer si tu as assez de mana. Les Magies qui visent une carte te demandent ensuite de cliquer sur la cible.</li>
-        <li>La table a <b>3 lignes</b>. Pour poser un personnage, clique sur sa carte puis sur une case libre de ton côté.</li>
-        <li>À la <b>fin de ton tour</b>, chacun de tes personnages frappe la carte en face de lui. Si la case d'en face est vide, il frappe directement l'adversaire !</li>
+        <li>Ton côté de la table a <b>3 colonnes de 3 cases</b> : 9 cartes au maximum. La case la plus proche du centre, c'est le <b>front</b>.</li>
+        <li>À la <b>fin de ton tour</b>, seul le personnage au front de chaque colonne frappe : la carte au front d'en face, ou directement l'adversaire si personne ne défend.</li>
+        <li>Derrière le front, tu peux mettre un autre personnage : il <b>avance</b> dès que celui de devant tombe.</li>
+        <li>Les <b>Magies</b> et les <b>Lieux</b> se posent derrière et restent en jeu : une Magie renforce ton front ou affaiblit celui d'en face dans sa colonne, un Lieu renforce toute ta faction.</li>
         <li>Un personnage frappe à partir du tour suivant sa pose (sauf Lancelot). La défense 🛡 sert de points de vie : à 0, la carte est détruite.</li>
-        <li>Les grandes cartes répandent des <b>auras</b> sur la table. Un Lieu reste en jeu et donne son bonus. Le Piège se pose face cachée.</li>
         <li>Plus de cartes à piocher ? La fatigue fait perdre 1, puis 2, puis 3 points de vie…</li>
       </ul>
     </details>
@@ -43,8 +44,7 @@
       <div class="aura-zone" id="aura-adv"></div>
       <div class="aura-zone" id="aura-moi"></div>
       <div class="chemin" data-ligne="0"></div><div class="chemin" data-ligne="1"></div><div class="chemin" data-ligne="2"></div>
-      <div class="case" data-cote="adv" data-ligne="0"></div><div class="case" data-cote="adv" data-ligne="1"></div><div class="case" data-cote="adv" data-ligne="2"></div>
-      <div class="case" data-cote="moi" data-ligne="0"></div><div class="case" data-cote="moi" data-ligne="1"></div><div class="case" data-cote="moi" data-ligne="2"></div>
+      <div id="cases"></div>
 
       <div class="heros" id="heros-adv">
         <div class="portrait"><span id="embleme-adv">♠</span></div>

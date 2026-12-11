@@ -437,7 +437,7 @@ export async function demarrer(){
     const t = TEXTES_V2[carte._id], o = origine[carte._id];
     const p = TEXTES_PRECEDENTS[carte._id];
     const intacte = o && carte.capacite?.texte === o.capacite.texte && (carte.citation || "") === (o.citation || "");
-    const versionPrecedente = p && carte.capacite?.texte === p[1];
+    const versionPrecedente = p && p.includes(carte.capacite?.texte);
     if(!t || !(intacte || versionPrecedente)) continue;
     if(carte.capacite.texte === t[1] && carte.citation === t[2]) continue;
     await col("cartes").put({ ...carte, capacite: { nom: t[0], texte: t[1] }, citation: t[2] });

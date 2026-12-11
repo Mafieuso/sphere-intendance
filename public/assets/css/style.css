@@ -1692,3 +1692,71 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
   .page-duel:has(#plateau:not(.cache)){ padding-bottom: 20px; max-width: 1500px; }
 }
 .table .abandon, .table .fin-tour{ position: relative; overflow: hidden; }
+
+/* ================= TABLE 3 × 3 PAR CÔTÉ ================= */
+@media (min-width: 761px){
+  .table{ aspect-ratio: 4 / 3; width: min(100%, calc((100vh - 230px) * 4 / 3)); min-width: 620px; }
+}
+.table .case{ width: var(--w); height: var(--h); top: var(--y); container-type: size; }
+.table .case[data-ligne="0"]{ left: 33%; } .table .case[data-ligne="1"]{ left: 50%; } .table .case[data-ligne="2"]{ left: 67%; }
+.table .case.rang-0{ --w: 11.25%; --h: 20%; }
+.table .case.rang-1{ --w: 9%; --h: 12%; }
+.table .case.rang-2{ --w: 7.5%; --h: 10%; }
+.table .case[data-cote="adv"].rang-2{ --y: 8%; }  .table .case[data-cote="adv"].rang-1{ --y: 19.5%; } .table .case[data-cote="adv"].rang-0{ --y: 36.5%; }
+.table .case[data-cote="moi"].rang-0{ --y: 63.5%; } .table .case[data-cote="moi"].rang-1{ --y: 80.5%; } .table .case[data-cote="moi"].rang-2{ --y: 92.5%; }
+.table .case.rang-0{ border-color: #ffd47a55; box-shadow: inset 0 0 2cqw #000a, 0 0 0 .1cqw #ffd47a22; }
+.table .case:not(.rang-0){ border-style: dashed; border-color: #ffffff1c; background: #00000026; }
+.table .case:empty::after{ font-size: 28cqw; }
+.table .case.rang-0:empty::after{ content: "⚔"; color: #ffd47a1f; }
+.table .chemin{ top: 26.5%; bottom: 26.5%; }
+.table .case.eclat{ animation: case-eclat .7s; }
+@keyframes case-eclat{ 30%{ box-shadow: 0 0 4cqw #ff8a9b, inset 0 0 4cqw #ff8a9b; } }
+
+/* pions mesurés sur leur case */
+.table .pion{ border-radius: 9cqw; }
+.table .pion-art{ inset: 4cqw 4cqw 28cqw; border-radius: 6cqw; }
+.table .pion-art span{ font-size: 38cqw; }
+.table .pion-nom{ bottom: 16cqw; left: 4cqw; right: 4cqw; font-size: 8.5cqw; }
+.table .pion-atk, .table .pion-def{ width: 27cqw; height: 27cqw; bottom: -9cqw; font-size: 14cqw; }
+.table .pion-atk{ left: -7cqw; } .table .pion-def{ right: -7cqw; }
+.table .pion-etats{ top: 4cqw; right: 4cqw; } .table .pion-etats i{ font-size: 10cqw; }
+.table .pion-zzz{ font-size: 12cqw; top: 3cqw; left: 5cqw; }
+.table .pion-sacrifice{ width: 24cqw; height: 24cqw; top: -10cqw; font-size: 12cqw; }
+.table .pion.renfort .pion-nom{ display: none; }
+.table .pion.renfort .pion-art{ inset: 4cqw; }
+.table .pion.renfort .pion-atk, .table .pion.renfort .pion-def{ width: 34cqw; height: 34cqw; font-size: 18cqw; bottom: -12cqw; }
+.table .pion.renfort{ opacity: .92; }
+.pion.avance-moi{ animation: avance-moi .45s cubic-bezier(.2,1.3,.5,1); }
+.pion.avance-adv{ animation: avance-adv .45s cubic-bezier(.2,1.3,.5,1); }
+@keyframes avance-moi{ from{ transform: translateY(60%) scale(.7); } }
+@keyframes avance-adv{ from{ transform: translateY(-60%) scale(.7); } }
+
+/* magies et lieux posés */
+.soutien{ --ec: #c9b27c; position: absolute; inset: 0; border-radius: 12cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; cursor: help; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--ec) 45%, #120f17), #0c0a10 75%);
+  box-shadow: 0 0 0 .15em color-mix(in srgb, var(--ec) 70%, #000), 0 0 14cqw color-mix(in srgb, var(--ec) 45%, transparent); animation: soutien-lueur 3s ease-in-out infinite; }
+@keyframes soutien-lueur{ 50%{ box-shadow: 0 0 0 .15em var(--ec), 0 0 22cqw color-mix(in srgb, var(--ec) 65%, transparent); } }
+.soutien-sym{ font-size: 46cqw; line-height: 1; color: color-mix(in srgb, var(--ec) 70%, #fff); text-shadow: 0 0 8cqw var(--ec); }
+.soutien-nom{ font: 700 11cqw/1.05 "Cinzel"; color: #f1e7d0; text-align: center; padding: 0 4cqw; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soutien.t-lieu{ border-radius: 6cqw; }
+.soutien.cache-adv{ --ec: #d0435a; background: repeating-linear-gradient(45deg, #1d1016 0 6cqw, #2a1520 6cqw 12cqw); }
+.soutien.piege-moi{ outline: .1em dashed #d0435a; outline-offset: -6cqw; }
+
+@media (max-width: 760px){
+  .table .case.rang-0{ --w: 17%; --h: 17%; }
+  .table .case.rang-1{ --w: 13.3%; --h: 10%; }
+  .table .case.rang-2{ --w: 11.3%; --h: 8.5%; }
+  .table .case[data-ligne="0"]{ left: 20%; } .table .case[data-ligne="2"]{ left: 80%; }
+  .table .case[data-cote="adv"].rang-2{ --y: 16%; } .table .case[data-cote="adv"].rang-1{ --y: 25.5%; } .table .case[data-cote="adv"].rang-0{ --y: 39.5%; }
+  .table .case[data-cote="moi"].rang-0{ --y: 60.5%; } .table .case[data-cote="moi"].rang-1{ --y: 74.5%; } .table .case[data-cote="moi"].rang-2{ --y: 83.5%; }
+  .table .chemin{ top: 31%; bottom: 31%; }
+  .table .pion-nom{ display: none; }
+  .table .pion-art{ inset: 4cqw; }
+}
+@media (max-width: 760px){
+  .table{ aspect-ratio: 3 / 5; }
+  .table .case.rang-0{ --h: 14%; } .table .case.rang-1{ --h: 9.5%; } .table .case.rang-2{ --h: 8%; }
+  .table .case[data-cote="adv"].rang-2{ --y: 19.5%; } .table .case[data-cote="adv"].rang-1{ --y: 29%; } .table .case[data-cote="adv"].rang-0{ --y: 42%; }
+  .table .case[data-cote="moi"].rang-0{ --y: 58%; } .table .case[data-cote="moi"].rang-1{ --y: 71%; } .table .case[data-cote="moi"].rang-2{ --y: 80.5%; }
+  .table .chemin{ top: 35%; bottom: 35%; }
+}

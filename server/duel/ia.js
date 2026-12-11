@@ -4,7 +4,7 @@
    - Apprenti : se trompe souvent (choix au hasard parmi les actions utiles) ;
    - Chevalier : prend la meilleure action immédiate ;
    - Souverain : regarde aussi la meilleure suite d'actions (deux coups d'avance). */
-import { action, attaqueDe, defenseDe, jouable, ciblesPour, cibleRequise, ciblesSacrifice, lignesLibres, phaseAttaque } from "./moteur.js";
+import { action, attaqueDe, defenseDe, jouable, posesPour, ciblesSacrifice, phaseAttaque } from "./moteur.js";
 
 const VALEUR_CARTE = { "voxaris-zogratis": 4, "charles-kira-clover": 3, "rowan-vengeance": 2, "golem": 2, "xonnoth": 2 };
 
@@ -32,14 +32,14 @@ function evaluerStatique(e, cote){
     return 1.6 + a * 1.1 + d * 0.9 + Math.sqrt(a * d) * 0.6 + (VALEUR_CARTE[c.id] || 0) + (c.poison ? -0.8 : 0);
   };
   let s = 0;
-  for(const c of M.terrain) s += force(cote, c);
-  for(const c of A.terrain) s -= force(ad, c) * 1.05;
+  for(const c of M.terrain) s += force(cote, c) * (c.rang === 0 ? 1 : .8);
+  for(const c of A.terrain) s -= force(ad, c) * (c.rang === 0 ? 1.05 : .85);
   /* la vie compte de plus en plus quand elle baisse */
   const vie = (pv) => pv * 0.9 + (pv <= 10 ? (10 - pv) * -0.5 : 0) + (pv <= 5 ? (5 - pv) * -1.2 : 0);
   s += vie(M.pv) - vie(A.pv);
   s += M.main.length * 0.45 - A.main.length * 0.3;
   if(M.lieu) s += 2.5;
-  if(M.secret) s += 1.5;
+  s += M.soutiens.filter(x => x.id === "magie-piege").length * 1.5;
   return s;
 }
 
@@ -49,9 +49,7 @@ export function actionsPossibles(e, cote){
   const liste = [];
   J.main.forEach((c, index) => {
     if(!jouable(e, cote, c)) return;
-    if(cibleRequise(c)) for(const cible of ciblesPour(e, cote, c)) liste.push({ type: "jouer", index, cible });
-    else if((c.type || "personnage") === "personnage") for(const ligne of lignesLibres(e, cote)) liste.push({ type: "jouer", index, ligne });
-    else liste.push({ type: "jouer", index });
+    for(const p of posesPour(e, cote, c)) liste.push({ type: "jouer", index, ligne: p.ligne, rang: p.rang });
   });
   for(const c of J.terrain) for(const cible of ciblesSacrifice(e, cote, c)) liste.push({ type: "sacrifier", uid: c.uid, cible });
   return liste;
@@ -63,7 +61,7 @@ function copie(e, cote){
   k.journal = [];
   k.observe = false;
   const ad = cote === "j" ? "ia" : "j";
-  k.joueurs[ad].secret = null;
+  k.joueurs[ad].soutiens = k.joueurs[ad].soutiens.filter(x => x.id !== "magie-piege");
   return k;
 }
 
