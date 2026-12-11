@@ -458,9 +458,12 @@ export async function demarrer(){
   /* Xelor rééquilibré (9/30 → 7/20), seulement s'il n'a pas été retouché dans l'Admin */
   const xelor = await col("cartes").get("xelor-mordriss");
   if(xelor && xelor.attaque === 9 && xelor.defense === 30){
-    await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : fait venir des cartes de votre pioche, vole des cartes adverses. S'il tombe, vous reprenez la main." } });
+    await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis prend le contrôle : vous à 1 PV, l'adversaire à 50, et il joue avec toutes les cartes du jeu. Le battre une fois ne suffit pas." } });
     console.log("Xelor Mordriss rééquilibré.");
   }
+  /* texte de Xelor : deux phases */
+  const xelorTxt = await col("cartes").get("xelor-mordriss");
+  if(xelorTxt && xelorTxt.capacite?.texte === "Glitch 2 tours, intouchable. Puis efface vos autres cartes et joue à votre place : fait venir des cartes de votre pioche, vole des cartes adverses. S'il tombe, vous reprenez la main.") await col("cartes").put({ ...xelorTxt, capacite: { ...xelorTxt.capacite, texte: "Glitch 2 tours, intouchable. Puis prend le contrôle : vous à 1 PV, l'adversaire à 50, et il joue avec toutes les cartes du jeu. Le battre une fois ne suffit pas." } });
   /* illustrations des cartes intermédiaires livrées avec le site (une image posée via l'Admin n'est jamais écrasée) */
   const illustrations = readdirSync(new URL("../public/assets/img/cartes/", import.meta.url)).filter(n => n.endsWith(".webp"));
   for(const n of illustrations){

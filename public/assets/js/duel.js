@@ -436,6 +436,7 @@ function dessiner(){
   afficherSurvol();
   dessinerChat();
   $("plateau").classList.toggle("pilote", P.xelor === "moi" && !P.fini);
+  $("plateau").classList.toggle("xelor-p2", P.xelorPhase === 2 && !P.fini);
   if(P.xelor === "moi"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = monTour ? "Xelor joue…<small>tu n'as plus rien à faire</small>" : P.fini ? "Terminé" : "Tour adverse…"; }
   pilotage();
 }
@@ -805,6 +806,12 @@ async function transition(suivant){
       document.querySelectorAll(`.case[data-cote="${l.cote === "j" ? "moi" : "adv"}"] .pion:not(.glitch), .case[data-cote="${l.cote === "j" ? "moi" : "adv"}"] .soutien`).forEach(x => x.classList.add("efface"));
       banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(1300);
     }
+    if(l.type === "xelor-fausse-fin") await fausseVictoire(l);
+    if(l.type === "xelor-phase2"){
+      $("plateau").classList.add("xelor-p2");
+      glitchTable(2600);
+      banniere(l.t, l.cote === "j" ? "moi" : "adv", "#ff2bd6"); await pause(1600);
+    }
     if(l.type === "xelor-vol"){ banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(900); }
     if(l.type === "piege"){ banniere("⛓ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0435a"); await pause(700); }
   }
@@ -846,6 +853,41 @@ async function transition(suivant){
   }
 }
 
+/* La fausse fin : un vrai écran de victoire (ou de défaite)… que Xelor corrompt puis efface. */
+async function fausseVictoire(l){
+  const gagne = l.cote === "j";
+  const adv = echapper(P.adversaire.nom);
+  const v = document.createElement("div");
+  v.className = `fin-duel ${gagne ? "victoire" : "defaite"} fausse-fin`;
+  v.innerHTML = `<div class="fin-boite">
+    <span class="fin-icone">${gagne ? "♛" : "☠"}</span>
+    <h2>${gagne ? "Victoire !" : "Défaite"}</h2>
+    <p class="pale">${gagne ? `Tu as vaincu ${adv}.` : `${adv} l'emporte.`}</p>
+    <div class="fin-gain"><span class="pale">Calcul des récompenses…</span></div>
+    <div class="fin-actions"><button class="btn" disabled>⚔ Rejouer</button><button class="btn sec" disabled>Retour au salon</button></div>
+  </div>`;
+  document.body.append(v);
+  if(gagne){
+    ui.recompense?.();
+    const b = v.querySelector(".fin-icone").getBoundingClientRect();
+    for(let i = 0; i < 3; i++) setTimeout(() => explosion(b.left + b.width / 2, b.top + b.height / 2, { couleurs: ["#ffd47a", "#fff1b0", "#ffb21f", "#fff"], nombre: 90, force: 10 }), i * 300);
+  }
+  await pause(2800);
+  const h = v.querySelector("h2"), p = v.querySelector("p"), g = v.querySelector(".fin-gain"), ic = v.querySelector(".fin-icone");
+  v.classList.add("corrompue");
+  const textes = [
+    [gagne ? "V̷i̴c̵t̶o̷i̸r̵e̷ ?" : "D̷é̴f̵a̶i̷t̸e̵ ?", "Résultat en cours de vérification…", "⌬"],
+    ["E̸R̷R̴E̵U̶R̷", "Ce résultat n'est pas autorisé par XELOR_MORDRISS.exe", "⚠"],
+    ["4̷0̴3̵", "Accès refusé. La partie n'est pas terminée.", "⌬"]
+  ];
+  for(const [t, d, i] of textes){ h.textContent = t; p.textContent = d; ic.textContent = i; glitchTable(800); await pause(1000); }
+  g.innerHTML = `<span class="code-xelor">&gt; restore --save=last --phase=2</span>`;
+  await pause(900);
+  v.classList.add("efface-fin");
+  await pause(900);
+  v.remove();
+}
+
 function finDuel(partie, rec){
   const gagne = partie.gagnant === "moi";
   const egal = partie.gagnant == null;
@@ -857,8 +899,12 @@ function finDuel(partie, rec){
     <p class="pale">${gagne ? `Tu as vaincu ${echapper(partie.adversaire.nom)}.` : egal ? "Personne ne l'emporte cette fois." : `${echapper(partie.adversaire.nom)} l'emporte.`}</p>
     ${rec ? `<div class="fin-gain">${rec.poussiere ? `<span><b class="or">+${rec.poussiere} ✧</b> poussière de grimoire</span>` : rec.limite ? "Limite de 10 duels récompensés atteinte aujourd'hui." : "Pas de récompense pour un abandon."}
       ${rec.classe ? `<span class="fin-cote" style="--rc:${rec.classe.rang.couleur}">${rec.classe.rang.icone} ${rec.classe.rang.nom} · <b>${rec.classe.apres}</b> points <b class="${rec.classe.apres >= rec.classe.avant ? "vert" : "rouge"}">(${rec.classe.apres >= rec.classe.avant ? "+" : ""}${rec.classe.apres - rec.classe.avant})</b></span>${rec.classe.rang.nom !== rec.classe.rangAvant.nom ? `<span class="fin-promo">${rec.classe.apres > rec.classe.avant ? "Promotion" : "Rétrogradation"} : ${rec.classe.rang.nom} !</span>` : ""}` : ""}
+      ${partie.hacker && !gagne && rec.classe ? `<span class="pale">Un Hacker était dans la partie : aucun point perdu.</span>` : ""}
       ${gagne && rec.serie > 1 ? `<span class="pale">Série de ${rec.serie} victoires !</span>` : ""}
       ${rec.poussiere && rec.restantes != null ? `<span class="pale petit-texte">Encore ${rec.restantes} duel${rec.restantes > 1 ? "s" : ""} récompensé${rec.restantes > 1 ? "s" : ""} aujourd'hui.</span>` : ""}</div>` : ""}
+    ${partie.xelorVaincu === "moi" ? `<div class="fin-xelor"><span class="fin-xelor-titre">⌬ Xelor Mordriss est vaincu</span>
+      <span>Badge exclusif obtenu : <b>⌬ Débogueur</b></span>
+      ${rec?.xelor?.boosters ? `<span><b class="or">+${rec.xelor.boosters} boosters</b> · <b class="or">+${rec.xelor.poussiere} ✧</b> · <b class="vert">+${rec.xelor.points} points</b></span>` : ""}</div>` : ""}
     <div class="fin-actions">
       <button class="btn" id="rejouer">⚔ ${jeu === "jcj" ? "Chercher un autre adversaire" : "Rejouer"}</button>
       <button class="btn sec" id="retour">${jeu === "jcj" ? "Retour au salon" : "Changer d'adversaire"}</button>

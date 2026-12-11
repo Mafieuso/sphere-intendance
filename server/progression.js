@@ -121,9 +121,12 @@ export function badgesDe(j, actives){
     ["recycleur", "♻", "Alchimiste", "Recycler 50 cartes", (s.recycles || 0) >= 50],
     ["assidu", "📅", "Assidu", "Se connecter 7 jours de suite", (j.quotidien?.meilleure || 0) >= 7],
     ["fidele", "🗓", "Pilier de la bibliothèque", "Se connecter 30 jours de suite", (j.quotidien?.meilleure || 0) >= 30],
-    ["destin", "🔮", "Favori du destin", "Tenter 10 Pioches du destin", (s.pioches || 0) >= 10]
+    ["destin", "🔮", "Favori du destin", "Tenter 10 Pioches du destin", (s.pioches || 0) >= 10],
+    /* badge exclusif : n'apparaît que chez ceux qui l'ont */
+    ["debogueur", "⌬", "Débogueur", "A vaincu Xelor Mordriss dans sa phase 2", (s.xelorVaincu || 0) >= 1, true]
   ];
-  return liste.map(([id, icone, nom, description, obtenu]) => ({ id, icone, nom, description, obtenu: !!obtenu }));
+  return liste.filter(([, , , , obtenu, secret]) => !secret || obtenu)
+    .map(([id, icone, nom, description, obtenu, secret]) => ({ id, icone, nom, description, obtenu: !!obtenu, ...(secret ? { exclusif: true } : {}) }));
 }
 
 /* ---------- routes ---------- */

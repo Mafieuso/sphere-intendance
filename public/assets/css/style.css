@@ -2012,3 +2012,20 @@ html.reduit .c-aura, html.reduit .c-aura::before{ animation: none; }
   32%{ translate: -1cqw .5cqw; clip-path: inset(50% -20% 10% -20%); } 33%{ translate: 0 0; clip-path: none; }
   78%{ translate: -2cqw 0; } 79%{ translate: 0 0; } }
 html.reduit .carte.r-hacker .c-aura, html.reduit .carte.r-hacker .c-aura::before, html.reduit .carte.r-hacker .c-aura::after{ animation: none; }
+
+/* ================= Xelor : fausse victoire et phase 2 ================= */
+.fin-duel.fausse-fin.corrompue .fin-boite{ animation: fausse-tremble .18s steps(2) infinite; border-color: #39ff6a; box-shadow: -6px 0 0 #ff2bd666, 6px 0 0 #00e5ff66, 0 0 60px #39ff6a55; }
+.fin-duel.fausse-fin.corrompue h2{ color: #39ff6a; font-family: ui-monospace, Consolas, monospace; text-shadow: -3px 0 #ff2bd6, 3px 0 #00e5ff; }
+.fin-duel.fausse-fin.corrompue .fin-icone{ color: #39ff6a; filter: drop-shadow(0 0 12px #39ff6a); }
+.fin-duel.fausse-fin.corrompue p{ color: #c9ffd8; font-family: ui-monospace, Consolas, monospace; }
+.fin-duel.fausse-fin .code-xelor{ color: #39ff6a; font-family: ui-monospace, Consolas, monospace; }
+@keyframes fausse-tremble{ 0%{ translate: -3px 1px; filter: hue-rotate(0deg); } 50%{ translate: 4px -2px; filter: hue-rotate(80deg); } 100%{ translate: 0 0; } }
+.fin-duel.fausse-fin.efface-fin{ animation: fausse-efface .9s steps(6) forwards; }
+@keyframes fausse-efface{ 0%{ clip-path: inset(0 0 0 0); opacity: 1; } 40%{ clip-path: inset(20% 0 35% 0); } 70%{ clip-path: inset(48% 0 48% 0); opacity: .8; } 100%{ clip-path: inset(50% 0 50% 0); opacity: 0; } }
+#plateau.xelor-p2 #table{ box-shadow: inset 0 0 120px #ff2bd633, inset 0 0 40px #39ff6a33; }
+#plateau.xelor-p2::before{ content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: repeating-linear-gradient(0deg, #ff2bd60a 0 2px, transparent 2px 5px); animation: p2-scan 6s linear infinite; }
+@keyframes p2-scan{ to{ background-position: 0 200px; } }
+.fin-xelor{ display: grid; gap: .35rem; margin: .8rem 0; padding: .8rem 1rem; border: 1px solid #39ff6a; border-radius: 10px; background: #03150a; color: #c9ffd8; box-shadow: 0 0 30px #39ff6a44; }
+.fin-xelor-titre{ font-family: ui-monospace, Consolas, monospace; color: #39ff6a; font-weight: 700; text-shadow: -2px 0 #ff2bd6, 2px 0 #00e5ff; }
+html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelor-p2::before{ animation: none; }

@@ -129,9 +129,10 @@ export function tourXelor(e, cote, { apres = () => {} } = {}){
   const niveau = e.niveau;
   e.pilotage = true; e.niveau = "chevalier";
   try{
-    preludeXelor(e, cote);
+    const r = preludeXelor(e, cote);
     apres();
-    jouerTourIA(e, cote, { apres });
+    if(r?.passe){ if(!e.fini && e.actif === cote){ action(e, cote, { type: "finTour" }); apres(); } }
+    else jouerTourIA(e, cote, { apres });
   }finally{ e.pilotage = false; e.niveau = niveau; }
   return { ok: true };
 }

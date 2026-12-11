@@ -58,7 +58,7 @@ test("les bannières de colonnes filtrent les cartes posées", async () => {
   assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 2 }).ok, "créature acceptée en colonne neutre");
 });
 
-test("Xelor Mordriss : glitch, purge, pilotage automatique et vol", async () => {
+test("Xelor Mordriss : glitch, purge, 1 PV / 50 PV, fausse victoire et phase 2", async () => {
   const { CARTES_DEPART } = await import("../server/cartes-depart.js");
   const { tourXelor, jouerTourIA } = await import("../server/duel/ia.js");
   const cat = Object.fromEntries(CARTES_DEPART.map(c => [c._id, c]));
@@ -67,6 +67,9 @@ test("Xelor Mordriss : glitch, purge, pilotage automatique et vol", async () => 
   const J = e.joueurs.j;
   J.mana = 10;
   J.main = [{ ...fiche(cat["golem"]), uid: 800 }, { ...fiche(cat["xelor-mordriss"]), uid: 801 }];
+  const { armerXelor } = await import("../server/duel/moteur.js");
+  armerXelor(e, CARTES_DEPART);
+  assert.ok(e.hacker && e.arsenal.length > 20, "Xelor reçoit toutes les cartes du jeu");
   assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 0 }).ok);
   assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 1 }).ok, "Xelor ignore les bannières et coûte 1");
   const x = J.terrain.find(c => c.id === "xelor-mordriss");
@@ -82,15 +85,26 @@ test("Xelor Mordriss : glitch, purge, pilotage automatique et vol", async () => 
   assert.ok(x.eveille, "éveillé au bout de 2 tours");
   assert.deepEqual(J.terrain.map(c => c.id), ["xelor-mordriss"], "il efface le reste du plateau de son propriétaire");
   assert.ok(e.autopilote.j);
+  assert.equal(J.pv, 1, "il met son maître à 1 PV");
+  assert.equal(e.joueurs.ia.pv, 50, "et l'adversaire à 50 PV");
   assert.ok(action(e, "j", { type: "jouer", index: 0, ligne: 0 }).erreur, "le propriétaire ne joue plus lui-même");
   const mainAdv = e.joueurs.ia.main.length;
   assert.ok(tourXelor(e, "j").ok);
   assert.ok(e.journal.some(l => l.type === "xelor-vol") || !mainAdv, "un tour sur deux, il vole une carte de la main adverse");
-  if(!e.fini){ jouerTourIA(e, "ia"); if(!e.fini && J.terrain.some(c => c.id === "xelor-mordriss")){ assert.ok(tourXelor(e, "j").ok); assert.ok(e.journal.some(l => /fait venir/.test(l.t)), "l'autre tour, il fait venir une carte de la pioche"); } }
+  assert.ok(e.journal.some(l => /fait apparaître/.test(l.t)), "il fait apparaître des cartes de tout le jeu");
   assert.ok(e.journal.some(l => l.type === "xelor"), "il parle");
-  for(let i = 0; i < 60 && !e.fini; i++){
+  for(let i = 0; i < 40 && !e.fini && e.xelorPhase.j === 1; i++){
     if(e.actif === "ia") jouerTourIA(e, "ia"); else tourXelor(e, "j");
   }
+  if(!e.fini){
+    assert.equal(e.xelorPhase.j, 2, "il se laisse tomber puis passe en phase 2");
+    assert.ok(e.journal.some(l => l.type === "xelor-fausse-fin"), "fausse victoire");
+    assert.ok(J.terrain.some(c => c.id === "xelor-mordriss" && c.rage), "Xelor revient");
+    for(let i = 0; i < 80 && !e.fini; i++){
+      if(e.actif === "ia") jouerTourIA(e, "ia"); else tourXelor(e, "j");
+    }
+  }
   assert.ok(e.fini, "la partie se termine");
+  if(e.gagnant === "ia") assert.equal(e.xelorVaincu, "ia", "battu en phase 2 : noté pour le badge");
   assert.ok(avant > 0);
 });

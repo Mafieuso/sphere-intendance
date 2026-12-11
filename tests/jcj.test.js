@@ -73,7 +73,8 @@ test("le classé exige son propre deck et fait bouger la cote", async () => {
   const b = banc();
   for(const id of ["C", "D"]){
     const collection = Object.fromEntries(b.cat.map(c => [`${c._id}|normale`, 2]));
-    await b.col("joueurs").put({ _id: id, nom: id, collection, deck: deckAuto(b.cat, Object.fromEntries(b.cat.map(c => [c._id, 2]))) });
+    const sansHacker = b.cat.filter(c => c.rarete !== "hacker");
+    await b.col("joueurs").put({ _id: id, nom: id, collection, deck: deckAuto(sansHacker, Object.fromEntries(sansHacker.map(c => [c._id, 2]))) });
   }
   await b.col("joueurs").put({ _id: "E", nom: "E", collection: {} });
   assert.equal((await b.appel("POST", "/api/jcj/file", "E", { mode: "classe" })).code, 400, "pas de deck, pas de classé");

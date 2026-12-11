@@ -4,7 +4,7 @@
    Le joueur qui commence occupe la place « j », l'autre la place « ia » du moteur.
    Chaque navigateur interroge /api/jcj/etat toutes les secondes et demie ;
    le serveur termine lui-même le tour d'un joueur qui dépasse 15 secondes. */
-import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck } from "./moteur.js";
+import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck, armerXelor } from "./moteur.js";
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
@@ -106,14 +106,28 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
           const k = j.classe = classeDe(j);
           const ancien = k.elo;
           k.elo = Math.max(0, nouvelleCote(ancien, avant[autre(c)], gagne ? 1 : egal ? .5 : 0, k.joues));
+          /* un Hacker dans la partie : personne ne perd de points */
+          if(e.hacker) k.elo = Math.max(ancien, k.elo);
           k.joues++;
           if(gagne){ k.gagnes++; k.serie = (k.serie || 0) + 1; } else k.serie = 0;
           k.pic = Math.max(k.pic || COTE_DEPART, k.elo);
           classe = { avant: ancien, apres: k.elo, rang: rangDe(k.elo), rangAvant: rangDe(ancien) };
         }
+        /* vaincre Xelor dans sa phase 2 : badge exclusif, et en classé une très grosse récompense */
+        let xelor = null;
+        if(e.xelorVaincu === c){
+          j.stats = j.stats || {}; j.stats.xelorVaincu = (j.stats.xelorVaincu || 0) + 1;
+          xelor = { badge: true };
+          if(m.mode === "classe"){
+            xelor.boosters = 5; xelor.poussiere = 500; xelor.points = 50;
+            j.boosters = (j.boosters || 0) + 5;
+            j.poussiere = (j.poussiere || 0) + 500;
+            if(classe){ j.classe.elo += 50; j.classe.pic = Math.max(j.classe.pic, j.classe.elo); classe.apres = j.classe.elo; classe.rang = rangDe(j.classe.elo); }
+          }
+        }
         const notifs = gagne ? progresser(j, "duel") : [];
         await col("joueurs").put(j);
-        return { gagne, poussiere, limite, serie: s.serie, classe, notifs, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
+        return { gagne, poussiere, limite, serie: s.serie, classe, notifs, xelor, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
       });
     }
   }
@@ -149,6 +163,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     const deck = (x) => avecFinitions(x.ids.map(id => parId[id]), x.fins).filter(Boolean);
     const e = creerDuel({ deckJ: deck(premier), deckIA: deck(second), nomJ: premier.nom, nomIA: second.nom, niveau: "jcj",
       colonnesJ: premier.colonnes, colonnesIA: second.colonnes });
+    armerXelor(e, cat);
     e.catalogue = Object.fromEntries([...premier.ids, ...second.ids].filter(id => parId[id]).map(id => [id, fiche(parId[id])]));
     e.factions = { j: factionDe(deck(premier)), ia: factionDe(deck(second)) };
     e.seq = 1;

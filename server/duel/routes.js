@@ -1,6 +1,6 @@
 /* Routes des duels contre l'IA. Une partie en cours par joueur, gardée en base
    (collection « duels ») pour survivre à un redémarrage du serveur. */
-import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides, avecFinitions, finitionsDeck, finitionsIA } from "./moteur.js";
+import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides, avecFinitions, finitionsDeck, finitionsIA, armerXelor } from "./moteur.js";
 import { jouerTourIA, tourXelor } from "./ia.js";
 import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
@@ -71,6 +71,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         nomJ: j.nom || "Toi", nomIA: adv.nom, niveau, entrainement: choix === "initiation",
         colonnesJ: colonnesValides(req.body?.colonnes), colonnesIA: colonnesIA(adv.deck, cat, adv.faction) });
       e.catalogue = Object.fromEntries([...ids, ...adv.deck].map(id => [id, fiche(parId[id])]));
+      armerXelor(e, cat);
       e.factionIA = adv.faction;
       lancerChrono(e, 0, LECTURE_REGLES);
       await col("duels").put({ _id: cle(req), e, le: Date.now() });
