@@ -36,3 +36,31 @@ test("le Sceau du destin donne toujours Légendaire ou mieux quand il en existe"
     assert.ok(rareteIds.indexOf(derniere.carteId) >= rareteIds.indexOf("legendaire"));
   }
 });
+
+test("Magies et Lieux : environ une carte de base par booster, jamais la vedette", async () => {
+  const { ouvrirBooster } = await import("../server/regles.js");
+  const cartes = [
+    ...["a", "b", "c"].map(id => ({ _id: id, rarete: "commune" })),
+    ...["r", "s"].map(id => ({ _id: id, rarete: "rare" })),
+    { _id: "l", rarete: "legendaire" },
+    { _id: "m1", rarete: "commune", type: "magie", element: "feu" },
+    { _id: "lieu1", rarete: "peu_commune", type: "lieu" }
+  ];
+  const autres = new Set(["m1", "lieu1"]);
+  let total = 0, vedette = 0;
+  const N = 4000;
+  for(let i = 0; i < N; i++){
+    const t = ouvrirBooster(cartes);
+    t.forEach((x, k) => { if(autres.has(x.carteId)){ total++; if(k === 6) vedette++; } });
+  }
+  assert.equal(vedette, 0);
+  const moyenne = total / N;
+  assert.ok(moyenne > .9 && moyenne < 1.5, `moyenne ${moyenne}`);
+});
+
+test("sans Magie ni Lieu, le tirage reste celui d'avant", async () => {
+  const { ouvrirBooster } = await import("../server/regles.js");
+  const t = ouvrirBooster([{ _id: "a", rarete: "commune" }]);
+  assert.equal(t.length, 7);
+  assert.ok(t.every(x => x.carteId === "a"));
+});

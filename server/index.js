@@ -14,7 +14,7 @@ import { CARTES_DEPART } from "./cartes-depart.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
-  rareteIds, factionIds, ouvrirBooster, chancesAffichees, chancesExactes
+  rareteIds, factionIds, ouvrirBooster, chancesAffichees, chancesExactes, TYPES, ELEMENTS, typeIds, elementIds
 } from "./regles.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -86,7 +86,7 @@ const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, 
 
 /* ---------- public ---------- */
 app.get("/api/regles", asyncRoute(async (req, res) => {
-  res.json({ JEU, RARETES, FACTIONS, FINITIONS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie }, chances: chancesAffichees(), chancesExactes: chancesExactes(), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
+  res.json({ JEU, RARETES, FACTIONS, FINITIONS, TYPES, ELEMENTS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie }, chances: chancesAffichees(), chancesExactes: chancesExactes(), prix: await prix(), progression: { poussiere: POUSSIERE, serie: RECOMPENSES_SERIE } });
 }));
 
 app.get("/api/cartes", asyncRoute(async (req, res) => {
@@ -316,8 +316,11 @@ function validerCarte(b, existante){
   if(nom.length < 2) return { erreur: "Nom manquant." };
   if(!rareteIds.includes(b.rarete)) return { erreur: "Rareté inconnue." };
   if(!factionIds.includes(b.faction)) return { erreur: "Faction inconnue." };
+  const type = typeIds.includes(b.type) ? b.type : "personnage";
+  if(type === "magie" && !elementIds.includes(b.element)) return { erreur: "Choisis l'élément de la carte Magie." };
   return { carte: {
     ...(existante || {}),
+    type, element: type === "magie" ? b.element : null,
     nom, titre: texte(b.titre, 70), faction: b.faction, rarete: b.rarete,
     magie: texte(b.magie, 40),
     numero: entier(b.numero, 1, 9999) ?? existante?.numero ?? 1,

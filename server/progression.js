@@ -12,7 +12,8 @@ export const POUSSIERE = {
   /* fabriquer coûte 5 fois ce que rapporte le recyclage ; Divine et Interdite ne se fabriquent pas */
   fabrication: { commune: 25, peu_commune: 50, rare: 125, super_rare: 300, epique: 750, legendaire: 2000, mythique: 5000 }
 };
-const valeurRecyclage = (carte, finition) => POUSSIERE.recyclage[carte.rarete] * (POUSSIERE.multiplicateur[finition] || 1);
+/* Magies et Lieux rapportent moitié plus : ils ne servent pas encore en jeu, autant qu'ils nourrissent l'Atelier. */
+const valeurRecyclage = (carte, finition) => Math.ceil(POUSSIERE.recyclage[carte.rarete] * (POUSSIERE.multiplicateur[finition] || 1) * ((carte.type || "personnage") === "personnage" ? 1 : 1.5));
 
 /* ---------- connexion quotidienne et quêtes ---------- */
 export const RECOMPENSES_SERIE = [20, 25, 30, 40, 50, 60, 120];
@@ -110,6 +111,9 @@ export function badgesDe(j, actives){
       `faction-${f.id}`, f.embleme, `Fidèle de ${f.nom}`, `Posséder toutes les cartes ${f.nom}`,
       actives.filter(c => c.faction === f.id).every(c => eues.includes(c._id))
     ]),
+    ...[["magie", "✨", "Maître des éléments", "Posséder toutes les cartes Magie"], ["lieu", "🗺", "Grand voyageur", "Posséder toutes les cartes Lieu"]]
+      .filter(([type]) => actives.some(c => c.type === type))
+      .map(([type, icone, nom, description]) => [`type-${type}`, icone, nom, description, actives.filter(c => c.type === type).every(c => eues.includes(c._id))]),
     ["marchand", "🤝", "Marchand", "Conclure un échange", (s.echanges || 0) >= 1],
     ["negociant", "⚖", "Négociant", "Conclure 10 échanges", (s.echanges || 0) >= 10],
     ["artisan", "🔨", "Artisan", "Fabriquer une carte", (s.fabriques || 0) >= 1],

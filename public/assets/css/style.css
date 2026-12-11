@@ -1311,3 +1311,17 @@ html.reduit .annonce-bandeau{ display: none; }
 .avec-cadre .c-rarete small{ font-size: 2.2cqw; }
 /* cadres clairs (Divine) : texte de l'en-tête bien détaché */
 .r-divine.avec-cadre .c-nom, .r-divine.avec-cadre .c-titre{ text-shadow: 0 0 .5cqw #000, 0 0 1.4cqw #000, 0 0 2.4cqw #000; }
+
+/* ---------- cartes Magie et Lieu ---------- */
+.carte.t-magie .c-art{ background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ec) 55%, #000) 0%, color-mix(in srgb, var(--ec) 18%, #000) 45%, #050407 80%); }
+.carte.t-magie .c-art .vide{ color: var(--ec); opacity: .9; font-size: 30cqw; text-shadow: 0 0 4cqw var(--ec), 0 0 10cqw var(--ec); animation: sceau-pulse 3.2s ease-in-out infinite; }
+.carte.t-magie .c-art .vide::after{ content: ""; position: absolute; inset: 12% 30%; border-radius: 50%; border: .5cqw solid color-mix(in srgb, var(--ec) 60%, transparent);
+  box-shadow: 0 0 3cqw var(--ec), inset 0 0 3cqw var(--ec); animation: tourne-lent 18s linear infinite; border-style: dashed; }
+@keyframes sceau-pulse{ 50%{ text-shadow: 0 0 6cqw var(--ec), 0 0 16cqw var(--ec); } }
+@keyframes tourne-lent{ to{ rotate: 360deg; } }
+.carte.t-magie .c-embleme{ color: var(--ec); text-shadow: 0 0 2cqw var(--ec); }
+.carte.t-lieu .c-art .vide{ opacity: .45; }
+.avec-cadre .c-stat.c-type{ font-size: 3.2cqw; letter-spacing: .08em; color: #e9dfc6; text-transform: uppercase; }
+.avec-cadre .c-stat.c-symbole{ font-size: 5cqw; color: var(--ec, var(--fc)); filter: brightness(1.3); }
+.avec-cadre .c-stat.c-type{ left: 14.3%; } .avec-cadre .c-stat.c-symbole{ left: 85.7%; }
+html.reduit .carte.t-magie .c-art .vide, html.reduit .carte.t-magie .c-art .vide::after{ animation: none; }

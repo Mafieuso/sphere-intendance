@@ -12,6 +12,20 @@ const c = (numero, id, nom, titre, faction, rarete, magie, cout, attaque, defens
   creeLe: Date.now()
 });
 
+/* Carte Magie : un élément, pas de statistiques. */
+const NOMS_ELEMENTS = { terre: "Terre", vent: "Vent", eau: "Eau", feu: "Feu", lumiere: "Lumière", tenebres: "Ténèbres", temps: "Temps", piege: "Piège" };
+const TITRES_MAGIE = { terre: "Magie de Terre", vent: "Magie du Vent", eau: "Magie de l'Eau", feu: "Magie du Feu", lumiere: "Magie de Lumière", tenebres: "Magie des Ténèbres", temps: "Magie du Temps", piege: "Magie de Piège" };
+const m = (numero, element, capacite, texte, citation) => ({
+  ...c(numero, `magie-${element}`, TITRES_MAGIE[element], "Magie élémentaire", "neutre", "commune", NOMS_ELEMENTS[element],
+    element === "piege" ? 0 : 1, 0, 0, capacite, texte, citation),
+  type: "magie", element
+});
+/* Carte Lieu : un endroit du serveur, pas de statistiques. */
+const l = (numero, id, nom, titre, faction, rarete, capacite, texte, citation = "") => ({
+  ...c(numero, id, nom, titre, faction, rarete, "—", 2, 0, 0, capacite, texte, citation),
+  type: "lieu"
+});
+
 export const CARTES_DEPART = [
   c(1, "voxaris-zogratis", "Voxaris Zogratis", "Triade Suprême", "spade", "mythique", "Pacte démoniaque",
     10, 10, 8, "Couronne des Zogratis",
@@ -73,5 +87,21 @@ export const CARTES_DEPART = [
   c(22, "chevalier-mage-novice-3", "Chevalier Mage Novice", "Troisième classe", "clover", "commune", "Mana",
     2, 2, 3, "Premier serment", "Gagne +1 d'attaque si vous contrôlez une carte Clover Rare ou mieux."),
   c(23, "chevalier-mage-2", "Chevalier Mage", "Deuxième classe", "clover", "peu_commune", "Mana",
-    3, 3, 4, "Formation", "Les Chevaliers Mages Novices gagnent +1 de défense.")
+    3, 3, 4, "Formation", "Les Chevaliers Mages Novices gagnent +1 de défense."),
+
+  /* ---------- Série 1 : Magies (une par élément) ---------- */
+  m(24, "terre", "Rempart de roche", "Une de vos cartes gagne +2 de défense jusqu'à votre prochain tour.", "La montagne ne recule devant personne."),
+  m(25, "vent", "Bourrasque", "Renvoie une carte adverse de coût 2 ou moins dans la main de son propriétaire.", "On ne retient pas le vent."),
+  m(26, "eau", "Marée apaisante", "Une de vos cartes récupère toute sa défense.", "L'eau patiente use la pierre."),
+  m(27, "feu", "Brasier", "Inflige 2 dégâts à une carte adverse.", "Tout finit en cendres."),
+  m(28, "lumiere", "Éclat sacré", "Une de vos cartes gagne +1 d'attaque et +1 de défense ce tour-ci.", "La lumière ne demande pas la permission."),
+  m(29, "tenebres", "Voile d'ombre", "Une carte adverse perd 2 d'attaque jusqu'à votre prochain tour.", "Dans le noir, tout le monde tremble."),
+  m(30, "temps", "Sablier inversé", "Une de vos cartes peut attaquer une seconde fois ce tour-ci.", "Une seconde suffit à tout changer."),
+  m(31, "piege", "Piège dissimulé", "Joué face cachée : la première carte adverse qui attaque perd 3 de défense.", "Regarde où tu mets les pieds."),
+
+  /* ---------- Série 1 : Lieux ---------- */
+  l(32, "royaume-de-clover", "Royaume de Clover", "Terre des Chevaliers Mages", "clover", "peu_commune",
+    "Bannières du royaume", "Tant que ce lieu est en jeu, vos cartes Clover gagnent +1 de défense."),
+  l(33, "royaume-de-spade", "Royaume de Spade", "Domaine de la Triade Suprême", "spade", "peu_commune",
+    "Terre maudite", "Tant que ce lieu est en jeu, vos cartes Spade gagnent +1 d'attaque.")
 ];

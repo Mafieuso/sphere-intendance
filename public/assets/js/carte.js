@@ -6,9 +6,14 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   const rarete = regles.RARETES.find(r => r.id === c.rarete) || regles.RARETES[0];
   const faction = regles.FACTIONS.find(f => f.id === c.faction) || regles.FACTIONS.at(-1);
   const fin = regles.FINITIONS.find(f => f.id === finition);
+  const type = c.type || "personnage";
+  const element = type === "magie" ? (regles.ELEMENTS || []).find(e => e.id === c.element) : null;
+  const typeNom = (regles.TYPES || []).find(t => t.id === type)?.nom || "";
+  const symbole = element?.symbole || faction.embleme;
 
   const el = document.createElement("div");
-  el.className = `carte avec-cadre r-${rarete.id} f-${faction.id} fin-${finition}${absente ? " absente" : ""}`;
+  el.className = `carte avec-cadre t-${type} r-${rarete.id} f-${faction.id} fin-${finition}${absente ? " absente" : ""}`;
+  if(element) el.style.setProperty("--ec", element.couleur);
   el.style.setProperty("--rc", rarete.couleur);
   el.style.setProperty("--fc", faction.couleur);
   /* aura autour des grandes cartes, plus forte selon la finition */
@@ -22,20 +27,20 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
           <div class="c-nom">${echapper(c.nom)}</div>
           <div class="c-titre">${echapper(c.titre || "")}</div>
         </div>
-        <div class="c-embleme" title="${faction.nom}">${faction.embleme}</div>
+        <div class="c-embleme" title="${element ? element.nom : faction.nom}">${symbole}</div>
       </div>
       <div class="c-art">${c.image
         ? `<img src="${echapper(c.image)}" alt="" loading="lazy" draggable="false">`
-        : `<div class="vide">${faction.embleme}</div>`}</div>
-      <div class="c-bandeau"><span>${faction.nom}${c.magie && c.magie !== "—" ? " · " + echapper(c.magie) : ""}</span><span class="c-gemme" title="${rarete.nom}"></span></div>
+        : `<div class="vide">${symbole}</div>`}</div>
+      <div class="c-bandeau"><span>${type === "magie" ? `Magie · ${element?.nom || ""}` : type === "lieu" ? `Lieu · ${faction.nom}` : faction.nom + (c.magie && c.magie !== "—" ? " · " + echapper(c.magie) : "")}</span><span class="c-gemme" title="${rarete.nom}"></span></div>
       <div class="c-texte">
         ${c.capacite?.nom ? `<b>${echapper(c.capacite.nom)}</b> — ` : ""}${echapper(c.capacite?.texte || "")}
         ${c.citation ? `<span class="c-citation">« ${echapper(c.citation)} »</span>` : ""}
       </div>
       <div class="c-pied">
-        <div class="c-stat atk" title="Attaque">⚔ ${c.attaque ?? 0}</div>
+        ${type === "personnage" ? `<div class="c-stat atk" title="Attaque">⚔ ${c.attaque ?? 0}</div>` : `<div class="c-stat c-type">${typeNom}</div>`}
         <div class="c-rarete">${rarete.nom}<small>N° ${String(c.numero || 0).padStart(3, "0")}</small></div>
-        <div class="c-stat def" title="Défense">🛡 ${c.defense ?? 0}</div>
+        ${type === "personnage" ? `<div class="c-stat def" title="Défense">🛡 ${c.defense ?? 0}</div>` : `<div class="c-stat c-symbole">${symbole}</div>`}
       </div>
     </div>
     <div class="c-reflet"></div>
@@ -85,7 +90,7 @@ export function agrandir(c, regles, options = {}){
             ${carte.magie && carte.magie !== "—" ? `<dt>Magie</dt><dd>${echapper(carte.magie)}</dd>` : ""}
             <dt>Numéro</dt><dd>N° ${String(carte.numero || 0).padStart(3, "0")}</dd>
             ${carte.serie ? `<dt>Série</dt><dd>${echapper(carte.serie)}</dd>` : ""}
-            <dt>Stats</dt><dd>Coût ${carte.cout ?? 0} · ⚔ ${carte.attaque ?? 0} · 🛡 ${carte.defense ?? 0}</dd>
+            ${(carte.type || "personnage") === "personnage" ? `<dt>Stats</dt><dd>Coût ${carte.cout ?? 0} · ⚔ ${carte.attaque ?? 0} · 🛡 ${carte.defense ?? 0}</dd>` : `<dt>Type</dt><dd>${carte.type === "magie" ? "Magie" : "Lieu"} · coût ${carte.cout ?? 0}</dd>`}
           </dl>
           ${p ? `<div class="fiche-possession">${p}</div>` : ""}
           <p class="pale aide-fiche">Bouge la souris sur la carte pour la faire pivoter.</p>

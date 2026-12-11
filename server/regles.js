@@ -29,6 +29,26 @@ export const FACTIONS = [
   { id: "neutre",  nom: "Neutre",  embleme: "✦", couleur: "#8a7f6a" }
 ];
 
+/* Types de carte. Les Magies et les Lieux n'ont ni attaque ni défense :
+   ils variaient les tirages et préparent un futur mode de combat. */
+export const TYPES = [
+  { id: "personnage", nom: "Personnage" },
+  { id: "magie",      nom: "Magie" },
+  { id: "lieu",       nom: "Lieu" }
+];
+/* Éléments des cartes Magie : symbole et couleur servent au dessin de la carte. */
+export const ELEMENTS = [
+  { id: "terre",    nom: "Terre",    symbole: "🜃", couleur: "#c08a45" },
+  { id: "vent",     nom: "Vent",     symbole: "🜁", couleur: "#9fe3c8" },
+  { id: "eau",      nom: "Eau",      symbole: "🜄", couleur: "#3fa2ff" },
+  { id: "feu",      nom: "Feu",      symbole: "🜂", couleur: "#ff6a2c" },
+  { id: "lumiere",  nom: "Lumière",  symbole: "☀", couleur: "#ffe27a" },
+  { id: "tenebres", nom: "Ténèbres", symbole: "☾", couleur: "#8b5cf6" },
+  { id: "temps",    nom: "Temps",    symbole: "⧗", couleur: "#d8c39a" },
+  { id: "piege",    nom: "Piège",    symbole: "⛓", couleur: "#d0435a" }
+];
+export const typeDe = (c) => c.type || "personnage";
+
 /* Finition tirée pour chaque carte, indépendamment de sa rareté : un même
    personnage peut sortir en version holographique ou dorée. */
 export const FINITIONS = [
@@ -61,7 +81,13 @@ export const PRIX_DEFAUT = {
   commande: 20_000_000
 };
 
+/* Part des emplacements qui donnent une Magie ou un Lieu (s'il en existe) :
+   en moyenne environ une carte sur les quatre de base, jamais la vedette. */
+const PART_AUTRES = { base: .25, avance: .1, vedette: 0 };
+
 export const rareteIds = RARETES.map(r => r.id);
+export const typeIds = TYPES.map(t => t.id);
+export const elementIds = ELEMENTS.map(e => e.id);
 export const factionIds = FACTIONS.map(f => f.id);
 export const finitionIds = FINITIONS.map(f => f.id);
 
@@ -87,12 +113,20 @@ function rareteDisponible(voulue, parRarete){
 }
 
 export function ouvrirBooster(cartesActives, { garanti = false } = {}){
-  const parRarete = {};
-  for(const c of cartesActives) (parRarete[c.rarete] ||= []).push(c);
+  const grouper = (cartes) => { const g = {}; for(const c of cartes) (g[c.rarete] ||= []).push(c); return g; };
+  const persos = cartesActives.filter(c => typeDe(c) === "personnage");
+  const autres = cartesActives.filter(c => typeDe(c) !== "personnage");
+  const lots = {
+    persos: grouper(persos.length ? persos : cartesActives),
+    autres: autres.length ? grouper(autres) : null
+  };
   const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
+  const dernier = BOOSTER.emplacements.length - 1;
 
   return BOOSTER.emplacements.map((poids, i) => {
-    if(garanti && i === BOOSTER.emplacements.length - 1) poids = GARANTIE;
+    if(garanti && i === dernier) poids = GARANTIE;
+    const part = i === dernier ? PART_AUTRES.vedette : poids === BASE ? PART_AUTRES.base : PART_AUTRES.avance;
+    const parRarete = lots.autres && randomInt(1000) < part * 1000 ? lots.autres : lots.persos;
     const rarete = rareteDisponible(tirage(poids), parRarete);
     const liste = parRarete[rarete];
     const carte = liste[randomInt(liste.length)];

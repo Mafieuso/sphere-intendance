@@ -53,7 +53,7 @@ const rar = (id) => R.RARETES.find(r => r.id === id);
 
 $("bareme").innerHTML = `<tr><th>Rareté</th><th>Recycler</th><th>Fabriquer</th></tr>` + R.RARETES.filter(r => cartes.some(c => c.rarete === r.id) || P.fabrication[r.id]).map(r =>
   `<tr><td style="color:${r.couleur}">${r.nom}</td><td>+${P.recyclage[r.id]}</td><td>${P.fabrication[r.id] ? P.fabrication[r.id] : "—"}</td></tr>`).join("") +
-  `<tr><td colspan="3" class="pale petit-texte">Finitions : recyclage ×2 (holo) à ×25 (obsidienne).</td></tr>`;
+  `<tr><td colspan="3" class="pale petit-texte">Finitions : recyclage ×2 (holo) à ×25 (obsidienne). Magies et Lieux : recyclage ×1,5.</td></tr>`;
 
 function majReserve(){ $("reserve").textContent = (moi.poussiere || 0).toLocaleString("fr-FR"); }
 async function majDoublons(){
@@ -133,7 +133,7 @@ function fiche(c){
         </div>
         <div class="atelier-action">
           <h3>♻ Recycler un exemplaire</h3>
-          ${ordreFin.filter(f => q[f]).map(f => `<div class="ligne-recyclage"><span>${nomFin(f)} <span class="pale">×${q[f]}</span></span><button class="btn sec petit" data-fin="${f}">+${P.recyclage[c.rarete] * P.multiplicateur[f]} ✧</button></div>`).join("") || `<p class="pale">Tu n'as pas cette carte.</p>`}
+          ${ordreFin.filter(f => q[f]).map(f => `<div class="ligne-recyclage"><span>${nomFin(f)} <span class="pale">×${q[f]}</span></span><button class="btn sec petit" data-fin="${f}">+${Math.ceil(P.recyclage[c.rarete] * P.multiplicateur[f] * ((c.type || "personnage") === "personnage" ? 1 : 1.5))} ✧</button></div>`).join("") || `<p class="pale">Tu n'as pas cette carte.</p>`}
         </div>
       </div>
     </div>`;

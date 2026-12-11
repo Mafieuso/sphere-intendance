@@ -38,6 +38,10 @@
         </div>
         <label>Titre</label><input name="titre" maxlength="70" placeholder="ex. Roi de Clover">
         <div class="ligne-champs">
+          <div><label>Type</label><select name="type" id="f-type"></select></div>
+          <div id="champ-element"><label>Élément</label><select name="element" id="f-element"></select></div>
+        </div>
+        <div class="ligne-champs">
           <div><label>Faction</label><select name="faction" id="f-faction"></select></div>
           <div><label>Rareté</label><select name="rarete" id="f-rarete"></select></div>
           <div><label>Magie</label><input name="magie" maxlength="40"></div>
@@ -147,6 +151,10 @@ let cartes = [], enEdition = null, imageEnAttente = null;
 
 $("f-faction").innerHTML = R.FACTIONS.map(f => `<option value="${f.id}">${f.embleme} ${f.nom}</option>`).join("");
 $("f-rarete").innerHTML = R.RARETES.map(r => `<option value="${r.id}">${r.nom}</option>`).join("");
+$("f-type").innerHTML = (R.TYPES || []).map(t => `<option value="${t.id}">${t.nom}</option>`).join("");
+$("f-element").innerHTML = (R.ELEMENTS || []).map(e => `<option value="${e.id}">${e.symbole} ${e.nom}</option>`).join("");
+const majType = () => $("champ-element").classList.toggle("cache", $("f-type").value !== "magie");
+$("f-type").addEventListener("change", majType);
 $("apercu-fin").innerHTML = R.FINITIONS.map(f => `<option value="${f.id}">Aperçu : ${f.nom}</option>`).join("");
 
 $("onglets").addEventListener("click", (e) => {
@@ -162,6 +170,7 @@ const lireForm = () => {
   const f = Object.fromEntries(new FormData(form));
   return {
     nom: f.nom, numero: f.numero, titre: f.titre, faction: f.faction, rarete: f.rarete, magie: f.magie,
+    type: f.type, element: f.type === "magie" ? f.element : null,
     cout: f.cout, attaque: f.attaque, defense: f.defense,
     capacite: { nom: f.capNom, texte: f.capTexte }, citation: f.citation, serie: f.serie, actif: f.actif === "1"
   };
@@ -179,9 +188,11 @@ function remplir(c){
   const v = c || { numero: (Math.max(0, ...cartes.map(x => x.numero)) + 1), faction: "spade", rarete: "commune", cout: 1, attaque: 1, defense: 1, actif: true, serie: cartes.at(-1)?.serie || "" };
   for(const [k, val] of Object.entries({
     nom: v.nom, numero: v.numero, titre: v.titre, faction: v.faction, rarete: v.rarete, magie: v.magie,
+    type: v.type || "personnage", element: v.element || "terre",
     cout: v.cout, attaque: v.attaque, defense: v.defense, capNom: v.capacite?.nom, capTexte: v.capacite?.texte,
     citation: v.citation, serie: v.serie, actif: v.actif ? "1" : "0"
   })) form.elements[k].value = val ?? "";
+  majType();
   apercu();
 }
 $("nouvelle").addEventListener("click", () => remplir(null));
@@ -234,7 +245,7 @@ async function chargerCartes(){
     <td>${c.numero}</td><td><b>${echapper(c.nom)}</b><div class="pale" style="font-size:.85rem">${echapper(c.titre)}</div></td>
     <td>${fac[c.faction]?.embleme} ${fac[c.faction]?.nom}</td>
     <td><span class="etiquette" style="color:${rar[c.rarete].couleur}">${rar[c.rarete].nom}</span></td>
-    <td>${c.cout} · ⚔${c.attaque} · 🛡${c.defense}</td><td>${c.actif ? "Oui" : "<span class='pale'>Cachée</span>"}</td></tr>`).join("");
+    <td>${(c.type || "personnage") === "personnage" ? `${c.cout} · ⚔${c.attaque} · 🛡${c.defense}` : `${c.cout} · ${c.type === "magie" ? "Magie" : "Lieu"}`}</td><td>${c.actif ? "Oui" : "<span class='pale'>Cachée</span>"}</td></tr>`).join("");
 }
 $("liste").addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-id]");

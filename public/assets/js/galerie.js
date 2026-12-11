@@ -12,7 +12,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
   };
 
   const params = new URLSearchParams(location.search);
-  const etat = { faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: "numero" };
+  const etat = { type: params.get("type") || "", faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: "numero" };
   const compte = (f) => cartes.filter(f).length;
   const puce = (groupe, val, texte, couleur = "", n = null) =>
     `<button class="puce ${etat[groupe] === val ? "actif" : ""}" data-g="${groupe}" data-v="${val}" ${couleur ? `style="--pc:${couleur}"` : ""}>${texte}${n !== null ? `<small>${n}</small>` : ""}</button>`;
@@ -21,7 +21,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
   function dessinerFiltres(){
     filtres.innerHTML = `
       <div class="filtres-haut">
-        <label class="recherche"><span>⌕</span><input data-t="texte" placeholder="Rechercher un personnage…" value="${etat.texte}"></label>
+        <label class="recherche"><span>⌕</span><input data-t="texte" placeholder="Rechercher une carte…" value="${etat.texte}"></label>
         <select data-t="tri">
           <option value="numero">Trier par numéro</option>
           <option value="rarete-desc">Plus rares d'abord</option>
@@ -30,6 +30,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
           <option value="attaque">Par attaque</option>
         </select>
       </div>
+      ${cartes.some(c => (c.type || "personnage") !== "personnage") ? `<div class="puces">${puce("type", "", "Tous types")}${(regles.TYPES || []).filter(t => compte(c => (c.type || "personnage") === t.id)).map(t => puce("type", t.id, t.nom, "", compte(c => (c.type || "personnage") === t.id))).join("")}</div>` : ""}
       <div class="puces">${puce("faction", "", "Toutes")}${regles.FACTIONS.filter(f => compte(c => c.faction === f.id)).map(f => puce("faction", f.id, `${f.embleme} ${f.nom}`, f.couleur, compte(c => c.faction === f.id))).join("")}</div>
       <div class="puces">${puce("rarete", "", "Toutes raretés")}${regles.RARETES.filter(r => compte(c => c.rarete === r.id)).map(r => puce("rarete", r.id, r.nom, r.couleur, compte(c => c.rarete === r.id))).join("")}</div>
       ${collection ? `<div class="puces">${puce("possede", "", "Tout")}${puce("possede", "oui", "✔ Possédées")}${puce("possede", "non", "✖ Manquantes")}</div>` : ""}
@@ -49,6 +50,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
     const v = { ...etat, texte: etat.texte.trim().toLowerCase() };
     conteneur.innerHTML = "";
     const liste = cartes.filter(c =>
+      (!v.type || (c.type || "personnage") === v.type) &&
       (!v.faction || c.faction === v.faction) &&
       (!v.rarete || c.rarete === v.rarete) &&
       (!v.texte || `${c.nom} ${c.titre}`.toLowerCase().includes(v.texte)) &&
