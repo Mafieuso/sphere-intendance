@@ -1874,16 +1874,16 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
   font: 700 1.1rem "Courier New", monospace; color: #39ff6a; text-shadow: 0 0 10px #39ff6a; background: #000c; padding: 6px 14px; border: 1px solid #39ff6a; border-radius: 8px; }
 
 /* boîte de discussion de Xelor */
-.chat-xelor{ position: fixed; right: 18px; bottom: 18px; z-index: 150; width: min(380px, calc(100vw - 36px)); border-radius: 10px; overflow: hidden;
-  background: #020a05f2; border: 1px solid #39ff6a; box-shadow: 0 0 30px #39ff6a55, 0 20px 50px #000; font-family: "Courier New", monospace; animation: regles-entre .4s; }
-.chat-tete{ display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: #062612; color: #39ff6a; font-size: .85rem; font-weight: 700; letter-spacing: .06em; }
-.chat-tete button{ margin-left: auto; background: none; border: 1px solid #39ff6a66; color: #39ff6a; border-radius: 4px; cursor: pointer; padding: 0 7px; font: inherit; }
-.chat-point{ width: 8px; height: 8px; border-radius: 50%; background: #39ff6a; box-shadow: 0 0 8px #39ff6a; animation: aura-souffle 1s infinite; }
-.chat-corps{ max-height: 220px; overflow: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; line-height: 1.35; color: #c9ffd8; }
-.chat-corps p{ margin: 0; } .chat-corps b{ color: #39ff6a; } .chat-corps b::after{ content: " >"; color: #39ff6a88; }
-.chat-corps .de-adv b{ color: #ff6b9a; }
-.chat-xelor.reduit .chat-corps{ display: none; }
-@media (min-width: 1280px){ .chat-xelor{ right: 24px; bottom: 24px; } }
+/* bulles de Xelor, au-dessus de sa carte */
+.bulle-xelor{ position: fixed; z-index: 150; translate: -50% calc(-100% - 12px); width: max-content; max-width: min(300px, 80vw); padding: 8px 12px;
+  border-radius: 10px; background: #020a05f2; border: 1px solid #39ff6a; color: #c9ffd8; font: .86rem/1.35 "Courier New", monospace;
+  box-shadow: -2px 0 0 #ff2bd666, 2px 0 0 #00e5ff66, 0 0 22px #39ff6a55, 0 10px 30px #000; pointer-events: none; animation: bulle-entre .25s steps(4); }
+.bulle-xelor::after{ content: ""; position: absolute; left: 50%; top: 100%; translate: -50% -50%; width: 12px; height: 12px; rotate: 45deg;
+  background: #020a05; border-right: 1px solid #39ff6a; border-bottom: 1px solid #39ff6a; }
+.bulle-xelor.dessous{ translate: -50% 12px; }
+.bulle-xelor.dessous::after{ top: 0; rotate: 225deg; }
+.bulle-xelor.part{ opacity: 0; transition: opacity .3s; }
+@keyframes bulle-entre{ from{ opacity: 0; clip-path: inset(0 100% 0 0); } to{ opacity: 1; clip-path: inset(0 0 0 0); } }
 
 /* halos tournants retirés : ils dessinaient de grands rectangles colorés qui tournoyaient derrière les cartes */
 .carte.r-mythique::before, .carte.r-divine::before, .carte.r-interdite::before{ display: none !important; }

@@ -269,6 +269,7 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   $("salon").classList.add("cache");
   $("plateau").classList.remove("cache");
   document.querySelector(".fin-duel")?.remove();
+  oublierBulles();
   P = partie;
   if(partie.resteMs != null){ tourChrono = partie.tour; finChrono = Date.now() + partie.resteMs; }
   survol = null;
@@ -442,42 +443,66 @@ function dessiner(){
 }
 
 /* ================= Xelor Mordriss ================= */
-const chatXelor = [];
 let pilotePrevu = false;
 function pilotage(){
   if(pilotePrevu || occupe || lectureRegles || !P || P.fini || P.xelor !== "moi" || P.actif !== "moi") return;
   pilotePrevu = true;
   setTimeout(() => { pilotePrevu = false; if(!occupe && P.xelor === "moi" && P.actif === "moi" && !P.fini) envoyer({ type: "xelor" }); }, 1400);
 }
-function memoriserChat(lignes){
-  for(const l of lignes) if(l.type === "xelor" && !chatXelor.some(x => x.t === l.t && x.tour === l.tour)) chatXelor.push({ t: l.t, tour: l.tour, cote: l.cote, nouveau: true });
+/* Bulles de Xelor : elles n'apparaissent qu'au-dessus de sa carte, quand elle est sur le plateau,
+   une à la fois, puis s'effacent. Plus de fenêtre de discussion permanente. */
+const bullesVues = new Set();
+let fileBulles = [], bulleActive = false, bullesPretes = false;
+const cleBulle = (l) => l.tour + "|" + l.t;
+function oublierBulles(){
+  bullesVues.clear(); fileBulles = []; bullesPretes = false;
+  document.querySelectorAll(".bulle-xelor").forEach(b => b.remove());
+}
+function pionXelor(){
+  if(!P) return null;
+  const x = [...P.moi.terrain, ...P.adversaire.terrain].find(c => c.id === "xelor-mordriss");
+  return x ? document.querySelector(`.pion[data-uid="${x.uid}"]`) : null;
 }
 function dessinerChat(){
   if(!P) return;
-  memoriserChat(P.journal);
-  let c = $("chat-xelor");
-  if(!chatXelor.length){ c?.remove(); return; }
-  if(!c){
-    c = document.createElement("div");
-    c.id = "chat-xelor"; c.className = "chat-xelor";
-    c.innerHTML = `<div class="chat-tete"><span class="chat-point"></span>XELOR_MORDRISS.exe<button title="Réduire">_</button></div><div class="chat-corps"></div>`;
-    c.querySelector("button").onclick = () => c.classList.toggle("reduit");
-    document.body.append(c);
-  }
-  const corps = c.querySelector(".chat-corps");
-  for(const l of chatXelor.filter(x => x.nouveau)){
-    l.nouveau = false;
-    const p = document.createElement("p");
-    p.className = l.cote === "j" ? "de-moi" : "de-adv";
-    p.innerHTML = `<b>Xelor</b> <span></span>`;
-    corps.append(p);
-    ecrire(p.querySelector("span"), l.t);
-  }
-  corps.scrollTop = 1e6;
+  const nouvelles = P.journal.filter(l => l.type === "xelor" && !bullesVues.has(cleBulle(l)));
+  nouvelles.forEach(l => bullesVues.add(cleBulle(l)));
+  /* à l'ouverture d'une partie en cours, on ne rejoue pas les anciennes répliques */
+  if(!bullesPretes){ bullesPretes = true; return; }
+  if(P.fini || !pionXelor()){ fileBulles = []; document.querySelectorAll(".bulle-xelor").forEach(b => b.remove()); return; }
+  fileBulles.push(...nouvelles);
+  if(fileBulles.length > 4) fileBulles = fileBulles.slice(-4);
+  afficherBulles();
 }
-function ecrire(el, texte){
-  let i = 0;
-  const t = setInterval(() => { el.textContent = texte.slice(0, ++i); el.closest(".chat-corps").scrollTop = 1e6; if(i >= texte.length) clearInterval(t); }, 22);
+function placerBulle(b, el){
+  const r = el.getBoundingClientRect();
+  const dessous = r.top < 130;
+  b.classList.toggle("dessous", dessous);
+  b.style.left = `${r.left + r.width / 2}px`;
+  b.style.top = `${dessous ? r.bottom : r.top}px`;
+}
+async function afficherBulles(){
+  if(bulleActive) return;
+  bulleActive = true;
+  while(fileBulles.length){
+    const l = fileBulles.shift();
+    const el = pionXelor();
+    if(!el || P.fini){ fileBulles = []; break; }
+    const b = document.createElement("div");
+    b.className = "bulle-xelor";
+    b.innerHTML = "<span></span>";
+    document.body.append(b);
+    placerBulle(b, el);
+    const suivi = setInterval(() => { const p = pionXelor(); if(p) placerBulle(b, p); else b.classList.add("part"); }, 150);
+    const span = b.querySelector("span");
+    for(let i = 1; i <= l.t.length; i++){ span.textContent = l.t.slice(0, i); await pause(22); }
+    await pause(Math.min(3600, 1300 + l.t.length * 30));
+    b.classList.add("part");
+    await pause(350);
+    clearInterval(suivi);
+    b.remove();
+  }
+  bulleActive = false;
 }
 function glitchTable(duree = 1600){
   const t = $("table");
