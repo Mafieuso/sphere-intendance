@@ -103,7 +103,7 @@ document.getElementById("taille").textContent = R.BOOSTER.taille;
 document.getElementById("prix-booster").textContent = yulles(R.prix.booster);
 document.getElementById("prix-commande").textContent = yulles(R.prix.commande);
 document.getElementById("actions").innerHTML = moi
-  ? `<a class="btn grand" href="/ouvrir">Ouvrir mes boosters (${moi.boosters})</a><a class="btn sec" href="/collection">Ma collection</a>`
+  ? `<a class="btn grand" href="/ouvrir">Ouvrir mes boosters (${moi.infini ? "∞" : moi.boosters})</a><a class="btn sec" href="/collection">Ma collection</a>`
   : `<a class="btn grand" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/demo">Essayer la démo</a>`;
 
 /* Échelle des raretés */
@@ -171,7 +171,7 @@ if(moi){
     ["/quotidien", "✧", "Récompense du jour", !moi.quotidienDispo, moi.quotidienDispo ? "à récupérer" : "récupérée"],
     ["/quotidien", "🔮", "Pioche du destin", !moi.piocheDispo, moi.piocheDispo ? "une carte t'attend" : "faite"],
     ["/quotidien", "📜", "Quêtes du jour", quetesFinies >= 3, `${quetesFinies}/3`],
-    ["/ouvrir", "🎴", "Boosters", moi.boosters === 0, moi.boosters ? `${moi.boosters} à ouvrir` : "aucun en attente"],
+    ["/ouvrir", "🎴", "Boosters", !moi.infini && moi.boosters === 0, moi.infini ? "illimités" : moi.boosters ? `${moi.boosters} à ouvrir` : "aucun en attente"],
     ...(moi.echangesRecus ? [["/echanges", "⇄", "Échanges reçus", false, `${moi.echangesRecus} en attente`]] : [])
   ];
   const restant = items.filter(i => !i[3]).length;

@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 
 import { initStockage, col } from "./stockage.js";
-import { lireSession, roleDe } from "./auth.js";
+import { lireSession, roleDe, estProprietaire } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART } from "./cartes-depart.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
@@ -45,7 +45,8 @@ function joueurPublic(j){
   return {
     steamId: j._id, nom: j.nom || "", boosters: j.boosters || 0,
     collection: j.collection || {}, ouverts: j.ouverts || 0, creeLe: j.creeLe,
-    ...etatJeu(j)
+    ...etatJeu(j),
+    infini: estProprietaire(j._id)
   };
 }
 
@@ -167,7 +168,8 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
   const steamId = req.session.steamId;
   const resultat = await sousVerrou(steamId, async () => {
     const j = await obtenirJoueur(steamId);
-    if((j.boosters || 0) < 1) return { erreur: "Tu n'as aucun booster à ouvrir." };
+    const infini = estProprietaire(steamId);
+    if(!infini && (j.boosters || 0) < 1) return { erreur: "Tu n'as aucun booster à ouvrir." };
     const actives = await col("cartes").find({ actif: true });
     if(!actives.length) return { erreur: "Le catalogue est vide pour l'instant." };
 
@@ -177,7 +179,7 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
     const parIdTirage = Object.fromEntries(actives.map(c => [c._id, c]));
     const grande = tirage.some(t => GRANDES.includes(parIdTirage[t.carteId].rarete));
     j.sansGrand = grande ? 0 : (j.sansGrand || 0) + 1;
-    j.boosters -= 1;
+    if(!infini) j.boosters -= 1;
     j.ouverts = (j.ouverts || 0) + 1;
     j.collection ||= {};
     const nouveautes = new Set();
@@ -196,6 +198,7 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
     const parId = Object.fromEntries(actives.map(c => [c._id, c]));
     for(const t of tirage){
       const carte = parId[t.carteId];
+      if(infini) continue;
       if(["legendaire", "mythique", "divine", "interdite"].includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition)){
         await col("grandsTirages").put({
           _id: randomUUID(), joueur: j.nom || "Un joueur", carteId: carte._id,

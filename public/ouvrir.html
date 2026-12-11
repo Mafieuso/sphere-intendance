@@ -29,11 +29,11 @@ const majSceau = () => {
   document.getElementById("sceau").classList.toggle("charge", reste <= 1);
 };
 majSceau();
-const majPastille = () => { const a = document.querySelector('.btn-boosters'); if(!a) return; a.querySelector('.pastille').textContent = moi.boosters; a.classList.toggle('plein', moi.boosters > 0); };
+const majPastille = () => { const a = document.querySelector('.btn-boosters'); if(!a) return; a.querySelector('.pastille').textContent = moi.infini ? "∞" : moi.boosters; a.classList.toggle('plein', moi.infini || moi.boosters > 0); };
 
 await pageOuverture({
   racine: document.getElementById("racine"),
-  restants: () => moi.boosters,
+  restants: () => moi.infini ? Infinity : moi.boosters,
   obtenirTirage: async () => {
     const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: {} });
     moi = { ...moi, ...res.joueur };

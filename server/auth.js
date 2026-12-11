@@ -24,6 +24,10 @@ export function lireSession(req){
 
 const ADMINS = (process.env.ADMIN_STEAM_IDS || "").split(",").map(s => s.trim()).filter(Boolean);
 
+/* Boosters illimités : réservés aux SteamID de ADMIN_STEAM_IDS (le propriétaire),
+   pas aux admins ajoutés depuis le site. */
+export const estProprietaire = (steamId) => ADMINS.includes(steamId);
+
 export async function roleDe(steamId){
   if(ADMINS.includes(steamId)) return "admin";
   const staff = await col("staff").get(steamId);

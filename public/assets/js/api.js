@@ -61,7 +61,7 @@ export async function initPage({ actif, exige } = {}){
     ] : [["/demo", "Démo", "demo", "✦"]]),
     ["/classement", "Classement", "classement", "♛"]
   ];
-  const nb = moi?.boosters || 0;
+  const nb = moi?.infini ? "∞" : (moi?.boosters || 0);
   const menuCompte = moi ? [
     [`/profil?id=${moi.steamId}`, "👤 Mon profil"],
     ["/commande", "✎ Commander ma carte"],
@@ -161,7 +161,7 @@ export function majCompte(joueur){
     if(joueur.poussiere > avant){ p.parentElement.classList.remove("gain"); void p.offsetWidth; p.parentElement.classList.add("gain"); }
   }
   const b = document.querySelector(".btn-boosters");
-  if(b && joueur.boosters !== undefined){ b.querySelector(".pastille").textContent = joueur.boosters; b.classList.toggle("plein", joueur.boosters > 0); }
+  if(b && joueur.boosters !== undefined && !joueur.infini){ b.querySelector(".pastille").textContent = joueur.boosters; b.classList.toggle("plein", joueur.boosters > 0); }
 }
 function compterVers(el, de, a){
   const t0 = performance.now(), d = 700;
