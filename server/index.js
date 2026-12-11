@@ -10,7 +10,8 @@ import { randomUUID } from "crypto";
 import { initStockage, col } from "./stockage.js";
 import { lireSession, roleDe, estProprietaire } from "./auth.js";
 import { routesSteam } from "./steam.js";
-import { CARTES_DEPART } from "./cartes-depart.js";
+import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
+import { TEXTES_V2 } from "./textes-cartes.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
@@ -427,6 +428,17 @@ export async function demarrer(){
   const manquantes = CARTES_DEPART.filter(c => !existantes.has(c._id));
   for(const carte of manquantes) await col("cartes").put(carte);
   if(manquantes.length) console.log(`Catalogue : ${manquantes.length} carte(s) de départ ajoutée(s).`);
+  /* Textes v2 : seulement pour les cartes qui ont encore leurs textes d'origine. */
+  const origine = Object.fromEntries(CARTES_ORIGINE.map(c => [c._id, c]));
+  let majTextes = 0;
+  for(const carte of await col("cartes").find()){
+    const t = TEXTES_V2[carte._id], o = origine[carte._id];
+    if(!t || !o || carte.capacite?.texte !== o.capacite.texte || (carte.citation || "") !== (o.citation || "")) continue;
+    if(carte.capacite.texte === t[1] && carte.citation === t[2]) continue;
+    await col("cartes").put({ ...carte, capacite: { nom: t[0], texte: t[1] }, citation: t[2] });
+    majTextes++;
+  }
+  if(majTextes) console.log(`Catalogue : textes mis à jour sur ${majTextes} carte(s).`);
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
 }

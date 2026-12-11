@@ -1325,3 +1325,18 @@ html.reduit .annonce-bandeau{ display: none; }
 .avec-cadre .c-stat.c-symbole{ font-size: 5cqw; color: var(--ec, var(--fc)); filter: brightness(1.3); }
 .avec-cadre .c-stat.c-type{ left: 14.3%; } .avec-cadre .c-stat.c-symbole{ left: 85.7%; }
 html.reduit .carte.t-magie .c-art .vide, html.reduit .carte.t-magie .c-art .vide::after{ animation: none; }
+
+/* ---------- texte des cartes : capacité, mots-clés, citation ---------- */
+.c-texte .c-cap{ display: block; font: 700 3.5cqw/1.15 "Cinzel"; color: var(--or-vif); letter-spacing: .03em; margin-bottom: .6cqw;
+  text-shadow: 0 0 1.2cqw color-mix(in srgb, var(--or-vif) 35%, transparent), 0 .2cqw .4cqw #000; }
+.avec-cadre .c-texte b.c-cap{ font-size: 3.4cqw; }
+.c-texte .c-effet{ display: block; color: #eee6d4; }
+.k-mot{ font-style: normal; font: 700 2.55cqw/1 "Cinzel"; letter-spacing: .04em; text-transform: uppercase; color: #1a1410;
+  background: linear-gradient(180deg, #f3d48a, #c99a3e); padding: .35cqw 1cqw .2cqw; border-radius: .8cqw; margin-right: .6cqw; vertical-align: .25cqw;
+  box-shadow: 0 0 1cqw #d8b25a55; white-space: nowrap; }
+.k-atk, .k-def, .k-deg{ font-weight: 700; white-space: nowrap; }
+.k-atk{ color: #ff9a8a; } .k-def{ color: #9fd8ff; } .k-deg{ color: #ffb36b; }
+.c-texte .c-citation{ position: relative; margin-top: 1.6cqw; padding-top: 1.4cqw; color: #b3a891; line-height: 1.2; }
+.c-texte .c-citation::before{ content: ""; position: absolute; top: 0; left: 15%; right: 15%; height: .25cqw;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rc) 70%, #d8b25a), transparent); }
+.t-magie .k-mot, .t-lieu .k-mot{ background: linear-gradient(180deg, color-mix(in srgb, var(--ec, var(--fc)) 50%, #fff), color-mix(in srgb, var(--ec, var(--fc)) 80%, #000)); color: #fff; text-shadow: 0 .2cqw .3cqw #0008; }

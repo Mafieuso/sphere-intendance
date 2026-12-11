@@ -26,7 +26,11 @@ const l = (numero, id, nom, titre, faction, rarete, capacite, texte, citation = 
   type: "lieu"
 });
 
-export const CARTES_DEPART = [
+import { TEXTES_V2 } from "./textes-cartes.js";
+
+/* Cartes telles qu'elles ont été créées la première fois (textes d'origine) :
+   sert à savoir si une carte a encore ses textes d'origine. */
+export const CARTES_ORIGINE = [
   c(1, "voxaris-zogratis", "Voxaris Zogratis", "Triade Suprême", "spade", "mythique", "Pacte démoniaque",
     10, 10, 8, "Couronne des Zogratis",
     "En entrant en jeu, toutes vos cartes Spade gagnent +2 d'attaque.",
@@ -105,3 +109,9 @@ export const CARTES_DEPART = [
   l(33, "royaume-de-spade", "Royaume de Spade", "Domaine de la Triade Suprême", "spade", "peu_commune",
     "Terre maudite", "Tant que ce lieu est en jeu, vos cartes Spade gagnent +1 d'attaque.")
 ];
+
+/* Catalogue de départ avec les textes à jour. */
+export const CARTES_DEPART = CARTES_ORIGINE.map(c => {
+  const t = TEXTES_V2[c._id];
+  return t ? { ...c, capacite: { nom: t[0], texte: t[1] }, citation: t[2] } : c;
+});

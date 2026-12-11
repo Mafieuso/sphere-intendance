@@ -2,6 +2,17 @@
    l'image (générée par Gemini) n'est que l'illustration, sans aucun texte. */
 import { echapper } from "./api.js";
 
+/* Effet d'une carte : mots-clés en étiquette, nombres d'attaque, de défense et de dégâts colorés. */
+const MOTS_CLES = ["Entrée en jeu", "Passif", "Dernier souffle", "Une fois par tour", "Une fois par partie"];
+export function miseEnForme(texte){
+  let h = echapper(texte);
+  for(const m of MOTS_CLES) h = h.replaceAll(`${m} :`, `<i class="k-mot">${m}</i>`);
+  return h
+    .replace(/([+-]?\d+) d(?:'|&#39;|&#x27;)attaque/g, '<span class="k-atk">$1 ⚔</span>')
+    .replace(/([+-]?\d+) de défense/g, '<span class="k-def">$1 🛡</span>')
+    .replace(/(\d+) (dégâts?)/g, '<span class="k-deg">$1 $2</span>');
+}
+
 export function creerCarte(c, regles, { finition = "normale", compte = 0, absente = false, inclinaison = true } = {}){
   const rarete = regles.RARETES.find(r => r.id === c.rarete) || regles.RARETES[0];
   const faction = regles.FACTIONS.find(f => f.id === c.faction) || regles.FACTIONS.at(-1);
@@ -34,7 +45,8 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
         : `<div class="vide">${symbole}</div>`}</div>
       <div class="c-bandeau"><span>${type === "magie" ? `Magie · ${element?.nom || ""}` : type === "lieu" ? `Lieu · ${faction.nom}` : faction.nom + (c.magie && c.magie !== "—" ? " · " + echapper(c.magie) : "")}</span><span class="c-gemme" title="${rarete.nom}"></span></div>
       <div class="c-texte">
-        ${c.capacite?.nom ? `<b>${echapper(c.capacite.nom)}</b> — ` : ""}${echapper(c.capacite?.texte || "")}
+        ${c.capacite?.nom ? `<b class="c-cap">${echapper(c.capacite.nom)}</b>` : ""}
+        <span class="c-effet">${miseEnForme(c.capacite?.texte || "")}</span>
         ${c.citation ? `<span class="c-citation">« ${echapper(c.citation)} »</span>` : ""}
       </div>
       <div class="c-pied">
