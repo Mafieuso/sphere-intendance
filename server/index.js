@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from "fs";
-/* Grimoires — JCC de Yügen. Serveur Express : API JSON + site statique.
+/* TCG Black Clover (site Sphère Intendance) — JCC de Yügen. Serveur Express : API JSON + site statique.
    Toute décision qui compte (contenu d'un booster, crédit de boosters,
    rôles) est prise ici, jamais dans le navigateur. */
 import express from "express";

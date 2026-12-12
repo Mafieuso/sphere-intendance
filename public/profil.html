@@ -30,7 +30,7 @@ const estMoi = moi?.steamId === p.steamId;
 const obtenus = p.badges.filter(b => b.obtenu);
 const ratio = p.total ? p.possedees / p.total : 0;
 const depuis = new Date(p.creeLe || Date.now()).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-document.title = `${p.nom} — Grimoires`;
+document.title = `${p.nom} — Sphère Intendance`;
 
 page.innerHTML = `
   <section class="profil-tete revele">

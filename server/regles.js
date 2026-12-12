@@ -4,8 +4,9 @@
 import { randomInt } from "crypto";
 
 export const JEU = {
-  nom: "Grimoires",
-  sousTitre: "Le Jeu de Cartes de Yügen",
+  site: "Sphère Intendance",
+  nom: "TCG Black Clover",
+  sousTitre: "Le jeu de cartes de Yügen",
   monnaie: "Yulles"
 };
 

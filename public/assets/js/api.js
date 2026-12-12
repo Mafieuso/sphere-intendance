@@ -48,7 +48,7 @@ export async function initPage({ actif, exige } = {}){
     try{ moi = await api("/api/moi"); }catch{ moi = null; }
   }
   const regl = await obtenirRegles();
-  document.title = `${document.title ? document.title + " — " : ""}${regl.JEU.nom}`;
+  document.title = `${document.title ? document.title + " — " : ""}${regl.JEU.site}`;
 
   const liens = [
     ["/", "Accueil", "accueil", "⌂"],
@@ -73,7 +73,7 @@ export async function initPage({ actif, exige } = {}){
   const nav = document.createElement("nav");
   nav.className = "nav";
   nav.innerHTML = `
-    <a class="logo" href="/"><span class="logo-embleme">♠</span>${echapper(regl.JEU.nom.toUpperCase())}</a>
+    <a class="logo" href="/"><span class="logo-embleme">♠</span>${echapper((regl.JEU.site || regl.JEU.nom).toUpperCase())}</a>
     <button class="burger" aria-label="Menu"><span></span><span></span><span></span></button>
     <div class="nav-menu">
       <div class="liens">${liens.map(([h, t, id, ic, point]) => `<a href="${h}" class="${id === actif ? "actif" : ""}"><i>${ic}</i>${t}${point ? '<b class="point" title="Récompense disponible"></b>' : ""}</a>`).join("")}</div>
@@ -104,7 +104,7 @@ export async function initPage({ actif, exige } = {}){
 
   const pied = document.createElement("footer");
   pied.className = "pied";
-  pied.innerHTML = `<div><b>${echapper(regl.JEU.nom)}</b> — ${echapper(regl.JEU.sousTitre)}</div>
+  pied.innerHTML = `<div><b>${echapper(regl.JEU.site)}</b> — ${echapper(regl.JEU.nom)}, ${echapper(regl.JEU.sousTitre.toLowerCase())}</div>
     <div class="pale">Boosters et commandes payés uniquement en jeu, en ${echapper(regl.JEU.monnaie)}, auprès d'un vendeur.</div>
     <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
   document.body.append(pied);
