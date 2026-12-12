@@ -279,8 +279,8 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   dessiner();
   scrollTo({ top: 0 });
   if(nouvelle) montrerRegles();
-  if(nouvelle && partie.championAdv) setTimeout(() => banniere("♛ Tu affrontes le Champion : bats-le et Xelor Mordriss est à toi", "adv", "#ffd47a"), 400);
-  if(nouvelle && partie.championMoi) setTimeout(() => banniere("♛ Tu es le Champion : si tu perds, Xelor Mordriss change de main", "moi", "#ffd47a"), 400);
+  if(nouvelle && partie.championAdv) setTimeout(() => banniere("♛ Tu affrontes le Champion : s'il pose Xelor Mordriss et que tu gagnes, la carte est à toi", "adv", "#ffd47a"), 400);
+  if(nouvelle && partie.championMoi) setTimeout(() => banniere("♛ Tu es le Champion : si tu poses Xelor Mordriss et que tu perds, il change de main", "moi", "#ffd47a"), 400);
 }
 
 /* bonus de duel des finitions (identique au serveur) */

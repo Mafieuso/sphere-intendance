@@ -397,6 +397,8 @@ function poserPersonnage(e, cote, carte, ligne, rang){
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
 
   if(est(c, "xelor-mordriss")){
+    /* Xelor a bien été posé sur le plateau : c'est ce qui met le titre de Champion en jeu */
+    e.xelorPose = { ...(e.xelorPose || {}), [cote]: true };
     c.glitch = 2;
     c.attaques = 0;
     noter(e, "▓▒░ S̷I̴G̵N̶A̷L̸ ̵C̷O̴R̸R̵O̶M̸P̷U̴ ░▒▓", { cote, type: "xelor-glitch", uid: c.uid });

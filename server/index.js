@@ -14,7 +14,7 @@ import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
-import { championActuel } from "./champion.js";
+import { championActuel, verifierVols, historiqueChampion } from "./champion.js";
 import { routesPasse, avancerPasse, etatPasse, reclamables, PRIX_PASSE } from "./passe.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
@@ -157,6 +157,7 @@ app.get("/img/site/:nom", asyncRoute(async (req, res) => {
 
 /* Le Champion (détenteur de Xelor Mordriss), affiché à tous. */
 app.get("/api/champion", asyncRoute(async (req, res) => { res.json(await championActuel(col)); }));
+app.get("/api/champion/historique", asyncRoute(async (req, res) => { res.json(await historiqueChampion(col)); }));
 
 /* Booster de démonstration : même tirage que les vrais, rien n'est enregistré. */
 let demoCompteur = new Map();
@@ -772,6 +773,12 @@ export async function demarrer(){
     console.log("Xelor Mordriss remis au propriétaire.");
   }
   if(!(await col("reglages").get("xelor-remis"))) await col("reglages").put({ _id: "xelor-remis", le: Date.now() });
+  /* une seule fois : revérifier les vols de Xelor faits avec l'ancienne règle (Xelor seulement dans le deck) */
+  if(!(await col("reglages").get("xelor-verif-1"))){
+    const r = await verifierVols({ col, obtenirJoueur, sousVerrou });
+    await col("reglages").put({ _id: "xelor-verif-1", le: Date.now(), resultat: r ? { detenteur: r.detenteur, rendu: r.rendu } : null });
+    if(r) console.log(`Xelor : vols revérifiés, détenteur légitime ${r.detenteur}${r.rendu ? " (carte rendue)" : ""}.`);
+  }
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
 }

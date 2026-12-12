@@ -8,7 +8,7 @@ import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValid
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
-import { volerXelor, defenseReussie, XELOR } from "../champion.js";
+import { volerXelor, defenseReussie, xelorJoue, noterVol, XELOR } from "../champion.js";
 
 export const RANGS_CLASSE = [
   { min: 0, nom: "Bronze", icone: "🜃", couleur: "#c0814a" },
@@ -133,15 +133,17 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         return { gagne, poussiere, limite, serie: s.serie, classe, notifs, xelor, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
       });
     }
-    /* Le Champion battu (même par abandon) alors qu'il jouait Xelor : la carte change de main */
+    /* Le Champion battu (même par abandon) après avoir posé Xelor sur le plateau : la carte change de main.
+       Xelor resté dans le deck ou dans la main ne compte pas. */
     const perdant = e.gagnant ? autre(e.gagnant) : null;
-    if(perdant && m.xelor?.[perdant]){
+    if(perdant && m.xelor?.[perdant] && xelorJoue(e, perdant)){
       const vol = await volerXelor({ col, obtenirJoueur, sousVerrou }, ids[perdant], ids[e.gagnant]);
       if(vol){
+        await noterVol(col, { le: Date.now(), gagnantId: ids[e.gagnant], gagnant: vol.nomG, perdantId: ids[perdant], perdant: vol.nomP, valide: true, partie: m._id });
         e.recompenses[e.gagnant].vol = { gagne: true, finition: vol.finition, de: vol.nomP };
         e.recompenses[perdant].vol = { perdu: true, par: vol.nomG };
       }
-    }else if(e.gagnant && m.xelor?.[e.gagnant]) await defenseReussie(col, ids[e.gagnant]);
+    }else if(e.gagnant && m.xelor?.[e.gagnant] && xelorJoue(e, e.gagnant)) await defenseReussie(col, ids[e.gagnant]);
   }
 
   /* Deux joueurs compatibles dans la file : la partie commence. */

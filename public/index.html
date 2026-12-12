@@ -198,6 +198,7 @@ async function chargerFil(){
     if(e.type === "tirage") return `✦ <b>${echapper(e.joueur)}</b> a tiré ${carte}`;
     if(e.type === "pioche") return `🔮 <b>${echapper(e.joueur)}</b> a pioché ${carte} grâce au destin`;
     if(e.type === "fabrication") return `⚒ <b>${echapper(e.joueur)}</b> a fabriqué ${carte}`;
+    if(e.type === "champion-rendu") return `♛ <b style="color:#39ff6a">Xelor Mordriss</b> est rendu à <b>${echapper(e.joueur)}</b> : le vol ne comptait pas (Xelor n'avait pas été joué).`;
     if(e.type === "champion") return `♛ <b>${echapper(e.joueur)}</b> a vaincu le Champion <b>${echapper(e.avec)}</b> et lui a volé <b style="color:#39ff6a">Xelor Mordriss</b> !`;
     if(e.type === "echange") return `⇄ <b>${echapper(e.joueur)}</b> et <b>${echapper(e.avec)}</b> ont échangé ${e.nombre} carte${e.nombre > 1 ? "s" : ""}`;
     return "";
@@ -216,7 +217,7 @@ obtenirChampion().then(ch => {
   const estMoi = moi?.steamId === ch.steamId;
   z.innerHTML = `<div class="champion-couronne">♛</div>
     <div class="champion-texte"><span class="champion-sur">Champion de Yügen</span><h2>${echapper(ch.nom)}</h2>
-      <p>${estMoi ? "C'est toi. Tu détiens <b>Xelor Mordriss</b> : chaque joueur qui te bat pendant que tu le joues te le vole." : `Détient <b>Xelor Mordriss</b>. Bats-le en duel pendant qu'il le joue et la carte est à toi.`}${ch.defenses ? ` <span class="pale">${ch.defenses} défense${ch.defenses > 1 ? "s" : ""} réussie${ch.defenses > 1 ? "s" : ""}.</span>` : ""}</p></div>
+      <p>${estMoi ? "C'est toi. Tu détiens <b>Xelor Mordriss</b> : si tu le poses en duel et que tu perds la partie, ton adversaire te le vole." : `Détient <b>Xelor Mordriss</b>. Bats-le en duel après qu'il a posé Xelor sur le plateau et la carte est à toi.`}${ch.defenses ? ` <span class="pale">${ch.defenses} défense${ch.defenses > 1 ? "s" : ""} réussie${ch.defenses > 1 ? "s" : ""}.</span>` : ""}</p></div>
     <div class="champion-actions"><a class="btn sec" href="/profil?id=${ch.steamId}">Voir son grimoire</a>${estMoi ? "" : `<a class="btn" href="/duel">⚔ Le défier</a>`}</div>`;
   z.classList.remove("cache");
 });
