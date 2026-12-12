@@ -181,6 +181,10 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
       cartes = o.cartes.map(({ carteId, finition }) => ({ carteId, finition }));
       source = (await col("joueurs").get(o.steamId))?.nom || "Un joueur";
     }else cartes = ouvrirBooster(await actives());
+    /* sécurité : jamais de carte d'édition limitée (Noël…) dans la Pioche du destin */
+    const limitees = new Set((await actives()).filter(c => c.edition).map(c => c._id));
+    cartes = cartes.filter(c => !limitees.has(c.carteId));
+    if(cartes.length < 5) cartes = ouvrirBooster(await actives());
     const options = [];
     const reste = [...cartes];
     /* la carte vedette (la dernière) reste toujours dans le lot : c'est elle qui fait rêver */
