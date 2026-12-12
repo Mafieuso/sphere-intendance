@@ -155,6 +155,7 @@
   <section data-p="stats" class="cache"><div class="stats" id="stats"></div></section>
 
   <section data-p="paiements" class="cache">
+    <p class="pale" style="margin:0 0 10px">Voxaris et Merydvia (trésorerie commune) ne sont pas comptés ici.</p>
     <div class="stats" id="pay-totaux"></div>
     <div class="panneau pay-filtres">
       <input id="pay-q" placeholder="Chercher un joueur, un SteamID, un vendeur, une note…">
@@ -513,7 +514,7 @@ async function chargerCartes(){
     <td>${c.image ? `<img class="vignette" src="${echapper(c.image)}" alt="">` : `<div class="vignette"></div>`}</td>
     <td>${c.numero}</td><td><b>${echapper(c.nom)}</b><div class="pale" style="font-size:.85rem">${echapper(c.titre)}</div></td>
     <td>${fac[c.faction]?.embleme} ${fac[c.faction]?.nom}</td>
-    <td><span class="etiquette" style="color:${rar[c.rarete].couleur}">${rar[c.rarete].nom}</span></td>
+    <td><span class="etiquette" style="color:${rar[c.rarete]?.couleur || "#ccc"}">${rar[c.rarete]?.nom || c.rarete}</span></td>
     <td>${(c.type || "personnage") === "personnage" ? `${c.cout} · ⚔${c.attaque} · 🛡${c.defense}` : `${c.cout} · ${c.type === "magie" ? "Magie" : "Lieu"}`}</td><td><span class="badge-booster${c.edition ? " noel" : ""}">${NOM_B[c.edition || ""]}</span>${c.actif ? "" : " <span class='pale'>· cachée</span>"}</td></tr>`).join("");
 }
 $("liste").addEventListener("click", (e) => {

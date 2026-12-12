@@ -29,6 +29,8 @@ const ADMINS = (process.env.ADMIN_STEAM_IDS || "").split(",").map(s => s.trim())
 export const estProprietaire = (steamId) => ADMINS.includes(steamId);
 /* Boosters illimités sans être admin : SteamID listés ici ou dans BOOSTERS_INFINIS (séparés par des virgules). */
 const INFINIS = ["76561198435054977" /* Merydvia */, ...(process.env.BOOSTERS_INFINIS || "").split(",").map(s => s.trim()).filter(Boolean)];
+/* trésorerie commune (propriétaire + Merydvia) : leur argent ne compte pas comme argent investi */
+export const tresorerie = (steamId) => estProprietaire(steamId) || steamId === "76561198435054977";
 export const boostersInfinis = (steamId) => estProprietaire(steamId) || INFINIS.includes(steamId);
 export const proprietaires = () => [...ADMINS];
 

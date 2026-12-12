@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 
 import { initStockage, col } from "./stockage.js";
-import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis } from "./auth.js";
+import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis, tresorerie } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes-cartes.js";
@@ -98,6 +98,8 @@ routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, j
 const RARETES_SECRETES = ["hacker"];
 async function secretsConnus(req){
   if(!req.session) return new Set();
+  /* l'administration voit toujours toutes les raretés, même sans posséder la carte */
+  if(req.role === "admin") return new Set(RARETES_SECRETES.concat((await col("cartes").find()).filter(c => RARETES_SECRETES.includes(c.rarete)).map(c => c._id)));
   const j = await col("joueurs").get(req.session.steamId);
   const ids = new Set(Object.entries(j?.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0]));
   const secretes = (await col("cartes").find()).filter(c => RARETES_SECRETES.includes(c.rarete));
@@ -491,7 +493,8 @@ app.delete("/api/admin/staff/:steamId", admin, asyncRoute(async (req, res) => {
 
 /* Tous les paiements : boosters crédités par les vendeurs, et commandes de cartes payées. */
 app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
-  const [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
+  let [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
+  ventes = ventes.filter(v => !tresorerie(v.steamId)); commandes = commandes.filter(c => !tresorerie(c.steamId));
   const noms = Object.fromEntries(joueurs.map(j => [j._id, j.nom || ""]));
   const lignes = [
     ...ventes.map(v => ({ id: v._id, le: v.le, steamId: v.steamId, joueur: noms[v.steamId] || v.joueurNom || "", quoi: v.type === "noel" ? "noel" : v.type === "passe" ? "passe" : "booster",
@@ -503,7 +506,8 @@ app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
 }));
 
 app.get("/api/admin/stats", admin, asyncRoute(async (req, res) => {
-  const [joueurs, ventes, commandes] = await Promise.all([col("joueurs").find(), col("ventes").find(), col("commandes").find()]);
+  const [joueurs, toutes, commandes] = await Promise.all([col("joueurs").find(), col("ventes").find(), col("commandes").find()]);
+  const ventes = toutes.filter(v => !tresorerie(v.steamId));
   res.json({
     joueurs: joueurs.length,
     boostersVendus: ventes.reduce((s, v) => s + v.boosters, 0),
