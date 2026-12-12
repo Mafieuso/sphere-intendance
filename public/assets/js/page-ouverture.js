@@ -8,6 +8,7 @@ import { reglage, regler } from "./audio.js";
    soit les cartes d'un booster, soit une liste de boosters (tableau de tableaux). */
 export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre, nombres = [1], possedees = null, variante = "" }){
   const R = await obtenirRegles();
+  racine.classList.toggle("ouverture-noel", variante === "noel");
   const catalogue = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
 
   racine.innerHTML = `

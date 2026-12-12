@@ -47,7 +47,6 @@ async function afficher(){
 await pageOuverture({
   racine: document.getElementById("racine"),
   variante: noel ? "noel" : "",
-  sousTitre: noel ? "NOËL 2026" : undefined,
   restants: () => noel ? (moi.infini && RN.enVente ? Infinity : moi.boostersNoel || 0) : moi.infini ? Infinity : moi.boosters,
   nombres: [1, 5, 10],
   possedees: () => new Set(Object.entries(moi.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0])).size,

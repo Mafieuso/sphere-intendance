@@ -2039,10 +2039,13 @@ html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelo
 .choix-booster button[data-type="noel"].actif{ border-color: #9fd8ff; box-shadow: 0 0 18px #7cc8ff77; }
 .choix-booster button[data-n]::after{ content: attr(data-n); position: absolute; top: -8px; right: -8px; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #b3122e; font: 700 .72rem system-ui; }
 .choix-booster button[data-n="0"]::after{ background: #444; }
-.pack-noel .pack-art{ background: url("/img/site/booster-noel") center / 100% 100% no-repeat, radial-gradient(circle at 50% 38%, #3d6fb8 0, #13244a 45%, #070b18 85%); }
+.pack-noel .pack-art{ background: url("/img/site/booster-noel") center / 100% 100% no-repeat; }
 .pack-noel .pack-reflet{ -webkit-mask: url("/img/site/booster-noel") center / 100% 100%; mask: url("/img/site/booster-noel") center / 100% 100%; }
-.pack-noel .pack-corps{ filter: drop-shadow(0 0 30px #7cc8ffaa) drop-shadow(0 30px 40px #000); }
+.pack-noel .pack-bande{ background-image: url("/img/site/booster-noel"); }
+.pile-multiple.pack-noel .pack3d::after, .pack-noel.pile-multiple .pack3d::after{ background-image: url("/img/site/booster-noel"); }
 .pack-neige{ position: absolute; inset: -10% -15% 0; z-index: 3; pointer-events: none; overflow: hidden; }
 .pack-neige i{ position: absolute; top: -6px; left: var(--x); width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; opacity: .85; animation: neige var(--d) linear var(--r) infinite; }
 @keyframes neige{ to{ transform: translate(18px, 460px); opacity: 0; } }
 .pack-zone.ouvert .pack-neige{ display: none; }
+/* dos de Noël pendant l'ouverture d'un booster de Noël */
+.ouverture-noel .dos, .ouverture-noel .slot .dos, .ouverture-noel .mini-dos{ background-image: url("/img/site/dos-noel"); }

@@ -135,7 +135,7 @@ app.get("/img/cartes/:id", asyncRoute(async (req, res) => {
 
 /* Images de décor (booster, dos des cartes, fond) envoyées depuis /admin.
    Sans image, on renvoie un pixel transparent : le site garde son décor dessiné. */
-const DECORS = ["booster", "booster-noel", "dos", "fond", "accueil", "spade", "clover", "diamond", "heart"];
+const DECORS = ["booster", "booster-noel", "dos", "dos-noel", "fond", "accueil", "spade", "clover", "diamond", "heart"];
 /* image livrée avec le site pour chaque décor : le premier fichier trouvé parmi ces extensions */
 const decorFichier = (nom) => ["webp", "jpg", "png"].map(ext => path.join(RACINE, "public", "assets", "img", `${nom}.${ext}`)).find(f => existsSync(f));
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
