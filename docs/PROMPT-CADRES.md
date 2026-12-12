@@ -83,3 +83,31 @@ Vertical portrait format, aspect ratio 5:7.
 | Mythique | `holly and pine garlands with crimson baubles and gold bells, glowing warm fairy lights, a big crimson velvet bow at the top center, snow falling around the crest, embers mixed with snowflakes` |
 
 Envoie-moi les 7 cadres : je rends la fenêtre transparente et je les mets uniquement sur les cartes de Noël.
+
+### Variante en une seule image (7 cadres de Noël sur une planche)
+
+Joins seulement `commune.webp` (pour la mise en page), puis colle :
+
+```
+Create ONE image that is a 4 x 2 grid of 8 separate EMPTY trading card frame templates (a sprite sheet), overall aspect ratio 3:2.
+
+GRID RULES (very important):
+- 4 columns and 2 rows of exactly equal vertical panels, each panel one complete card frame, portrait.
+- Panels separated by thin straight gutters of flat pure black. Nothing crosses from one panel into another.
+- Read order: left to right, top to bottom. The 8th panel (bottom right) stays completely flat pure black.
+
+EVERY FRAME uses EXACTLY the same layout as the attached card frame: same proportions and same position and size of every zone (name banner at the top, large black illustration window, thin plaque, dark text box, three small plaques at the bottom). The illustration window is flat pure black and completely empty. The panels stay plain and dark so text stays readable. Flat front view, perfectly symmetrical.
+
+WINTER HOLIDAY EDITION ON EVERY FRAME: fresh snow on the top edge and on the name banner, small icicles under the name banner, frost crystals in the corners, decorations only on the outer border and corners. Premium dark fantasy, festive but elegant, not cartoonish, no Santa Claus.
+
+THE 7 FRAMES (the decoration gets richer from 1 to 7):
+1. Common: worn grey frosted iron, one sprig of holly with red berries in a corner, almost no glow.
+2. Uncommon: polished bronze and dark green, holly and small pine branches in the corners, a tiny red velvet bow at the top center.
+3. Rare: brushed silver and sapphire blue, pine garlands with small silver and blue baubles, a glowing snowflake at the top center.
+4. Super rare: white silver and turquoise ice crystal, crystal garlands with turquoise baubles, a glowing crystal star at the top center.
+5. Epic: dark amethyst and silver, pine garlands with violet baubles, small glowing candles in the top corners, a purple ribbon around the frame.
+6. Legendary: ornate polished gold, thick golden pine garland with red ribbons and golden bells, golden fairy lights, a radiant Christmas star at the top center.
+7. Mythic: blackened gold and crimson, holly garlands with crimson baubles and gold bells, warm fairy lights, a big crimson velvet bow at the top center, embers mixed with snowflakes.
+
+STRICTLY NO: text, letters, numbers, logos, watermark, character, anything inside the black windows, background around the cards, panel numbers.
+```
