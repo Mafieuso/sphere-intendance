@@ -47,6 +47,7 @@
   <div class="onglets" id="onglets">
     <button data-o="cartes" class="actif">Cartes</button>
     <button data-o="stats">Statistiques</button>
+    <button data-o="paiements">Paiements</button>
     <button data-o="reglages">Prix</button>
     <button data-o="staff">Équipe</button>
     <button data-o="decor">Décor</button>
@@ -153,6 +154,26 @@
 
   <section data-p="stats" class="cache"><div class="stats" id="stats"></div></section>
 
+  <section data-p="paiements" class="cache">
+    <div class="stats" id="pay-totaux"></div>
+    <div class="panneau pay-filtres">
+      <input id="pay-q" placeholder="Chercher un joueur, un SteamID, un vendeur, une note…">
+      <select id="pay-periode"><option value="">Depuis le début</option><option value="1">Aujourd'hui</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select>
+      <select id="pay-quoi"><option value="">Tous les achats</option><option value="booster">Boosters classiques</option><option value="noel">Boosters de Noël</option><option value="commande">Cartes personnalisées</option></select>
+      <select id="pay-vendeur"><option value="">Tous les vendeurs</option></select>
+      <button class="btn sec petit" id="pay-csv" type="button">⬇ Exporter (tableur)</button>
+    </div>
+    <div class="panneau">
+      <h2>Par joueur</h2>
+      <p class="pale">Clique sur un joueur pour voir le détail de ses paiements.</p>
+      <table class="pay-table"><thead><tr><th>Joueur</th><th>Boosters</th><th>Noël</th><th>Cartes perso.</th><th>Achats</th><th>Dernier paiement</th><th style="text-align:right">Total payé</th></tr></thead><tbody id="pay-joueurs"></tbody></table>
+    </div>
+    <div class="panneau">
+      <h2>Tous les paiements</h2>
+      <table class="pay-table"><thead><tr><th>Date</th><th>Joueur</th><th>Achat</th><th>Vendeur</th><th>Note</th><th style="text-align:right">Montant</th></tr></thead><tbody id="pay-journal"></tbody></table>
+    </div>
+  </section>
+
   <section data-p="reglages" class="cache">
     <form class="panneau" id="prix" style="max-width:480px">
       <label>Prix d'un booster (Yulles)</label><input name="booster" type="number" min="1" required>
@@ -252,7 +273,7 @@ $("onglets").addEventListener("click", (e) => {
   if(!o) return;
   document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.o === o));
   document.querySelectorAll("[data-p]").forEach(s => s.classList.toggle("cache", s.dataset.p !== o));
-  ({ stats: chargerStats, reglages: chargerPrix, staff: chargerStaff })[o]?.();
+  ({ stats: chargerStats, paiements: chargerPaiements, reglages: chargerPrix, staff: chargerStaff })[o]?.();
 });
 
 /* ----- cartes ----- */
@@ -507,6 +528,70 @@ async function chargerStats(){
     ["Boosters ouverts", s.boostersOuverts], ["Boosters pas encore ouverts", s.boostersEnAttente], ["Commandes en cours", s.commandesEnCours]
   ].map(([t, v]) => `<div class="panneau"><div class="pale">${t}</div><div class="prix" style="font-size:1.5rem">${v}</div></div>`).join("");
 }
+
+/* ----- paiements : qui a payé combien ----- */
+let paiements = [], ouvertPay = null;
+const QUOI = { booster: "✦ Booster", noel: "❄ Booster de Noël", commande: "✎ Carte perso." };
+const dateH = (t) => new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+async function chargerPaiements(){
+  try{ paiements = await api("/api/admin/paiements"); }
+  catch(err){ return toast(err.message, true); }
+  const vendeurs = [...new Map(paiements.filter(p => p.vendeur).map(p => [p.vendeurId || p.vendeur, p.vendeur])).entries()];
+  $("pay-vendeur").innerHTML = `<option value="">Tous les vendeurs</option>` + vendeurs.map(([id, n]) => `<option value="${echapper(id)}">${echapper(n)}</option>`).join("");
+  dessinerPaiements();
+}
+function paiementsFiltres(){
+  const q = $("pay-q").value.trim().toLowerCase(), jours = Number($("pay-periode").value), quoi = $("pay-quoi").value, v = $("pay-vendeur").value;
+  const depuis = jours === 1 ? new Date().setHours(0, 0, 0, 0) : jours ? Date.now() - jours * 864e5 : 0;
+  return paiements.filter(p => p.le >= depuis && (!quoi || p.quoi === quoi) && (!v || (p.vendeurId || p.vendeur) === v)
+    && (!q || `${p.joueur} ${p.steamId} ${p.vendeur} ${p.note}`.toLowerCase().includes(q)));
+}
+function dessinerPaiements(){
+  const L = paiements.length ? paiementsFiltres() : [];
+  const somme = (f) => L.filter(f).reduce((s, p) => s + p.yulles, 0);
+  const nb = (f) => L.filter(f).reduce((s, p) => s + p.nombre, 0);
+  const payeurs = new Set(L.map(p => p.steamId)).size;
+  $("pay-totaux").innerHTML = [
+    ["Total encaissé", yulles(somme(() => true))], ["Joueurs qui ont payé", payeurs], ["Paiements", L.length],
+    ["Boosters classiques", `${nb(p => p.quoi === "booster")} · ${yulles(somme(p => p.quoi === "booster"))}`],
+    ["Boosters de Noël", `${nb(p => p.quoi === "noel")} · ${yulles(somme(p => p.quoi === "noel"))}`],
+    ["Cartes personnalisées", `${nb(p => p.quoi === "commande")} · ${yulles(somme(p => p.quoi === "commande"))}`]
+  ].map(([t, v]) => `<div class="panneau"><div class="pale">${t}</div><div class="prix" style="font-size:1.4rem">${v}</div></div>`).join("");
+  /* par joueur, du plus gros payeur au plus petit */
+  const parJ = new Map();
+  for(const p of L){
+    const j = parJ.get(p.steamId) || { steamId: p.steamId, nom: p.joueur, booster: 0, noel: 0, commande: 0, n: 0, total: 0, dernier: 0, lignes: [] };
+    j[p.quoi] += p.nombre; j.n++; j.total += p.yulles; j.dernier = Math.max(j.dernier, p.le); j.lignes.push(p); if(!j.nom) j.nom = p.joueur;
+    parJ.set(p.steamId, j);
+  }
+  const joueurs = [...parJ.values()].sort((a, b) => b.total - a.total);
+  $("pay-joueurs").innerHTML = joueurs.map((j, i) => `<tr class="pay-ligne${ouvertPay === j.steamId ? " ouvert" : ""}" data-j="${j.steamId}">
+      <td><b>${i < 3 ? ["🥇", "🥈", "🥉"][i] + " " : ""}${echapper(j.nom || "Sans nom")}</b><div class="pale" style="font-size:.78rem">${j.steamId}</div></td>
+      <td>${j.booster || "—"}</td><td>${j.noel || "—"}</td><td>${j.commande || "—"}</td><td>${j.n}</td><td>${dateH(j.dernier)}</td>
+      <td style="text-align:right"><b class="or">${yulles(j.total)}</b></td></tr>
+      ${ouvertPay === j.steamId ? `<tr class="pay-detail"><td colspan="7">${j.lignes.map(p => `<div><span>${dateH(p.le)}</span><span>${QUOI[p.quoi]}${p.nombre > 1 ? ` ×${p.nombre}` : ""}</span><span class="pale">${p.vendeur ? "par " + echapper(p.vendeur) : ""}${p.note ? " · " + echapper(p.note) : ""}</span><b>${yulles(p.yulles)}</b></div>`).join("")}
+        <a class="btn sec petit" href="/profil?id=${j.steamId}" target="_blank">Voir son profil</a></td></tr>` : ""}`).join("")
+    || `<tr><td colspan="7" class="pale">Aucun paiement pour ces filtres.</td></tr>`;
+  $("pay-journal").innerHTML = L.slice(0, 500).map(p => `<tr><td>${dateH(p.le)}</td><td><b>${echapper(p.joueur || "Sans nom")}</b><div class="pale" style="font-size:.78rem">${p.steamId}</div></td>
+      <td>${QUOI[p.quoi]}${p.nombre > 1 ? ` ×${p.nombre}` : ""}</td><td>${echapper(p.vendeur || "—")}</td><td class="pale">${echapper(p.note || "")}</td><td style="text-align:right"><b class="or">${yulles(p.yulles)}</b></td></tr>`).join("")
+    || `<tr><td colspan="6" class="pale">Aucun paiement pour ces filtres.</td></tr>`;
+}
+["pay-q", "pay-periode", "pay-quoi", "pay-vendeur"].forEach(id => $(id).addEventListener("input", dessinerPaiements));
+$("pay-joueurs").addEventListener("click", (e) => {
+  const tr = e.target.closest(".pay-ligne");
+  if(!tr || e.target.closest("a")) return;
+  ouvertPay = ouvertPay === tr.dataset.j ? null : tr.dataset.j;
+  dessinerPaiements();
+});
+$("pay-csv").addEventListener("click", () => {
+  const champ = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+  const lignes = [["Date", "Joueur", "SteamID", "Achat", "Quantité", "Montant (Yulles)", "Vendeur", "Note"],
+    ...paiementsFiltres().map(p => [dateH(p.le), p.joueur, p.steamId, QUOI[p.quoi], p.nombre, p.yulles, p.vendeur, p.note])];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lignes.map(l => l.map(champ).join(";")).join("\r\n")], { type: "text/csv" }));
+  a.download = `paiements-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+});
 
 /* ----- prix ----- */
 async function chargerPrix(){

@@ -2345,3 +2345,17 @@ html.reduit .table .case.pose-magie::before, html.reduit .table .case.pose-magie
 .emplacement.manquante::after{ content: "🔒 Non obtenue"; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; white-space: nowrap;
   padding: 5px 13px; border-radius: 99px; font: 700 .72rem "Cinzel"; letter-spacing: .08em; text-transform: uppercase; color: #e9e4da;
   background: #0b0a0fd9; border: 1px solid #ffffff2e; box-shadow: 0 4px 14px #000c; }
+/* ---------- Admin : paiements ---------- */
+.pay-filtres{ display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 16px 0; }
+.pay-filtres input{ flex: 1 1 260px; }
+.pay-table{ width: 100%; border-collapse: collapse; }
+.pay-table th{ text-align: left; font: 700 .72rem "Cinzel"; letter-spacing: .08em; text-transform: uppercase; color: #b8ad97; padding: 8px; border-bottom: 1px solid #c9a64644; }
+.pay-table td{ padding: 9px 8px; border-bottom: 1px solid #ffffff10; vertical-align: middle; }
+.pay-ligne{ cursor: pointer; transition: background .15s; }
+.pay-ligne:hover, .pay-ligne.ouvert{ background: #c9a64614; }
+.pay-detail td{ background: #0b0a0f99; padding: 10px 16px 14px; }
+.pay-detail td > div{ display: grid; grid-template-columns: 150px 170px 1fr auto; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #ffffff14; }
+.pay-detail .btn{ margin-top: 10px; }
+.pay-filtres > select, .pay-filtres > .btn{ width: auto; flex: 0 0 auto; }
+.pay-filtres > input{ width: auto; }
+@media (max-width: 700px){ .pay-table{ font-size: .82rem; } .pay-detail td > div{ grid-template-columns: 1fr auto; } }

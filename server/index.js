@@ -484,6 +484,19 @@ app.delete("/api/admin/staff/:steamId", admin, asyncRoute(async (req, res) => {
   res.json({ ok: true });
 }));
 
+/* Tous les paiements : boosters crédités par les vendeurs, et commandes de cartes payées. */
+app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
+  const [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
+  const noms = Object.fromEntries(joueurs.map(j => [j._id, j.nom || ""]));
+  const lignes = [
+    ...ventes.map(v => ({ id: v._id, le: v.le, steamId: v.steamId, joueur: noms[v.steamId] || v.joueurNom || "", quoi: v.type === "noel" ? "noel" : "booster",
+      nombre: v.boosters || 0, yulles: v.yulles || 0, vendeur: v.vendeurNom || v.vendeurId || "", vendeurId: v.vendeurId || "", note: v.note || "" })),
+    ...commandes.filter(c => ["payee", "en_creation", "livree"].includes(c.statut)).map(c => ({ id: c._id, le: c.le, steamId: c.steamId, joueur: noms[c.steamId] || c.joueurNom || "",
+      quoi: "commande", nombre: 1, yulles: c.prix || 0, vendeur: "", vendeurId: "", note: `Carte personnalisée : ${c.personnage}`, statut: c.statut }))
+  ].sort((a, b) => b.le - a.le);
+  res.json(lignes);
+}));
+
 app.get("/api/admin/stats", admin, asyncRoute(async (req, res) => {
   const [joueurs, ventes, commandes] = await Promise.all([col("joueurs").find(), col("ventes").find(), col("commandes").find()]);
   res.json({
