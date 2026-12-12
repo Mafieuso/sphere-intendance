@@ -174,7 +174,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
   async function preparerPioche(j){
     const jour = jourDe();
     if(j.pioche?.jour === jour) return j.pioche;
-    const recentes = (await col("ouvertures").find()).filter(o => o.steamId !== j._id && !o.infini).sort((a, b) => b.le - a.le).slice(0, 40);
+    const recentes = (await col("ouvertures").find()).filter(o => o.steamId !== j._id && !o.infini && !o.type).sort((a, b) => b.le - a.le).slice(0, 40);
     let cartes, source = null;
     if(recentes.length){
       const o = recentes[randomInt(recentes.length)];
@@ -300,6 +300,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
     const r = await sousVerrou(req.session.steamId, async () => {
       const carte = await col("cartes").get(String(req.body?.carteId || ""));
       if(!carte || !carte.actif) return { erreur: "Carte introuvable." };
+      if(carte.edition) return { erreur: "Les cartes d'édition limitée ne se fabriquent pas : elles ne sortent que de leur booster." };
       const cout = POUSSIERE.fabrication[carte.rarete];
       if(!cout) return { erreur: "Les cartes Divines et Interdites ne se fabriquent pas : seul le destin les donne." };
       const j = await obtenirJoueur(req.session.steamId);

@@ -80,8 +80,22 @@ export const BOOSTER = {
 };
 export const GRANDES = ["legendaire", "mythique", "divine", "interdite"];
 
+/* Booster limité de Noël 2026 : 4 cartes normales (chances améliorées) + 3 cartes de Noël exclusives.
+   Les cartes d'une édition limitée (champ « edition ») ne sortent jamais des boosters normaux. */
+const NOEL_BASE    = { commune: 40, peu_commune: 35, rare: 20, super_rare: 5 };
+const NOEL_VEDETTE = { rare: 38, super_rare: 28, epique: 20, legendaire: 10, mythique: 4 };
+export const BOOSTER_NOEL = {
+  id: "noel-2026", edition: "noel-2026", nom: "Booster de Noël 2026",
+  /* vendu jusqu'au 6 janvier 2027 inclus (heure de Paris) ; ceux déjà achetés s'ouvrent toujours */
+  fin: Date.parse("2027-01-07T00:00:00+01:00"),
+  emplacements: [AVANCE, AVANCE, AVANCE, AVANCE, NOEL_BASE, NOEL_BASE, NOEL_VEDETTE],
+  noel: [false, false, false, false, true, true, true]
+};
+export const noelEnVente = (t = Date.now()) => t < BOOSTER_NOEL.fin;
+
 export const PRIX_DEFAUT = {
   booster: 1_000_000,
+  boosterNoel: 2_000_000,
   commande: 20_000_000
 };
 
@@ -116,8 +130,11 @@ function rareteDisponible(voulue, parRarete){
   return null;
 }
 
-export function ouvrirBooster(cartesActives, { garanti = false } = {}){
+export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" } = {}){
   const grouper = (cartes) => { const g = {}; for(const c of cartes) (g[c.rarete] ||= []).push(c); return g; };
+  const exclusives = cartesActives.filter(c => c.edition === BOOSTER_NOEL.edition && typeDe(c) === "personnage");
+  cartesActives = cartesActives.filter(c => !c.edition);
+  if(type === "noel" && exclusives.length) return ouvrirNoel(cartesActives, exclusives, { garanti, grouper });
   const hackers = cartesActives.filter(c => c.rarete === "hacker");
   cartesActives = cartesActives.filter(c => c.rarete !== "hacker");
   const persos = cartesActives.filter(c => typeDe(c) === "personnage");
@@ -140,6 +157,31 @@ export function ouvrirBooster(cartesActives, { garanti = false } = {}){
     const carte = liste[randomInt(liste.length)];
     return { carteId: carte._id, finition: tirage(poidsFinition) };
   });
+}
+
+function ouvrirNoel(normales, exclusives, { garanti, grouper }){
+  const persos = normales.filter(c => typeDe(c) === "personnage" && c.rarete !== "hacker");
+  const lots = { normal: grouper(persos), noel: grouper(exclusives) };
+  const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
+  const dernier = BOOSTER_NOEL.emplacements.length - 1;
+  return BOOSTER_NOEL.emplacements.map((poids, i) => {
+    if(garanti && i === dernier) poids = GARANTIE;
+    const parRarete = BOOSTER_NOEL.noel[i] ? lots.noel : lots.normal;
+    const rarete = rareteDisponible(tirage(poids), parRarete);
+    const liste = parRarete[rarete];
+    return { carteId: liste[randomInt(liste.length)]._id, finition: tirage(poidsFinition) };
+  });
+}
+
+/* Chances d'au moins une carte de chaque rareté dans le booster de Noël, en séparant les cartes de Noël. */
+export function chancesNoel(){
+  const res = {};
+  for(const r of rareteIds){
+    let aucune = 1;
+    BOOSTER_NOEL.emplacements.forEach((e, i) => { if(BOOSTER_NOEL.noel[i]) aucune *= 1 - (e[r] || 0) / 100; });
+    res[r] = Math.round((1 - aucune) * 1000) / 10;
+  }
+  return res;
 }
 
 /* Même calcul sans arrondi, pour le compteur « 1 sur N » des grandes cartes. */

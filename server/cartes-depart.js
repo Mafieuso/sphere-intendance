@@ -163,6 +163,38 @@ CARTES_ORIGINE.push(
     "L'Empereur décide. Moi, je choisis où tombe la foudre."), { entree: { degatsTous: 2, pioche: 1 }, chaqueTour: { degatsFront: 2 } })
 );
 
+/* Édition limitée Noël 2026 : ces cartes ne sortent que du Booster de Noël 2026 (champ « edition »). */
+const noel = (numero, id, nom, titre, faction, rarete, magie, cout, attaque, defense, capacite, texte, citation, kit) =>
+  ({ ...c(numero, id, nom, titre, faction, rarete, magie, cout, attaque, defense, capacite, texte, citation), serie: "Édition limitée — Noël 2026", edition: "noel-2026", kit });
+CARTES_ORIGINE.push(
+  noel(201, "noel-lutin-de-clover", "Lutin de Clover", "Petite main de l'hiver", "clover", "commune", "Lumière",
+    1, 1, 2, "Petit cadeau", "Entrée en jeu : votre joueur récupère 2 PV.", "J'ai emballé ça moi-même !", { entree: { soinHeros: 2 } }),
+  noel(202, "noel-servant-des-fetes", "Servant des fêtes", "En pull de Noël", "spade", "commune", "Ténèbres",
+    1, 2, 1, "Dernier service", "Dernier souffle : piochez 1 carte.", "Même à Noël, je sers le Trône.", { dernierSouffle: { pioche: 1 } }),
+  noel(203, "noel-bonhomme-de-neige-maudit", "Bonhomme de neige maudit", "Il ne fond jamais", "neutre", "commune", "Glace",
+    2, 2, 3, "Cœur de glace", "Épines : qui le frappe perd 1 de défense.", "Il était là hier. Il a bougé.", { epines: 1 }),
+  noel(204, "noel-renne-des-brumes", "Renne des brumes", "Messager du solstice", "neutre", "peu_commune", "Vent",
+    3, 3, 3, "Galop céleste", "Frappe dès le tour où il est posé.", "On l'entend avant de le voir.", { charge: true }),
+  noel(205, "noel-sapin-ensorcele", "Sapin ensorcelé", "Gardien de la veillée", "neutre", "peu_commune", "Terre",
+    3, 1, 6, "Guirlandes protectrices", "En renfort : l'avant de sa colonne gagne +2 de défense.", "Ses guirlandes ne sont pas là pour décorer.", { soutien: { def: 2 } }),
+  noel(206, "noel-chorale-de-clover", "Chorale de Clover", "Chants de la veillée", "clover", "peu_commune", "Lumière",
+    3, 2, 3, "Cantique", "Au début de chacun de vos tours : vos cartes récupèrent 1 de défense.", "Une voix seule tremble. Mille voix tiennent bon.", { chaqueTour: { soinAllies: 1 } }),
+  noel(207, "noel-krampus-de-spade", "Krampus de Spade", "Le punisseur de l'hiver", "spade", "rare", "Démoniaque",
+    4, 4, 4, "Sac de punition", "Entrée en jeu : inflige 2 dégâts à la carte d'en face.", "Tu as été sage ? Dommage.", { entree: { degatsFront: 2 } }),
+  noel(208, "noel-gardienne-du-solstice", "Gardienne du solstice", "Veilleuse de la plus longue nuit", "clover", "rare", "Lumière",
+    4, 3, 5, "Flamme du solstice", "Passif : vos autres cartes Clover gagnent +1 de défense.", "La nuit la plus longue finit toujours par l'aube.", { aura: { faction: "clover", def: 1 } }),
+  noel(209, "noel-golem-de-glace", "Golem de glace", "Né de la tempête", "neutre", "super_rare", "Glace",
+    5, 4, 7, "Givre mordant", "Épines : qui le frappe perd 2 de défense.", "Le froid ne pardonne pas.", { epines: 2 }),
+  noel(210, "noel-lancelot-solstice", "Lancelot", "Chevalier du solstice", "clover", "epique", "Lumière",
+    6, 6, 6, "Charge enneigée", "Frappe dès le tour où il est posé. Dernier souffle : votre joueur récupère 3 PV.", "Même la neige s'écarte devant moi.", { charge: true, dernierSouffle: { soinHeros: 3 } }),
+  noel(211, "noel-merydvia-brasier-hiver", "Merydvia Zogratis", "Brasier sous la neige", "spade", "legendaire", "Brasier",
+    7, 7, 6, "Feu de l'hiver", "Entrée en jeu : inflige 2 dégâts à chaque carte adverse et 2 dégâts au joueur adverse.", "La neige fond toujours là où je marche.", { entree: { degatsTous: 2, heros: 2 } }),
+  noel(212, "noel-voxaris-roi-hiver", "Voxaris Zogratis", "Roi de l'Hiver éternel", "spade", "mythique", "Pacte démoniaque",
+    10, 9, 9, "Hiver éternel", "Entrée en jeu : le blizzard inflige 3 dégâts à chaque carte adverse. Passif : vos autres cartes Spade gagnent +1 d'attaque.", "Cette année, l'hiver ne finira pas.", { entree: { degatsTous: 3 }, aura: { faction: "spade", atk: 1 } }),
+  noel(213, "noel-charles-noel-royal", "Charles Kira Clover", "Noël royal", "clover", "mythique", "Lumière",
+    10, 8, 10, "Festin royal", "Entrée en jeu : vos cartes retrouvent toute leur défense et votre joueur récupère 5 PV. Passif : vos autres cartes Clover gagnent +1 de défense.", "Ce soir, tout le royaume mange à ma table.", { entree: { soinAllies: 10, soinHeros: 5 }, aura: { faction: "clover", def: 1 } })
+);
+
 /* Catalogue de départ avec les textes à jour. */
 /* La carte du tricheur : rareté Hacker, introuvable (ou presque) en booster. */
 CARTES_ORIGINE.push(c(0, "xelor-mordriss", "Xelor Mordriss", "Le Code derrière le jeu", "neutre", "hacker", "Code source",

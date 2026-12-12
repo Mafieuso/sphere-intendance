@@ -2029,3 +2029,20 @@ html.reduit .carte.r-hacker .c-aura, html.reduit .carte.r-hacker .c-aura::before
 .fin-xelor{ display: grid; gap: .35rem; margin: .8rem 0; padding: .8rem 1rem; border: 1px solid #39ff6a; border-radius: 10px; background: #03150a; color: #c9ffd8; box-shadow: 0 0 30px #39ff6a44; }
 .fin-xelor-titre{ font-family: ui-monospace, Consolas, monospace; color: #39ff6a; font-weight: 700; text-shadow: -2px 0 #ff2bd6, 2px 0 #00e5ff; }
 html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelor-p2::before{ animation: none; }
+
+
+/* ----- Booster de Noël 2026 ----- */
+.choix-booster{ display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
+.choix-booster button{ position: relative; padding: 9px 18px; border-radius: 10px; border: 1px solid #ffffff2a; background: #0006; color: var(--texte); font: 700 .9rem "Cinzel"; cursor: pointer; }
+.choix-booster button small{ font: 600 .72rem "Crimson Pro"; color: #9fd8ff; margin-left: 4px; }
+.choix-booster button.actif{ border-color: var(--or); box-shadow: 0 0 16px #e9c46a55; }
+.choix-booster button[data-type="noel"].actif{ border-color: #9fd8ff; box-shadow: 0 0 18px #7cc8ff77; }
+.choix-booster button[data-n]::after{ content: attr(data-n); position: absolute; top: -8px; right: -8px; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #b3122e; font: 700 .72rem system-ui; }
+.choix-booster button[data-n="0"]::after{ background: #444; }
+.pack-noel .pack-art{ background: url("/img/site/booster-noel") center / 100% 100% no-repeat, radial-gradient(circle at 50% 38%, #3d6fb8 0, #13244a 45%, #070b18 85%); }
+.pack-noel .pack-reflet{ -webkit-mask: url("/img/site/booster-noel") center / 100% 100%; mask: url("/img/site/booster-noel") center / 100% 100%; }
+.pack-noel .pack-corps{ filter: drop-shadow(0 0 30px #7cc8ffaa) drop-shadow(0 30px 40px #000); }
+.pack-neige{ position: absolute; inset: -10% -15% 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.pack-neige i{ position: absolute; top: -6px; left: var(--x); width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; opacity: .85; animation: neige var(--d) linear var(--r) infinite; }
+@keyframes neige{ to{ transform: translate(18px, 460px); opacity: 0; } }
+.pack-zone.ouvert .pack-neige{ display: none; }

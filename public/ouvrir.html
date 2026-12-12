@@ -14,6 +14,11 @@
     <div class="sceau-texte"><b>Sceau du destin</b><small id="sceau-texte"></small></div>
     <div class="jauge sceau-jauge"><i id="sceau-jauge"></i></div>
   </div>
+  <div class="choix-booster cache" id="choix-booster">
+    <button data-type="normal" class="actif">Booster classique</button>
+    <button data-type="noel">❄ Noël 2026 <small>édition limitée</small></button>
+  </div>
+  <p class="centre pale cache" id="info-noel" style="margin:-6px 0 10px"></p>
   <div id="racine"></div>
 </main>
 <script type="module">
@@ -29,30 +34,66 @@ const majSceau = () => {
   document.getElementById("sceau").classList.toggle("charge", reste <= 1);
 };
 majSceau();
+const RN = (await obtenirRegles()).BOOSTER_NOEL;
+let type = "normal";
 const majPastille = () => { const a = document.querySelector('.btn-boosters'); if(!a) return; a.querySelector('.pastille').textContent = moi.infini ? "∞" : moi.boosters; a.classList.toggle('plein', moi.infini || moi.boosters > 0); };
 
+async function afficher(){
+  const noel = type === "noel";
+  document.getElementById("sceau").classList.toggle("cache", noel);
+  const info = document.getElementById("info-noel");
+  info.classList.toggle("cache", !noel);
+  if(noel) info.innerHTML = `4 cartes classiques + <b>3 cartes de Noël exclusives</b> introuvables ailleurs. ${RN.enVente ? `En vente jusqu'au <b>${new Date(RN.fin - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</b>.` : "Plus en vente : tes boosters restants s'ouvrent toujours."}`;
 await pageOuverture({
   racine: document.getElementById("racine"),
-  restants: () => moi.infini ? Infinity : moi.boosters,
+  variante: noel ? "noel" : "",
+  sousTitre: noel ? "NOËL 2026" : undefined,
+  restants: () => noel ? (moi.infini && RN.enVente ? Infinity : moi.boostersNoel || 0) : moi.infini ? Infinity : moi.boosters,
   nombres: [1, 5, 10],
   possedees: () => new Set(Object.entries(moi.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0])).size,
   obtenirTirage: async (nombre = 1) => {
-    const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: { nombre } });
+    const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: { nombre, type } });
     moi = { ...moi, ...res.joueur };
-    majPastille(); majSceau();
+    majPastille(); majSceau(); majOnglets();
     if(res.garanti) toast("🔮 Le Sceau du destin s'est brisé : une grande carte t'attend !");
     setTimeout(() => afficherNotifs(res.notifs), 4000);
     return res.paquets || res.cartes;
   },
   apresOuverture: {
     liens: `<a class="btn sec" href="/collection">Voir ma collection</a>`,
-    vide: (R) => `<div class="panneau centre" style="max-width:520px">
+    vide: (R) => noel ? `<div class="panneau centre" style="max-width:520px">
+      <h2>❄ Aucun booster de Noël</h2>
+      <p class="pale">${RN.enVente ? "Trouve un vendeur sur le serveur et paie en Yulles : il créditera ton compte avec des boosters de Noël." : "Le booster de Noël 2026 n'est plus en vente."}</p>
+      ${RN.enVente ? `<p class="prix">${yulles(R.prix.boosterNoel)}</p>` : ""}
+      <p><a class="btn sec" href="/codex">Voir les cartes de Noël</a></p></div>` : `<div class="panneau centre" style="max-width:520px">
       <h2>Aucun booster</h2>
       <p class="pale">Trouve un vendeur sur le serveur et paie en Yulles : il créditera ton compte et tes boosters apparaîtront ici.</p>
       <p class="prix">${yulles(R.prix.booster)}</p>
       <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="/demo">Essayer la démo</a><a class="btn sec" href="/codex">Voir les cartes</a></p></div>`
   }
 });
+}
+/* l'onglet Noël n'apparaît que pendant la vente, ou tant qu'il reste des boosters de Noël à ouvrir */
+const choixB = document.getElementById("choix-booster");
+const pastilleB = (n) => n === Infinity ? "∞" : n;
+const majOnglets = () => {
+  choixB.querySelector('[data-type="normal"]').dataset.n = pastilleB(moi.infini ? Infinity : moi.boosters);
+  choixB.querySelector('[data-type="noel"]').dataset.n = pastilleB(moi.infini && RN.enVente ? Infinity : moi.boostersNoel || 0);
+};
+if(RN.enVente || moi.boostersNoel > 0){
+  choixB.classList.remove("cache");
+  majOnglets();
+  choixB.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if(!b || b.dataset.type === type) return;
+    type = b.dataset.type;
+    choixB.querySelectorAll("button").forEach(x => x.classList.toggle("actif", x === b));
+    afficher();
+  });
+  if(new URLSearchParams(location.search).get("type") === "noel" || (moi.boostersNoel > 0 && !moi.boosters && !moi.infini)){
+    type = "noel"; choixB.querySelectorAll("button").forEach(x => x.classList.toggle("actif", x.dataset.type === "noel"));
+  }
+}
+await afficher();
 </script>
 </body>
 </html>

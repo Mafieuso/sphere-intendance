@@ -17,7 +17,7 @@ import { routesJcj } from "./duel/jcj.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
-  rareteIds, factionIds, ouvrirBooster, chancesAffichees, chancesExactes, TYPES, ELEMENTS, typeIds, elementIds
+  rareteIds, factionIds, ouvrirBooster, chancesAffichees, chancesExactes, BOOSTER_NOEL, noelEnVente, chancesNoel, TYPES, ELEMENTS, typeIds, elementIds
 } from "./regles.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,12 +41,12 @@ const entier = (v, min, max) => {
 
 async function prix(){
   const doc = await col("reglages").get("prix");
-  return { booster: doc?.booster ?? PRIX_DEFAUT.booster, commande: doc?.commande ?? PRIX_DEFAUT.commande };
+  return { booster: doc?.booster ?? PRIX_DEFAUT.booster, boosterNoel: doc?.boosterNoel ?? PRIX_DEFAUT.boosterNoel, commande: doc?.commande ?? PRIX_DEFAUT.commande };
 }
 
 function joueurPublic(j){
   return {
-    steamId: j._id, nom: j.nom || "", boosters: j.boosters || 0,
+    steamId: j._id, nom: j.nom || "", boosters: j.boosters || 0, boostersNoel: j.boostersNoel || 0,
     collection: j.collection || {}, ouverts: j.ouverts || 0, creeLe: j.creeLe,
     ...etatJeu(j),
     infini: boostersInfinis(j._id)
@@ -106,6 +106,7 @@ app.get("/api/regles", asyncRoute(async (req, res) => {
   const connus = await secretsConnus(req);
   res.set("Cache-Control", "no-store");
   res.json({ JEU, RARETES: RARETES.filter(r => !RARETES_SECRETES.includes(r.id) || connus.has(r.id)), FACTIONS, FINITIONS, TYPES, ELEMENTS, BOOSTER: { taille: BOOSTER.taille, garantie: BOOSTER.garantie },
+    BOOSTER_NOEL: { id: BOOSTER_NOEL.id, nom: BOOSTER_NOEL.nom, fin: BOOSTER_NOEL.fin, enVente: noelEnVente(), chances: chancesNoel(), normales: 4, exclusives: 3 },
     chances: sansSecret(chancesAffichees(), connus), chancesExactes: sansSecret(chancesExactes(), connus), prix: await prix(), progression: { poussiere: { ...POUSSIERE, recyclage: sansSecret(POUSSIERE.recyclage || {}, connus) }, serie: RECOMPENSES_SERIE } });
 }));
 
@@ -134,7 +135,7 @@ app.get("/img/cartes/:id", asyncRoute(async (req, res) => {
 
 /* Images de décor (booster, dos des cartes, fond) envoyées depuis /admin.
    Sans image, on renvoie un pixel transparent : le site garde son décor dessiné. */
-const DECORS = ["booster", "dos", "fond", "accueil", "spade", "clover", "diamond", "heart"];
+const DECORS = ["booster", "booster-noel", "dos", "fond", "accueil", "spade", "clover", "diamond", "heart"];
 /* image livrée avec le site pour chaque décor : le premier fichier trouvé parmi ces extensions */
 const decorFichier = (nom) => ["webp", "jpg", "png"].map(ext => path.join(RACINE, "public", "assets", "img", `${nom}.${ext}`)).find(f => existsSync(f));
 const PIXEL = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
@@ -199,11 +200,16 @@ const NOMBRES_OUVERTURE = [1, 5, 10];
 app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
   const steamId = req.session.steamId;
   const nombre = NOMBRES_OUVERTURE.includes(Number(req.body?.nombre)) ? Number(req.body.nombre) : 1;
+  const type = req.body?.type === "noel" ? "noel" : "normal";
+  const champ = type === "noel" ? "boostersNoel" : "boosters";
   const resultat = await sousVerrou(steamId, async () => {
     const j = await obtenirJoueur(steamId);
-    const infini = boostersInfinis(steamId);
-    if(!infini && (j.boosters || 0) < 1) return { erreur: "Tu n'as aucun booster à ouvrir." };
-    if(!infini && j.boosters < nombre) return { erreur: `Tu n'as que ${j.boosters} booster${j.boosters > 1 ? "s" : ""}.` };
+    /* l'illimité vaut pour le booster de Noël seulement pendant la période de vente */
+    const infini = boostersInfinis(steamId) && (type === "normal" || noelEnVente());
+    const dispo = j[champ] || 0;
+    const nomB = type === "noel" ? "booster de Noël" : "booster";
+    if(!infini && dispo < 1) return { erreur: `Tu n'as aucun ${nomB} à ouvrir.` };
+    if(!infini && dispo < nombre) return { erreur: `Tu n'as que ${dispo} ${nomB}${dispo > 1 ? "s" : ""}.` };
     const actives = await col("cartes").find({ actif: true });
     if(!actives.length) return { erreur: "Le catalogue est vide pour l'instant." };
     const parId = Object.fromEntries(actives.map(c => [c._id, c]));
@@ -215,10 +221,10 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
       /* Sceau du destin : le BOOSTER.garantie-ième booster sans grande carte en donne forcément une */
       const g = (j.sansGrand || 0) >= BOOSTER.garantie - 1;
       garanti ||= g;
-      const tirage = ouvrirBooster(actives, { garanti: g });
+      const tirage = ouvrirBooster(actives, { garanti: g, type });
       const grande = tirage.some(t => GRANDES.includes(parId[t.carteId].rarete));
       j.sansGrand = grande ? 0 : (j.sansGrand || 0) + 1;
-      if(!infini) j.boosters -= 1;
+      if(!infini) j[champ] -= 1;
       j.ouverts = (j.ouverts || 0) + 1;
       for(const t of tirage){
         const cle = `${t.carteId}|${t.finition}`;
@@ -233,7 +239,7 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
 
     const le = Date.now();
     for(const tirage of paquets){
-      await col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le, ...(infini ? { infini: true } : {}) });
+      await col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le, ...(type === "noel" ? { type } : {}), ...(infini ? { infini: true } : {}) });
       /* les ouvertures illimitées du propriétaire ne s'affichent ni dans les grands tirages ni dans le fil */
       if(infini) continue;
       for(const t of tirage){
@@ -294,19 +300,22 @@ app.post("/api/staff/crediter", vendeur, asyncRoute(async (req, res) => {
   if(!/^7656\d{13}$/.test(steamId)) return erreur(res, 400, "SteamID64 invalide (17 chiffres, commence par 7656).");
   const boosters = entier(req.body.boosters, 1, 100);
   if(!boosters) return erreur(res, 400, "Nombre de boosters invalide (1 à 100).");
+  const noel = req.body.type === "noel";
+  if(noel && !noelEnVente()) return erreur(res, 400, "Le booster de Noël 2026 n'est plus en vente.");
   const p = await prix();
-  const yulles = entier(req.body.yulles ?? boosters * p.booster, 0, 1e12);
+  const yulles = entier(req.body.yulles ?? boosters * (noel ? p.boosterNoel : p.booster), 0, 1e12);
 
   const j = await sousVerrou(steamId, async () => {
     const j = await obtenirJoueur(steamId);
     if(!j.nom && req.body.nom) j.nom = texte(req.body.nom, 40);
-    j.boosters = (j.boosters || 0) + boosters;
+    if(noel) j.boostersNoel = (j.boostersNoel || 0) + boosters;
+    else j.boosters = (j.boosters || 0) + boosters;
     await col("joueurs").put(j);
     return j;
   });
   const staff = await col("staff").get(req.session.steamId);
   await col("ventes").put({
-    _id: randomUUID(), steamId, joueurNom: j.nom || "", boosters, yulles,
+    _id: randomUUID(), steamId, joueurNom: j.nom || "", boosters, yulles, ...(noel ? { type: "noel" } : {}),
     note: texte(req.body.note, 200), vendeurId: req.session.steamId,
     vendeurNom: staff?.nom || req.session.steamId, le: Date.now()
   });
@@ -434,10 +443,11 @@ app.put("/api/admin/decor/:nom", admin, asyncRoute(async (req, res) => {
 app.get("/api/admin/reglages", admin, asyncRoute(async (req, res) => res.json(await prix())));
 app.put("/api/admin/reglages", admin, asyncRoute(async (req, res) => {
   const booster = entier(req.body.booster, 1, 1e12);
+  const boosterNoel = entier(req.body.boosterNoel, 1, 1e12) ?? (await prix()).boosterNoel;
   const commande = entier(req.body.commande, 1, 1e12);
   if(!booster || !commande) return erreur(res, 400, "Prix invalides.");
-  await col("reglages").put({ _id: "prix", booster, commande });
-  res.json({ booster, commande });
+  await col("reglages").put({ _id: "prix", booster, boosterNoel, commande });
+  res.json({ booster, boosterNoel, commande });
 }));
 
 app.get("/api/admin/staff", admin, asyncRoute(async (req, res) => {

@@ -29,6 +29,7 @@
       <input name="steamId" id="steamId" required pattern="7656\d{13}" placeholder="7656119…">
       <div class="pale" id="choisi" style="font-size:.95rem;min-height:1.4em"></div>
       <div class="ligne-champs">
+        <div><label>Type</label><select name="type" id="type-b"><option value="normal">Booster classique</option><option value="noel">❄ Booster de Noël 2026</option></select></div>
         <div><label>Boosters</label><input name="boosters" id="nb" type="number" min="1" max="100" value="1" required></div>
         <div><label>Yulles reçus</label><input name="yulles" id="montant" type="number" min="0"></div>
       </div>
@@ -63,8 +64,10 @@ document.getElementById("onglets").addEventListener("click", (e) => {
   if(o === "ventes") chargerVentes();
 });
 
-const majMontant = () => $("montant").value = (Number($("nb").value) || 0) * R.prix.booster;
+const majMontant = () => $("montant").value = (Number($("nb").value) || 0) * ($("type-b").value === "noel" ? R.prix.boosterNoel : R.prix.booster);
+if(!R.BOOSTER_NOEL?.enVente) $("type-b").querySelector('[value="noel"]').remove();
 $("nb").addEventListener("input", majMontant);
+$("type-b").addEventListener("change", majMontant);
 majMontant();
 
 let minuteur;
@@ -73,7 +76,7 @@ async function chercher(){
   const liste = await api(`/api/staff/joueurs?q=${encodeURIComponent($("recherche").value)}`);
   $("joueurs").innerHTML = liste.map(j => `<tr data-id="${j.steamId}" data-nom="${echapper(j.nom)}" style="cursor:pointer">
     <td><b>${echapper(j.nom || "Sans nom")}</b><div class="pale" style="font-size:.8rem">${j.steamId}</div></td>
-    <td style="text-align:right">${j.boosters} booster(s) en attente</td></tr>`).join("") || `<tr><td class="pale">Aucun joueur.</td></tr>`;
+    <td style="text-align:right">${j.boosters} booster(s)${j.boostersNoel ? ` + ${j.boostersNoel} de Noël` : ""} en attente</td></tr>`).join("") || `<tr><td class="pale">Aucun joueur.</td></tr>`;
 }
 $("joueurs").addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-id]");
@@ -86,10 +89,11 @@ $("steamId").addEventListener("input", () => $("choisi").textContent = "");
 $("vente").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = Object.fromEntries(new FormData(e.target));
-  if(!confirm(`Créditer ${f.boosters} booster(s) au SteamID ${f.steamId} contre ${yulles(f.yulles)} ?`)) return;
+  const nomB = f.type === "noel" ? "booster(s) de Noël" : "booster(s)";
+  if(!confirm(`Créditer ${f.boosters} ${nomB} au SteamID ${f.steamId} contre ${yulles(f.yulles)} ?`)) return;
   try{
     const j = await api("/api/staff/crediter", { methode: "POST", corps: f });
-    toast(`${f.boosters} booster(s) crédité(s) à ${j.nom || j.steamId}.`);
+    toast(`${f.boosters} ${nomB} crédité(s) à ${j.nom || j.steamId}.`);
     e.target.reset(); majMontant(); $("choisi").textContent = ""; chercher();
   }catch(err){ toast(err.message, true); }
 });
@@ -115,7 +119,7 @@ $("commandes").addEventListener("change", async (e) => {
 
 async function chargerVentes(){
   const liste = await api("/api/staff/ventes");
-  $("ventes").innerHTML = liste.map(v => `<tr><td>${date(v.le)}</td><td>${echapper(v.joueurNom || v.steamId)}</td><td>${v.boosters}</td><td>${yulles(v.yulles)}</td><td>${echapper(v.vendeurNom)}</td><td>${echapper(v.note)}</td></tr>`).join("")
+  $("ventes").innerHTML = liste.map(v => `<tr><td>${date(v.le)}</td><td>${echapper(v.joueurNom || v.steamId)}</td><td>${v.boosters}${v.type === "noel" ? " ❄" : ""}</td><td>${yulles(v.yulles)}</td><td>${echapper(v.vendeurNom)}</td><td>${echapper(v.note)}</td></tr>`).join("")
     || `<tr><td class="pale" colspan="6">Aucune vente.</td></tr>`;
 }
 chercher();

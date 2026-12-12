@@ -13,9 +13,9 @@ import { meriteChance, etapesChance, compteurChance } from "./chance.js";
 const attendre = (ms) => new Promise(r => setTimeout(r, ms));
 const centre = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
 
-export function creerBooster(regles, { sousTitre = "BOOSTER" } = {}){
+export function creerBooster(regles, { sousTitre = "BOOSTER", variante = "" } = {}){
   const b = document.createElement("div");
-  b.className = "pack-zone";
+  b.className = "pack-zone" + (variante ? " pack-" + variante : "");
   b.innerHTML = `
     <div class="pack3d">
       <div class="pack-cartes">${Array.from({ length: 7 }, () => `<div class="mini-dos"></div>`).join("")}</div>
@@ -30,6 +30,7 @@ export function creerBooster(regles, { sousTitre = "BOOSTER" } = {}){
         </div>
       </div>
       <div class="pack-bande"><div class="pack-bande-trace"></div><span>✂</span></div>
+      ${variante === "noel" ? `<div class="pack-neige">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${3 + (i % 5)}s;--r:${(i * 0.7) % 4}s"></i>`).join("")}</div>` : ""}
       ${sousTitre !== "BOOSTER" ? `<div class="pack-etiquette">${sousTitre}</div>` : ""}
     </div>
     <p class="consigne">Glisse le long de la bande dorée pour déchirer</p>`;

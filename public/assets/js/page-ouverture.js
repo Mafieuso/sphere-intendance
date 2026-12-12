@@ -6,7 +6,7 @@ import { reglage, regler } from "./audio.js";
 
 /* nombres : choix proposés avant d'ouvrir (ex. [1, 5, 10]). obtenirTirage(nombre) renvoie
    soit les cartes d'un booster, soit une liste de boosters (tableau de tableaux). */
-export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre, nombres = [1], possedees = null }){
+export async function pageOuverture({ racine, obtenirTirage, restants, apresOuverture, sousTitre, nombres = [1], possedees = null, variante = "" }){
   const R = await obtenirRegles();
   const catalogue = Object.fromEntries((await api("/api/cartes")).map(c => [c.id, c]));
 
@@ -67,7 +67,7 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
       scene.innerHTML = apresOuverture.vide(R);
       return;
     }
-    const zone = creerBooster(R, { sousTitre });
+    const zone = creerBooster(R, { sousTitre, variante });
     scene.append(zone);
     if(n !== Infinity) zone.insertAdjacentHTML("beforeend", `<p class="compteur-boosters">✦ ${n} booster${n > 1 ? "s" : ""} à ouvrir</p>`);
 

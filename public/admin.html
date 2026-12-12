@@ -126,6 +126,7 @@
   <section data-p="reglages" class="cache">
     <form class="panneau" id="prix" style="max-width:480px">
       <label>Prix d'un booster (Yulles)</label><input name="booster" type="number" min="1" required>
+      <label>Prix d'un booster de Noël 2026 (Yulles)</label><input name="boosterNoel" type="number" min="1" required>
       <label>Prix d'une commande de carte (Yulles)</label><input name="commande" type="number" min="1" required>
       <p style="margin-top:18px"><button class="btn">Enregistrer</button></p>
     </form>
@@ -133,6 +134,11 @@
 
   <section data-p="decor" class="cache">
     <div class="grille-2" id="decors">
+      <div class="panneau">
+        <h3>❄ Booster de Noël 2026 (portrait 2:3)</h3>
+        <img src="/img/site/booster-noel" alt="" style="width:100%;max-height:240px;object-fit:contain;background:#0006;border-radius:8px;min-height:80px" data-apercu="booster-noel">
+        <input type="file" accept="image/png,image/jpeg,image/webp" data-decor="booster-noel" style="margin-top:12px">
+      </div>
       <div class="panneau">
         <h3>Booster (format portrait 2:3)</h3>
         <img src="/img/site/booster" alt="" style="width:100%;max-height:240px;object-fit:contain;background:#0006;border-radius:8px;min-height:80px" data-apercu="booster">
@@ -404,7 +410,7 @@ async function chargerStats(){
 /* ----- prix ----- */
 async function chargerPrix(){
   const p = await api("/api/admin/reglages");
-  $("prix").booster.value = p.booster; $("prix").commande.value = p.commande;
+  $("prix").booster.value = p.booster; $("prix").boosterNoel.value = p.boosterNoel; $("prix").commande.value = p.commande;
 }
 $("prix").addEventListener("submit", async (e) => {
   e.preventDefault();
