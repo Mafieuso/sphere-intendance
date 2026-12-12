@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passe de combat</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<main class="page">
+  <h1>Passe de combat</h1>
+  <p class="pale" id="saison"></p>
+
+  <section class="passe-tete" id="tete"></section>
+
+  <div class="passe-legende">
+    <span><i class="pl-prem"></i>Premium : une récompense <b>chaque jour</b></span>
+    <span><i class="pl-grat"></i>Gratuit : une récompense <b>tous les 3 jours</b></span>
+    <span class="pale">Tu montes d'un niveau chaque jour où tu passes sur le site.</span>
+  </div>
+
+  <div class="passe-piste" id="piste"></div>
+</main>
+<script type="module">
+import { initPage, api, toast, yulles, echapper, majCompte } from "/assets/js/api.js";
+import { ui } from "/assets/js/audio.js";
+import { explosion } from "/assets/js/fx.js";
+
+const moi = await initPage({ actif: "passe", exige: "joueur" });
+const $ = (id) => document.getElementById(id);
+let P = null;
+
+const ICONES = { poussiere: "/assets/img/icones/poussiere.webp", booster: "/assets/img/icones/booster.webp" };
+function recompense(r){
+  if(!r) return "";
+  const n = r.n;
+  if(r.type === "poussiere") return { ic: `<img src="${ICONES.poussiere}" alt="">`, txt: `${n} poussière`, cls: "r-pous" };
+  if(r.type === "booster") return { ic: `<img src="${ICONES.booster}" alt="">`, txt: `${n} booster${n > 1 ? "s" : ""}`, cls: "r-boost" };
+  if(r.type === "orbe") return { ic: `<span class="orbe-rune"></span>`, txt: `${n} orbe${n > 1 ? "s" : ""} de runes`, cls: "r-orbe" };
+  if(r.type === "legendaire") return { ic: `<span class="ic-legende">♛</span>`, txt: `Légendaire Éclat d'Or${r.plus ? " + orbe" : ""}`, cls: "r-legende" };
+  return { ic: "", txt: "", cls: "" };
+}
+function tuile(r, etat, piste, niveau){
+  if(!r) return `<div class="pt vide"></div>`;
+  const x = recompense(r);
+  const titre = { pris: "Récupérée", dispo: "Clique pour récupérer", verrou: "Réservé au premium", futur: `Niveau ${niveau}` }[etat];
+  return `<button class="pt ${x.cls} ${etat}" data-n="${niveau}" ${etat === "dispo" ? "" : "disabled"} title="${titre}">
+    <span class="pt-ic">${x.ic}</span><span class="pt-txt">${x.txt}</span>
+    ${etat === "pris" ? `<span class="pt-etat">✔</span>` : etat === "verrou" ? `<span class="pt-etat">🔒</span>` : ""}</button>`;
+}
+
+function dessiner(){
+  $("saison").textContent = `${P.saison.nom} · ${P.saison.niveaux} niveaux`;
+  const pct = Math.round(P.niveau / P.saison.niveaux * 100);
+  $("tete").innerHTML = `
+    <div class="pt-niveau"><span>Niveau</span><b>${P.niveau}</b><small>/ ${P.saison.niveaux}</small></div>
+    <div class="pt-prog">
+      <div class="pt-barre"><i style="width:${pct}%"></i></div>
+      <p>${P.niveau >= P.saison.niveaux ? "Passe terminé : bravo !" : P.aujourdhui ? "Niveau du jour validé. Reviens demain pour le suivant." : "Reviens chaque jour pour monter d'un niveau."}</p>
+      ${P.orbesARemettre ? `<p class="pt-orbes"><span class="orbe-rune"></span> ${P.orbesARemettre} orbe${P.orbesARemettre > 1 ? "s" : ""} de runes à récupérer <b>en jeu</b> auprès d'un vendeur.</p>` : ""}
+    </div>
+    <div class="pt-actions">
+      ${P.premium ? `<div class="pt-statut prem">⚜ Premium actif</div>` : `<div class="pt-statut">Version gratuite</div>
+        <p class="pale">Le premium : <b class="or">${yulles(P.prix)}</b>, à payer <b>en jeu</b> auprès d'un vendeur. Il débloque aussi les niveaux déjà passés.</p>`}
+      <button class="btn" id="tout" ${P.aReclamer ? "" : "disabled"}>${P.aReclamer ? `✦ Tout récupérer (${P.aReclamer})` : "Rien à récupérer"}</button>
+    </div>`;
+  const etat = (piste, l) => {
+    const pris = (piste === "gratuit" ? P.gratuit : P.prem).includes(l.niveau);
+    if(pris) return "pris";
+    if(piste === "premium" && !P.premium) return "verrou";
+    return l.niveau <= P.niveau ? "dispo" : "futur";
+  };
+  $("piste").innerHTML = `<div class="pp-etiquettes"><span class="pp-e prem">⚜ Premium</span><span class="pp-e niv">Niveau</span><span class="pp-e grat">Gratuit</span></div>
+    <div class="pp-defile" id="defile">${P.piste.map(l => `<div class="pp-col ${l.niveau <= P.niveau ? "atteint" : ""} ${l.niveau === P.niveau ? "actuel" : ""} ${l.niveau % 10 === 0 ? "palier" : ""}">
+      ${tuile(l.premium, etat("premium", l), "premium", l.niveau)}
+      <div class="pp-n">${l.niveau}</div>
+      ${tuile(l.gratuit, etat("gratuit", l), "gratuit", l.niveau)}
+    </div>`).join("")}</div>`;
+  $("tout")?.addEventListener("click", () => reclamer());
+  const actuel = document.querySelector(".pp-col.actuel");
+  if(actuel) $("defile").scrollLeft = actuel.offsetLeft - $("defile").clientWidth / 2 + actuel.clientWidth / 2;
+}
+
+async function reclamer(niveau = null, depuis = null){
+  try{
+    const r = await api("/api/passe/reclamer", { methode: "POST", corps: niveau ? { niveau } : {} });
+    P = { ...P, ...r.passe };
+    majCompte?.(r.joueur);
+    const g = r.gains, morceaux = [];
+    if(g.boosters) morceaux.push(`${g.boosters} booster${g.boosters > 1 ? "s" : ""}`);
+    if(g.poussiere) morceaux.push(`${g.poussiere} poussière`);
+    if(g.orbes){ morceaux.push(`${g.orbes} orbe${g.orbes > 1 ? "s" : ""} de runes (à récupérer en jeu)`); P.orbesARemettre = (P.orbesARemettre || 0) + g.orbes; }
+    for(const c of g.cartes) morceaux.push(`${c.nom} en Éclat d'Or !`);
+    ui.forge?.();
+    const [x, y] = depuis ? (() => { const b = depuis.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })() : [innerWidth / 2, innerHeight / 3];
+    explosion(x, y, { couleurs: ["#ffd47a", "#fff", "#b98cff"], nombre: 50, force: 7 });
+    toast(`Récupéré : ${morceaux.join(", ")}.`);
+    dessiner();
+  }catch(err){ toast(err.message, true); }
+}
+$("piste").addEventListener("click", (e) => {
+  const b = e.target.closest(".pt.dispo");
+  if(b) reclamer(Number(b.dataset.n), b);
+});
+
+P = await api("/api/passe");
+dessiner();
+</script>
+</body>
+</html>

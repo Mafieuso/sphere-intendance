@@ -1,0 +1,125 @@
+/* Passe de combat : 50 niveaux, un niveau par jour de présence sur le site.
+   - Version gratuite : une récompense tous les 3 niveaux (donc tous les 3 jours).
+   - Premium (acheté en jeu, 10 000 000 Yulles, crédité par un vendeur) : une récompense chaque niveau,
+     en plus des gratuites. Acheté en cours de route, il débloque aussi les niveaux déjà atteints.
+   Les orbes de runes sont des objets du serveur de jeu : le site les note « à remettre »,
+   un vendeur les donne en jeu puis coche « remis ». Ils restent rares (une orbe vaut 950 000 Yulles en jeu). */
+import { randomUUID } from "node:crypto";
+import { jourDe } from "./progression.js";
+
+export const SAISON = { id: "s1", nom: "Saison 1 — L'Éveil des Grimoires", niveaux: 50 };
+export const PRIX_PASSE = 10_000_000;
+
+const P = (n) => ({ type: "poussiere", n }), B = (n) => ({ type: "booster", n }), O = (n) => ({ type: "orbe", n });
+/* gratuit : niveaux 3, 6, 9… 48 (16 récompenses, 1 seule orbe) */
+const GRATUIT = { 3: P(50), 6: P(75), 9: P(100), 12: P(100), 15: B(1), 18: P(150), 21: P(150), 24: P(200),
+  27: P(200), 30: B(1), 33: P(250), 36: P(250), 39: P(300), 42: P(300), 45: B(1), 48: O(1) };
+/* premium : chaque niveau (10 boosters, 4 orbes, une Légendaire Éclat d'Or au bout) */
+const PREMIUM = {};
+for(let n = 1; n <= 50; n++) PREMIUM[n] = P(40 + Math.floor(n / 5) * 20);
+for(const n of [4, 9, 14, 19, 24, 29, 34, 39, 44, 49]) PREMIUM[n] = B(1);
+for(const n of [12, 25, 37]) PREMIUM[n] = O(1);
+PREMIUM[50] = { type: "legendaire", n: 1, plus: O(1) };
+
+export const PISTE = Array.from({ length: SAISON.niveaux }, (_, i) => ({ niveau: i + 1, gratuit: GRATUIT[i + 1] || null, premium: PREMIUM[i + 1] }));
+
+export function etatPasse(j){
+  let p = j.passe;
+  if(!p || p.saison !== SAISON.id) p = j.passe = { saison: SAISON.id, niveau: 0, dernierJour: null, premium: false, gratuit: [], prem: [] };
+  return p;
+}
+/* un niveau par jour où le joueur passe sur le site ; renvoie true si le niveau a monté */
+export function avancerPasse(j){
+  const p = etatPasse(j), jour = jourDe();
+  if(p.dernierJour === jour || p.niveau >= SAISON.niveaux) return false;
+  p.dernierJour = jour; p.niveau++;
+  return true;
+}
+export const reclamables = (p) => PISTE.filter(l => l.niveau <= p.niveau).flatMap(l => [
+  ...(l.gratuit && !p.gratuit.includes(l.niveau) ? [{ niveau: l.niveau, piste: "gratuit", r: l.gratuit }] : []),
+  ...(p.premium && !p.prem.includes(l.niveau) ? [{ niveau: l.niveau, piste: "premium", r: l.premium }] : [])
+]);
+export const vuePasse = (j) => {
+  const p = etatPasse(j);
+  return { saison: SAISON, piste: PISTE, niveau: p.niveau, premium: p.premium, gratuit: p.gratuit, prem: p.prem,
+    aujourdhui: p.dernierJour === jourDe(), aReclamer: reclamables(p).length, prix: PRIX_PASSE };
+};
+
+export function routesPasse(app, { col, obtenirJoueur, sousVerrou, connecte, vendeur, erreur, asyncRoute, texte, joueurPublic, prix }){
+  app.get("/api/passe", connecte, asyncRoute(async (req, res) => {
+    const j = await sousVerrou(req.session.steamId, async () => {
+      const j = await obtenirJoueur(req.session.steamId);
+      if(avancerPasse(j)) await col("joueurs").put(j);
+      return j;
+    });
+    const orbes = (await col("orbes").find({ steamId: j._id })).filter(o => o.statut === "a_remettre").reduce((s, o) => s + o.n, 0);
+    res.json({ ...vuePasse(j), prix: (await prix()).passe, orbesARemettre: orbes });
+  }));
+
+  /* récupère toutes les récompenses débloquées (ou celles d'un seul niveau) */
+  app.post("/api/passe/reclamer", connecte, asyncRoute(async (req, res) => {
+    const seul = req.body?.niveau ? Number(req.body.niveau) : null;
+    const cartes = await col("cartes").find({ actif: true });
+    const r = await sousVerrou(req.session.steamId, async () => {
+      const j = await obtenirJoueur(req.session.steamId);
+      avancerPasse(j);
+      const p = etatPasse(j);
+      const liste = reclamables(p).filter(x => !seul || x.niveau === seul);
+      if(!liste.length) return { erreur: "Rien à récupérer pour l'instant." };
+      const gains = { poussiere: 0, boosters: 0, orbes: 0, cartes: [] };
+      const donner = (rec) => {
+        if(rec.type === "poussiere"){ j.poussiere = (j.poussiere || 0) + rec.n; gains.poussiere += rec.n; }
+        if(rec.type === "booster"){ j.boosters = (j.boosters || 0) + rec.n; gains.boosters += rec.n; }
+        if(rec.type === "orbe") gains.orbes += rec.n;
+        if(rec.type === "legendaire"){
+          const pool = cartes.filter(c => c.rarete === "legendaire" && !c.edition && (c.type || "personnage") === "personnage");
+          const c = pool[Math.floor(Math.random() * pool.length)];
+          if(c){ const k = `${c._id}|or`; j.collection = { ...(j.collection || {}), [k]: (j.collection?.[k] || 0) + 1 }; gains.cartes.push({ id: c._id, nom: c.nom, finition: "or" }); }
+          else { j.boosters = (j.boosters || 0) + 3; gains.boosters += 3; }
+        }
+        if(rec.plus) donner(rec.plus);
+      };
+      for(const x of liste){
+        donner(x.r);
+        (x.piste === "gratuit" ? p.gratuit : p.prem).push(x.niveau);
+      }
+      await col("joueurs").put(j);
+      return { j, gains };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    if(r.gains.orbes) await col("orbes").put({ _id: randomUUID(), steamId: r.j._id, joueurNom: r.j.nom || "", n: r.gains.orbes, statut: "a_remettre", le: Date.now(), origine: "Passe de combat" });
+    res.json({ gains: r.gains, passe: vuePasse(r.j), joueur: joueurPublic(r.j) });
+  }));
+
+  /* ----- vendeurs : activer le premium (après avoir reçu les Yulles), remettre les orbes ----- */
+  app.post("/api/staff/passe", vendeur, asyncRoute(async (req, res) => {
+    const steamId = texte(req.body.steamId, 20);
+    if(!/^7656\d{13}$/.test(steamId)) return erreur(res, 400, "SteamID64 invalide (17 chiffres, commence par 7656).");
+    const yulles = Math.max(0, Math.round(Number(req.body.yulles ?? (await prix()).passe)) || 0);
+    const r = await sousVerrou(steamId, async () => {
+      const j = await obtenirJoueur(steamId);
+      const p = etatPasse(j);
+      if(p.premium) return { erreur: "Ce joueur a déjà le passe premium pour cette saison." };
+      p.premium = true; p.premiumLe = Date.now();
+      await col("joueurs").put(j);
+      return { j };
+    });
+    if(r.erreur) return erreur(res, 400, r.erreur);
+    const staff = await col("staff").get(req.session.steamId);
+    await col("ventes").put({ _id: randomUUID(), steamId, joueurNom: r.j.nom || "", boosters: 0, yulles, type: "passe", saison: SAISON.id,
+      note: texte(req.body.note, 200), vendeurId: req.session.steamId, vendeurNom: staff?.nom || req.session.steamId, le: Date.now() });
+    res.json(joueurPublic(r.j));
+  }));
+  app.get("/api/staff/orbes", vendeur, asyncRoute(async (req, res) => {
+    const docs = (await col("orbes").find()).sort((a, b) => (a.statut === "a_remettre" ? 0 : 1) - (b.statut === "a_remettre" ? 0 : 1) || b.le - a.le);
+    res.json(docs.slice(0, 200).map(({ _id, ...d }) => ({ id: _id, ...d })));
+  }));
+  app.post("/api/staff/orbes/:id/remis", vendeur, asyncRoute(async (req, res) => {
+    const o = await col("orbes").get(req.params.id);
+    if(!o) return erreur(res, 404, "Introuvable.");
+    if(o.statut !== "a_remettre") return erreur(res, 400, "Déjà remis.");
+    const staff = await col("staff").get(req.session.steamId);
+    await col("orbes").put({ ...o, statut: "remis", remisLe: Date.now(), remisPar: staff?.nom || req.session.steamId });
+    res.json({ ok: true });
+  }));
+}

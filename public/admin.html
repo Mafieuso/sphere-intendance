@@ -159,14 +159,14 @@
     <div class="panneau pay-filtres">
       <input id="pay-q" placeholder="Chercher un joueur, un SteamID, un vendeur, une note…">
       <select id="pay-periode"><option value="">Depuis le début</option><option value="1">Aujourd'hui</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option></select>
-      <select id="pay-quoi"><option value="">Tous les achats</option><option value="booster">Boosters classiques</option><option value="noel">Boosters de Noël</option><option value="commande">Cartes personnalisées</option></select>
+      <select id="pay-quoi"><option value="">Tous les achats</option><option value="booster">Boosters classiques</option><option value="noel">Boosters de Noël</option><option value="commande">Cartes personnalisées</option><option value="passe">Passes de combat</option></select>
       <select id="pay-vendeur"><option value="">Tous les vendeurs</option></select>
       <button class="btn sec petit" id="pay-csv" type="button">⬇ Exporter (tableur)</button>
     </div>
     <div class="panneau">
       <h2>Par joueur</h2>
       <p class="pale">Clique sur un joueur pour voir le détail de ses paiements.</p>
-      <table class="pay-table"><thead><tr><th>Joueur</th><th>Boosters</th><th>Noël</th><th>Cartes perso.</th><th>Achats</th><th>Dernier paiement</th><th style="text-align:right">Total payé</th></tr></thead><tbody id="pay-joueurs"></tbody></table>
+      <table class="pay-table"><thead><tr><th>Joueur</th><th>Boosters</th><th>Noël</th><th>Cartes perso.</th><th>Passe</th><th>Achats</th><th>Dernier paiement</th><th style="text-align:right">Total payé</th></tr></thead><tbody id="pay-joueurs"></tbody></table>
     </div>
     <div class="panneau">
       <h2>Tous les paiements</h2>
@@ -179,6 +179,7 @@
       <label>Prix d'un booster (Yulles)</label><input name="booster" type="number" min="1" required>
       <label>Prix d'un booster de Noël 2026 (Yulles)</label><input name="boosterNoel" type="number" min="1" required>
       <label>Prix d'une commande de carte (Yulles)</label><input name="commande" type="number" min="1" required>
+      <label>Prix du passe de combat premium (Yulles)</label><input name="passe" type="number" min="1" required>
       <p style="margin-top:18px"><button class="btn">Enregistrer</button></p>
     </form>
   </section>
@@ -531,7 +532,7 @@ async function chargerStats(){
 
 /* ----- paiements : qui a payé combien ----- */
 let paiements = [], ouvertPay = null;
-const QUOI = { booster: "✦ Booster", noel: "❄ Booster de Noël", commande: "✎ Carte perso." };
+const QUOI = { booster: "✦ Booster", noel: "❄ Booster de Noël", commande: "✎ Carte perso.", passe: "⚜ Passe premium" };
 const dateH = (t) => new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 async function chargerPaiements(){
   try{ paiements = await api("/api/admin/paiements"); }
@@ -555,23 +556,24 @@ function dessinerPaiements(){
     ["Total encaissé", yulles(somme(() => true))], ["Joueurs qui ont payé", payeurs], ["Paiements", L.length],
     ["Boosters classiques", `${nb(p => p.quoi === "booster")} · ${yulles(somme(p => p.quoi === "booster"))}`],
     ["Boosters de Noël", `${nb(p => p.quoi === "noel")} · ${yulles(somme(p => p.quoi === "noel"))}`],
-    ["Cartes personnalisées", `${nb(p => p.quoi === "commande")} · ${yulles(somme(p => p.quoi === "commande"))}`]
+    ["Cartes personnalisées", `${nb(p => p.quoi === "commande")} · ${yulles(somme(p => p.quoi === "commande"))}`],
+    ["Passes de combat", `${nb(p => p.quoi === "passe")} · ${yulles(somme(p => p.quoi === "passe"))}`]
   ].map(([t, v]) => `<div class="panneau"><div class="pale">${t}</div><div class="prix" style="font-size:1.4rem">${v}</div></div>`).join("");
   /* par joueur, du plus gros payeur au plus petit */
   const parJ = new Map();
   for(const p of L){
-    const j = parJ.get(p.steamId) || { steamId: p.steamId, nom: p.joueur, booster: 0, noel: 0, commande: 0, n: 0, total: 0, dernier: 0, lignes: [] };
+    const j = parJ.get(p.steamId) || { steamId: p.steamId, nom: p.joueur, booster: 0, noel: 0, commande: 0, passe: 0, n: 0, total: 0, dernier: 0, lignes: [] };
     j[p.quoi] += p.nombre; j.n++; j.total += p.yulles; j.dernier = Math.max(j.dernier, p.le); j.lignes.push(p); if(!j.nom) j.nom = p.joueur;
     parJ.set(p.steamId, j);
   }
   const joueurs = [...parJ.values()].sort((a, b) => b.total - a.total);
   $("pay-joueurs").innerHTML = joueurs.map((j, i) => `<tr class="pay-ligne${ouvertPay === j.steamId ? " ouvert" : ""}" data-j="${j.steamId}">
       <td><b>${i < 3 ? ["🥇", "🥈", "🥉"][i] + " " : ""}${echapper(j.nom || "Sans nom")}</b><div class="pale" style="font-size:.78rem">${j.steamId}</div></td>
-      <td>${j.booster || "—"}</td><td>${j.noel || "—"}</td><td>${j.commande || "—"}</td><td>${j.n}</td><td>${dateH(j.dernier)}</td>
+      <td>${j.booster || "—"}</td><td>${j.noel || "—"}</td><td>${j.commande || "—"}</td><td>${j.passe ? "⚜" : "—"}</td><td>${j.n}</td><td>${dateH(j.dernier)}</td>
       <td style="text-align:right"><b class="or">${yulles(j.total)}</b></td></tr>
-      ${ouvertPay === j.steamId ? `<tr class="pay-detail"><td colspan="7">${j.lignes.map(p => `<div><span>${dateH(p.le)}</span><span>${QUOI[p.quoi]}${p.nombre > 1 ? ` ×${p.nombre}` : ""}</span><span class="pale">${p.vendeur ? "par " + echapper(p.vendeur) : ""}${p.note ? " · " + echapper(p.note) : ""}</span><b>${yulles(p.yulles)}</b></div>`).join("")}
+      ${ouvertPay === j.steamId ? `<tr class="pay-detail"><td colspan="8">${j.lignes.map(p => `<div><span>${dateH(p.le)}</span><span>${QUOI[p.quoi]}${p.nombre > 1 ? ` ×${p.nombre}` : ""}</span><span class="pale">${p.vendeur ? "par " + echapper(p.vendeur) : ""}${p.note ? " · " + echapper(p.note) : ""}</span><b>${yulles(p.yulles)}</b></div>`).join("")}
         <a class="btn sec petit" href="/profil?id=${j.steamId}" target="_blank">Voir son profil</a></td></tr>` : ""}`).join("")
-    || `<tr><td colspan="7" class="pale">Aucun paiement pour ces filtres.</td></tr>`;
+    || `<tr><td colspan="8" class="pale">Aucun paiement pour ces filtres.</td></tr>`;
   $("pay-journal").innerHTML = L.slice(0, 500).map(p => `<tr><td>${dateH(p.le)}</td><td><b>${echapper(p.joueur || "Sans nom")}</b><div class="pale" style="font-size:.78rem">${p.steamId}</div></td>
       <td>${QUOI[p.quoi]}${p.nombre > 1 ? ` ×${p.nombre}` : ""}</td><td>${echapper(p.vendeur || "—")}</td><td class="pale">${echapper(p.note || "")}</td><td style="text-align:right"><b class="or">${yulles(p.yulles)}</b></td></tr>`).join("")
     || `<tr><td colspan="6" class="pale">Aucun paiement pour ces filtres.</td></tr>`;
@@ -596,7 +598,7 @@ $("pay-csv").addEventListener("click", () => {
 /* ----- prix ----- */
 async function chargerPrix(){
   const p = await api("/api/admin/reglages");
-  $("prix").booster.value = p.booster; $("prix").boosterNoel.value = p.boosterNoel; $("prix").commande.value = p.commande;
+  $("prix").booster.value = p.booster; $("prix").boosterNoel.value = p.boosterNoel; $("prix").commande.value = p.commande; $("prix").passe.value = p.passe;
 }
 $("prix").addEventListener("submit", async (e) => {
   e.preventDefault();

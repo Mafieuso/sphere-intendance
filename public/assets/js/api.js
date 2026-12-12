@@ -98,6 +98,7 @@ export async function initPage({ actif, exige } = {}){
     ...(moi ? [
       ["/collection", "Collection", "collection", "collection"],
       ["/quotidien", "Quotidien", "quotidien", "quotidien", moi.quotidienDispo || moi.piocheDispo],
+      ["/passe", "Passe", "passe", "sceau", moi.passe?.aReclamer > 0],
       ["/atelier", "Atelier", "atelier", "atelier"],
       ["/duel", "Duel", "duel", "duel"],
       ["/echanges", "Échanges", "echanges", "echanges", moi.echangesRecus > 0]
@@ -149,11 +150,11 @@ export async function initPage({ actif, exige } = {}){
   pied.className = "pied";
   pied.innerHTML = `<div><b>${echapper(regl.JEU.site)}</b> — ${echapper(regl.JEU.nom)}, ${echapper(regl.JEU.sousTitre.toLowerCase())}</div>
     <div class="pale">Boosters et commandes payés uniquement en jeu, en ${echapper(regl.JEU.monnaie)}, auprès d'un vendeur.</div>
-    <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
+    <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/passe">Passe de combat</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
   document.body.append(pied);
   document.body.classList.add("avec-fond");
   /* l'icône peinte de la page, au-dessus de son titre */
-  const ICONE_PAGE = { codex: "codex", collection: "collection", quotidien: "quotidien", atelier: "atelier", duel: "duel", echanges: "echanges", classement: "classement", ouvrir: "booster", demo: "booster", profil: "profil", commande: "grimoire", staff: "yulles", admin: "reglages" };
+  const ICONE_PAGE = { codex: "codex", collection: "collection", quotidien: "quotidien", passe: "sceau", atelier: "atelier", duel: "duel", echanges: "echanges", classement: "classement", ouvrir: "booster", demo: "booster", profil: "profil", commande: "grimoire", staff: "yulles", admin: "reglages" };
   const h1 = document.querySelector("main h1:not(.hero h1)");
   if(h1 && ICONE_PAGE[actif] && !h1.parentElement.querySelector(".entete-ic")){
     const ic = document.createElement("img");

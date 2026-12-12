@@ -11,6 +11,7 @@
   <h1>Comptoir de vente</h1>
   <div class="onglets" id="onglets">
     <button data-o="vendre" class="actif">Vendre des boosters</button>
+    <button data-o="passe">Passe de combat & orbes</button>
     <button data-o="commandes">Commandes de cartes</button>
     <button data-o="ventes">Historique des ventes</button>
   </div>
@@ -39,6 +40,25 @@
     </form>
   </section>
 
+  <section data-p="passe" class="grille-2 cache">
+    <form class="panneau" id="vente-passe">
+      <h2>Activer le passe premium</h2>
+      <p class="pale" style="margin-top:0">Ne l'active qu'<b>après</b> avoir reçu les Yulles en jeu. Le joueur débloque aussi les niveaux déjà atteints.</p>
+      <label>SteamID64</label>
+      <input name="steamId" id="steamId-passe" required pattern="7656\d{13}" placeholder="7656119… (clique un joueur dans « Vendre des boosters »)">
+      <div class="ligne-champs">
+        <div><label>Yulles reçus</label><input name="yulles" id="montant-passe" type="number" min="0"></div>
+        <div style="grid-column:span 2"><label>Note (facultatif)</label><input name="note" maxlength="200"></div>
+      </div>
+      <p style="margin-top:18px"><button class="btn">⚜ Activer le premium</button></p>
+    </form>
+    <div class="panneau">
+      <h2>Orbes de runes à remettre en jeu</h2>
+      <p class="pale" style="margin-top:0">Gagnées dans le passe de combat. Donne-les en jeu au joueur, puis coche « Remis ».</p>
+      <table><tbody id="orbes"></tbody></table>
+    </div>
+  </section>
+
   <section data-p="commandes" class="panneau cache">
     <table><thead><tr><th>Date</th><th>Joueur</th><th>Personnage</th><th>Description</th><th>Statut</th><th>Note au joueur</th></tr></thead><tbody id="commandes"></tbody></table>
   </section>
@@ -62,6 +82,7 @@ document.getElementById("onglets").addEventListener("click", (e) => {
   document.querySelectorAll("[data-p]").forEach(s => s.classList.toggle("cache", s.dataset.p !== o));
   if(o === "commandes") chargerCommandes();
   if(o === "ventes") chargerVentes();
+  if(o === "passe") chargerOrbes();
 });
 
 const majMontant = () => $("montant").value = (Number($("nb").value) || 0) * ($("type-b").value === "noel" ? R.prix.boosterNoel : R.prix.booster);
@@ -81,10 +102,35 @@ async function chercher(){
 $("joueurs").addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-id]");
   if(!tr) return;
-  $("steamId").value = tr.dataset.id;
+  $("steamId").value = tr.dataset.id; $("steamId-passe").value = tr.dataset.id;
   $("choisi").textContent = `→ ${tr.dataset.nom || "Sans nom"}`;
 });
 $("steamId").addEventListener("input", () => $("choisi").textContent = "");
+
+$("montant-passe").value = R.prix.passe;
+$("vente-passe").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target));
+  if(!confirm(`Activer le passe de combat premium pour le SteamID ${f.steamId} contre ${yulles(f.yulles)} ?`)) return;
+  try{
+    const j = await api("/api/staff/passe", { methode: "POST", corps: f });
+    toast(`Passe premium activé pour ${j.nom || j.steamId}.`);
+    e.target.reset(); $("montant-passe").value = R.prix.passe;
+  }catch(err){ toast(err.message, true); }
+});
+async function chargerOrbes(){
+  const liste = await api("/api/staff/orbes");
+  $("orbes").innerHTML = liste.map(o => `<tr><td><b>${echapper(o.joueurNom || "Sans nom")}</b><div class="pale" style="font-size:.8rem">${o.steamId} · ${date(o.le)}</div></td>
+    <td><b>${o.n} orbe${o.n > 1 ? "s" : ""}</b></td>
+    <td style="text-align:right">${o.statut === "a_remettre" ? `<button class="btn petit" data-remis="${o.id}">✔ Remis</button>` : `<span class="pale">Remis par ${echapper(o.remisPar || "")} le ${date(o.remisLe)}</span>`}</td></tr>`).join("")
+    || `<tr><td class="pale">Aucune orbe à remettre.</td></tr>`;
+}
+$("orbes").addEventListener("click", async (e) => {
+  const id = e.target.dataset.remis;
+  if(!id || !confirm("Tu as bien donné ces orbes au joueur en jeu ?")) return;
+  try{ await api(`/api/staff/orbes/${id}/remis`, { methode: "POST" }); chargerOrbes(); }
+  catch(err){ toast(err.message, true); }
+});
 
 $("vente").addEventListener("submit", async (e) => {
   e.preventDefault();

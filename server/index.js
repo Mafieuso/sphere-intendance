@@ -15,6 +15,7 @@ import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
 import { championActuel } from "./champion.js";
+import { routesPasse, avancerPasse, etatPasse, reclamables, PRIX_PASSE } from "./passe.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
@@ -42,7 +43,7 @@ const entier = (v, min, max) => {
 
 async function prix(){
   const doc = await col("reglages").get("prix");
-  return { booster: doc?.booster ?? PRIX_DEFAUT.booster, boosterNoel: doc?.boosterNoel ?? PRIX_DEFAUT.boosterNoel, commande: doc?.commande ?? PRIX_DEFAUT.commande };
+  return { booster: doc?.booster ?? PRIX_DEFAUT.booster, boosterNoel: doc?.boosterNoel ?? PRIX_DEFAUT.boosterNoel, commande: doc?.commande ?? PRIX_DEFAUT.commande, passe: doc?.passe ?? PRIX_PASSE };
 }
 
 function joueurPublic(j){
@@ -87,6 +88,7 @@ const admin = (req, res, next) => req.role === "admin" ? next() : erreur(res, 40
 routesSteam(app);
 app.use("/api", session);
 const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, texte, joueurPublic });
+routesPasse(app, { col, obtenirJoueur, sousVerrou, connecte, vendeur, erreur, asyncRoute, texte, joueurPublic, prix });
 routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 
@@ -182,11 +184,13 @@ app.get("/api/moi", connecte, asyncRoute(async (req, res) => {
   const j = await sousVerrou(req.session.steamId, async () => {
     const j = await obtenirJoueur(req.session.steamId);
     const avant = j.quetes?.jour;
-    if(prog.quetesDuJour(j).jour !== avant) await col("joueurs").put(j);
+    const passeMonte = avancerPasse(j);
+    if(prog.quetesDuJour(j).jour !== avant || passeMonte) await col("joueurs").put(j);
     return j;
   });
   const echangesRecus = (await col("echanges").find({ a: j._id })).filter(e => e.statut === "attente").length;
-  res.json({ ...joueurPublic(j), role: req.role, echangesRecus });
+  const pa = etatPasse(j);
+  res.json({ ...joueurPublic(j), role: req.role, echangesRecus, passe: { niveau: pa.niveau, premium: pa.premium, aReclamer: reclamables(pa).length } });
 }));
 
 app.put("/api/moi/nom", connecte, asyncRoute(async (req, res) => {
@@ -462,9 +466,10 @@ app.put("/api/admin/reglages", admin, asyncRoute(async (req, res) => {
   const booster = entier(req.body.booster, 1, 1e12);
   const boosterNoel = entier(req.body.boosterNoel, 1, 1e12) ?? (await prix()).boosterNoel;
   const commande = entier(req.body.commande, 1, 1e12);
+  const passe = entier(req.body.passe, 1, 1e12) ?? (await prix()).passe;
   if(!booster || !commande) return erreur(res, 400, "Prix invalides.");
-  await col("reglages").put({ _id: "prix", booster, boosterNoel, commande });
-  res.json({ booster, boosterNoel, commande });
+  await col("reglages").put({ _id: "prix", booster, boosterNoel, commande, passe });
+  res.json({ booster, boosterNoel, commande, passe });
 }));
 
 app.get("/api/admin/staff", admin, asyncRoute(async (req, res) => {
@@ -489,8 +494,8 @@ app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
   const [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
   const noms = Object.fromEntries(joueurs.map(j => [j._id, j.nom || ""]));
   const lignes = [
-    ...ventes.map(v => ({ id: v._id, le: v.le, steamId: v.steamId, joueur: noms[v.steamId] || v.joueurNom || "", quoi: v.type === "noel" ? "noel" : "booster",
-      nombre: v.boosters || 0, yulles: v.yulles || 0, vendeur: v.vendeurNom || v.vendeurId || "", vendeurId: v.vendeurId || "", note: v.note || "" })),
+    ...ventes.map(v => ({ id: v._id, le: v.le, steamId: v.steamId, joueur: noms[v.steamId] || v.joueurNom || "", quoi: v.type === "noel" ? "noel" : v.type === "passe" ? "passe" : "booster",
+      nombre: v.type === "passe" ? 1 : v.boosters || 0, yulles: v.yulles || 0, vendeur: v.vendeurNom || v.vendeurId || "", vendeurId: v.vendeurId || "", note: v.note || "" })),
     ...commandes.filter(c => ["payee", "en_creation", "livree"].includes(c.statut)).map(c => ({ id: c._id, le: c.le, steamId: c.steamId, joueur: noms[c.steamId] || c.joueurNom || "",
       quoi: "commande", nombre: 1, yulles: c.prix || 0, vendeur: "", vendeurId: "", note: `Carte personnalisée : ${c.personnage}`, statut: c.statut }))
   ].sort((a, b) => b.le - a.le);
