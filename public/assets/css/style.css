@@ -2337,3 +2337,11 @@ html.reduit .table .case.pose-magie::before, html.reduit .table .case.pose-magie
 .galerie-type h3{ margin: 0; font: 700 1rem "Cinzel"; letter-spacing: .12em; text-transform: uppercase; color: #e9dcc0; }
 .galerie-type small{ color: #8f8574; }
 .grille-cartes > .galerie-booster, .grille-cartes > .galerie-type{ justify-self: stretch; width: auto; max-width: none; aspect-ratio: auto; height: auto; transform: none; animation: none; }
+/* ---------- cartes non obtenues : bien grisées, mais reconnaissables ---------- */
+.carte.absente, .carte.absente:hover{ filter: grayscale(1) brightness(.92) contrast(.85) !important; opacity: .72; box-shadow: 0 0 0 1px #ffffff1a, 0 6px 16px #000a !important; animation: none !important; }
+.carte.absente::before, .carte.absente::after, .carte.absente .reflet, .carte.absente .eclat-fin{ animation: none !important; opacity: 0 !important; }
+.emplacement.manquante{ position: relative; }
+.emplacement.manquante:hover .carte.absente{ opacity: .92; }
+.emplacement.manquante::after{ content: "🔒 Non obtenue"; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; white-space: nowrap;
+  padding: 5px 13px; border-radius: 99px; font: 700 .72rem "Cinzel"; letter-spacing: .08em; text-transform: uppercase; color: #e9e4da;
+  background: #0b0a0fd9; border: 1px solid #ffffff2e; box-shadow: 0 4px 14px #000c; }

@@ -107,6 +107,7 @@ function dessiner(){
     s.className = "emplacement";
     s.style.animationDelay = `${Math.min(i, 20) * 40}ms`;
     s.append(creerCarte(c, R, { finition: ordreFin.find(f => q[f]) || "normale", compte: total, absente: !total }));
+    if(!total) s.classList.add("manquante");
     s.insertAdjacentHTML("beforeend", `<div class="etiquette-cout ${cout && cout <= moi.poussiere ? "ok" : ""}">${cout ? `✧ ${cout}` : "Introuvable à l'Atelier"}</div>`);
     s.onclick = () => fiche(c);
     g.append(s);

@@ -93,7 +93,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
       const p = possession(c.id);
       const absente = !!p && p.total === 0;
       const slot = document.createElement("div");
-      slot.className = "emplacement";
+      slot.className = `emplacement${absente ? " manquante" : ""}`;
       slot.style.animationDelay = `${Math.min(rang++, 20) * 45}ms`;
       slot.append(creerCarte(c, regles, { finition: p?.meilleure || "normale", compte: p?.total || 0, absente }));
       if(p && p.total){
