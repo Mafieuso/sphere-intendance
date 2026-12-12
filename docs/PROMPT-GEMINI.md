@@ -120,3 +120,19 @@ Même modèle que les personnages (en haut de ce fichier), avec ces poses :
 | Chevalier Mage (2e classe) | a knight-mage in green-and-silver armor casting a small green spell, standing in formation |
 
 Si tu as une capture du mob ou du PNJ en jeu, joins-la à Gemini : il gardera la bonne apparence.
+
+### Booster limité « Noël 2026 » (portrait 2:3)
+
+Même cadrage que le booster normal, pour que les deux paquets aillent bien côte à côte dans la boutique.
+
+```
+Product packaging art for a sealed limited-edition winter holiday trading card booster pack, portrait 2:3, front view, filling the whole frame.
+Dark fantasy style, painted, highly detailed, same premium look as a luxury collector pack.
+A deep midnight-blue and crimson foil wrapper with ornate silver and gold filigree borders, frosted at the edges with ice crystals and a thin layer of snow on the top crimp.
+In the center, an ancient leather grimoire bound with a red velvet ribbon tied in a bow, bursting open with warm golden light and swirling snowflakes.
+Around it, four floating glowing sigils made of ice and gold: a spade, a clover, a diamond and a heart, with small sprigs of holly and red berries.
+Background: a snowy night sky with a glowing full moon, falling snow, faint aurora in emerald and violet, tiny golden sparkles like fairy lights.
+Festive but still mysterious and magical, not cartoonish, no Santa, no reindeer.
+Leave the central area slightly darker so text can be placed over it.
+No text, no letters, no numbers, no logo, no watermark, no hands, no table, no mockup background: only the pack front itself.
+```
