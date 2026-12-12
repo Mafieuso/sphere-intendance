@@ -2482,3 +2482,8 @@ html.reduit .c-fx, html.reduit .c-fx::after, html.reduit .c-fx-art, html.reduit 
 .ic-legende{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; font-size: 1.8rem; color: #2a1c08; background: var(--metal-or); box-shadow: 0 0 18px #ffd47a; }
 @media (max-width: 760px){ .passe-tete{ grid-template-columns: 1fr; justify-items: center; text-align: center; } .pt-actions{ justify-items: center; text-align: center; } .pp-col{ flex-basis: 96px; } }
 html.reduit .pt.dispo, html.reduit .orbe-rune{ animation: none; }
+.pt.r-noel .pt-txt{ color: #ffd1d8; }
+.pt.r-noel:not(.pris):not(.verrou){ background: radial-gradient(circle at 50% 35%, #5a1420, #110f16 70%); border-color: #d6324b88; }
+.pt.r-noel .pt-ic img{ filter: drop-shadow(0 0 8px #ff6b7f88) drop-shadow(0 4px 8px #000); }
+.pt-ic{ overflow: visible; } .pt-ic img{ width: auto; height: 100%; max-height: 52px; max-width: 52px; }
+.pt.r-noel .pt-ic img{ border-radius: 4px; }

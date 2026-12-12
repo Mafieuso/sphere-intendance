@@ -36,6 +36,7 @@ function recompense(r){
   const n = r.n;
   if(r.type === "poussiere") return { ic: `<img src="${ICONES.poussiere}" alt="">`, txt: `${n} poussière`, cls: "r-pous" };
   if(r.type === "booster") return { ic: `<img src="${ICONES.booster}" alt="">`, txt: `${n} booster${n > 1 ? "s" : ""}`, cls: "r-boost" };
+  if(r.type === "noel") return { ic: `<img src="/assets/img/booster-noel.webp" alt="">`, txt: `${n} booster${n > 1 ? "s" : ""} de Noël`, cls: "r-noel" };
   if(r.type === "orbe") return { ic: `<span class="orbe-rune"></span>`, txt: `${n} orbe${n > 1 ? "s" : ""} de runes`, cls: "r-orbe" };
   if(r.type === "legendaire") return { ic: `<span class="ic-legende">♛</span>`, txt: `Légendaire Éclat d'Or${r.plus ? " + orbe" : ""}`, cls: "r-legende" };
   return { ic: "", txt: "", cls: "" };
@@ -88,6 +89,7 @@ async function reclamer(niveau = null, depuis = null){
     majCompte?.(r.joueur);
     const g = r.gains, morceaux = [];
     if(g.boosters) morceaux.push(`${g.boosters} booster${g.boosters > 1 ? "s" : ""}`);
+    if(g.noel) morceaux.push(`${g.noel} booster${g.noel > 1 ? "s" : ""} de Noël`);
     if(g.poussiere) morceaux.push(`${g.poussiere} poussière`);
     if(g.orbes){ morceaux.push(`${g.orbes} orbe${g.orbes > 1 ? "s" : ""} de runes (à récupérer en jeu)`); P.orbesARemettre = (P.orbesARemettre || 0) + g.orbes; }
     for(const c of g.cartes) morceaux.push(`${c.nom} en Éclat d'Or !`);

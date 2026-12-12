@@ -10,14 +10,15 @@ import { jourDe } from "./progression.js";
 export const SAISON = { id: "s1", nom: "Saison 1 — L'Éveil des Grimoires", niveaux: 50 };
 export const PRIX_PASSE = 10_000_000;
 
-const P = (n) => ({ type: "poussiere", n }), B = (n) => ({ type: "booster", n }), O = (n) => ({ type: "orbe", n });
-/* gratuit : niveaux 3, 6, 9… 48 (16 récompenses, 1 seule orbe) */
-const GRATUIT = { 3: P(50), 6: P(75), 9: P(100), 12: P(100), 15: B(1), 18: P(150), 21: P(150), 24: P(200),
-  27: P(200), 30: B(1), 33: P(250), 36: P(250), 39: P(300), 42: P(300), 45: B(1), 48: O(1) };
-/* premium : chaque niveau (10 boosters, 4 orbes, une Légendaire Éclat d'Or au bout) */
+const P = (n) => ({ type: "poussiere", n }), B = (n) => ({ type: "booster", n }), N = (n) => ({ type: "noel", n }), O = (n) => ({ type: "orbe", n });
+/* gratuit : niveaux 3, 6, 9… 48 (16 récompenses : 6 boosters, 2 boosters de Noël, 1 seule orbe) */
+const GRATUIT = { 3: P(50), 6: B(1), 9: P(100), 12: N(1), 15: B(1), 18: P(150), 21: B(1), 24: P(200),
+  27: P(200), 30: B(1), 33: N(1), 36: P(250), 39: B(1), 42: P(300), 45: B(1), 48: O(1) };
+/* premium : chaque niveau (20 boosters, 5 boosters de Noël, 4 orbes, une Légendaire Éclat d'Or au bout) */
 const PREMIUM = {};
 for(let n = 1; n <= 50; n++) PREMIUM[n] = P(40 + Math.floor(n / 5) * 20);
-for(const n of [4, 9, 14, 19, 24, 29, 34, 39, 44, 49]) PREMIUM[n] = B(1);
+for(const n of [2, 4, 6, 9, 11, 14, 16, 19, 21, 23, 26, 29, 31, 33, 36, 39, 41, 43, 47, 49]) PREMIUM[n] = B(1);
+for(const n of [7, 17, 27, 35, 45]) PREMIUM[n] = N(1);
 for(const n of [12, 25, 37]) PREMIUM[n] = O(1);
 PREMIUM[50] = { type: "legendaire", n: 1, plus: O(1) };
 
@@ -66,10 +67,11 @@ export function routesPasse(app, { col, obtenirJoueur, sousVerrou, connecte, ven
       const p = etatPasse(j);
       const liste = reclamables(p).filter(x => !seul || x.niveau === seul);
       if(!liste.length) return { erreur: "Rien à récupérer pour l'instant." };
-      const gains = { poussiere: 0, boosters: 0, orbes: 0, cartes: [] };
+      const gains = { poussiere: 0, boosters: 0, noel: 0, orbes: 0, cartes: [] };
       const donner = (rec) => {
         if(rec.type === "poussiere"){ j.poussiere = (j.poussiere || 0) + rec.n; gains.poussiere += rec.n; }
         if(rec.type === "booster"){ j.boosters = (j.boosters || 0) + rec.n; gains.boosters += rec.n; }
+        if(rec.type === "noel"){ j.boostersNoel = (j.boostersNoel || 0) + rec.n; gains.noel += rec.n; }
         if(rec.type === "orbe") gains.orbes += rec.n;
         if(rec.type === "legendaire"){
           const pool = cartes.filter(c => c.rarete === "legendaire" && !c.edition && (c.type || "personnage") === "personnage");
