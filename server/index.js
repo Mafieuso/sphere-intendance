@@ -340,6 +340,32 @@ app.put("/api/staff/commandes/:id", vendeur, asyncRoute(async (req, res) => {
 }));
 
 /* ---------- administration ---------- */
+/* Pouvoirs en duel choisis dans l'Admin : on ne garde que les effets que le moteur connaît, avec des bornes. */
+function kitPropre(k){
+  if(!k || typeof k !== "object") return null;
+  const n = (v, max) => { const x = Math.round(Number(v)); return Number.isFinite(x) && x > 0 ? Math.min(x, max) : 0; };
+  const effet = (t, bannir) => {
+    if(!t || typeof t !== "object") return null;
+    const o = {};
+    for(const [cle, max] of [["degatsFront", 10], ["degatsTous", 5], ["heros", 10], ["soinAllies", 10], ["soinHeros", 10], ["pioche", 3]]) if(n(t[cle], max)) o[cle] = n(t[cle], max);
+    if(bannir && t.bannir) o.bannir = true;
+    return Object.keys(o).length ? o : null;
+  };
+  const r = {};
+  for(const cle of ["charge", "percee", "volVie", "pacifiste"]) if(k[cle]) r[cle] = true;
+  if(n(k.epines, 5)) r.epines = n(k.epines, 5);
+  if(k.aura && factionIds.includes(k.aura.faction) && (n(k.aura.atk, 3) || n(k.aura.def, 3))) r.aura = { faction: k.aura.faction, ...(n(k.aura.atk, 3) ? { atk: n(k.aura.atk, 3) } : {}), ...(n(k.aura.def, 3) ? { def: n(k.aura.def, 3) } : {}) };
+  if(k.soutien && (n(k.soutien.atk, 3) || n(k.soutien.def, 3))) r.soutien = { ...(n(k.soutien.atk, 3) ? { atk: n(k.soutien.atk, 3) } : {}), ...(n(k.soutien.def, 3) ? { def: n(k.soutien.def, 3) } : {}) };
+  for(const [cle, bannir] of [["entree", true], ["chaqueTour", false], ["dernierSouffle", false]]){ const e = effet(k[cle], bannir); if(e) r[cle] = e; }
+  return Object.keys(r).length ? r : null;
+}
+/* premier numéro libre de la collection (pas de trou) */
+async function numeroLibre(){
+  const pris = new Set((await col("cartes").find()).map(c => c.numero));
+  let i = 1; while(pris.has(i)) i++;
+  return i;
+}
+
 function validerCarte(b, existante){
   const nom = texte(b.nom, 50);
   if(nom.length < 2) return { erreur: "Nom manquant." };
@@ -359,7 +385,8 @@ function validerCarte(b, existante){
     capacite: { nom: texte(b.capacite?.nom, 40), texte: texte(b.capacite?.texte, 220) },
     citation: texte(b.citation, 140),
     serie: texte(b.serie, 60),
-    actif: !!b.actif
+    actif: !!b.actif,
+    ...(b.kit !== undefined ? { kit: type === "personnage" ? kitPropre(b.kit) : null } : {})
   }};
 }
 
@@ -369,6 +396,7 @@ const slug = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 app.post("/api/admin/cartes", admin, asyncRoute(async (req, res) => {
   const { carte, erreur: e } = validerCarte(req.body);
   if(e) return erreur(res, 400, e);
+  if(!entier(req.body.numero, 1, 9999)) carte.numero = await numeroLibre();
   let id = slug(carte.nom);
   while(await col("cartes").get(id)) id += "-2";
   await col("cartes").put({ _id: id, ...carte, image: null, creeLe: Date.now() });

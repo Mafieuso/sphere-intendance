@@ -12,6 +12,21 @@
   .vignette{ width: 50px; height: 40px; object-fit: cover; border-radius: 4px; background: #0008; display: block; }
   .stats{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
   @media (max-width: 900px){ .editeur{ grid-template-columns: 1fr; } .apercu{ position: static; } }
+  .pouvoirs{ margin-top: 16px; padding: 12px 14px; border: 1px solid #ffffff1f; border-radius: 10px; background: #0003; }
+  .pouvoirs h3{ margin: 0 0 4px; font-size: 1rem; }
+  .pouvoirs .cases{ display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
+  .pouvoirs .cases label{ display: flex; align-items: center; gap: 6px; margin: 0; font-size: .9rem; cursor: pointer; }
+  .pouvoirs .cases input{ width: auto; }
+  .pouvoirs .grille-k{ display: grid; grid-template-columns: 1fr repeat(3, 70px); gap: 6px 8px; align-items: center; font-size: .88rem; }
+  .pouvoirs .grille-k b{ font-size: .8rem; color: var(--or, #e9c46a); text-align: center; }
+  .pouvoirs .grille-k input, .pouvoirs .ligne-k input, .pouvoirs .ligne-k select{ padding: 4px 6px; }
+  .pouvoirs .ligne-k{ display: grid; grid-template-columns: 1fr 1fr 70px 70px; gap: 8px; align-items: end; margin-top: 8px; font-size: .88rem; }
+  .pouvoirs .ligne-k label{ margin: 0; font-size: .8rem; }
+  .jauge{ width: 300px; padding: 10px 12px; border-radius: 10px; background: #0005; border: 1px solid #ffffff1f; font-size: .88rem; }
+  .jauge-barre{ position: relative; height: 10px; border-radius: 6px; margin: 8px 0 6px; background: linear-gradient(90deg, #3f8cff, #4fc27f 35%, #4fc27f 62%, #ffb21f 75%, #ff2d55); }
+  .jauge-barre i{ position: absolute; top: -4px; width: 4px; height: 18px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px #000; translate: -50% 0; transition: left .2s; }
+  .jauge.trop b{ color: #ff6b81; } .jauge.forte b{ color: #ffb21f; } .jauge.ok b{ color: #4fc27f; } .jauge.faible b{ color: #6fa8ff; }
+  .resume-k{ width: 300px; font-size: .85rem; color: #cfc6b0; }
 </style>
 </head>
 <body>
@@ -34,7 +49,7 @@
         </div>
         <div class="ligne-champs">
           <div style="grid-column:span 2"><label>Nom</label><input name="nom" required maxlength="50"></div>
-          <div><label>N°</label><input name="numero" type="number" min="1"></div>
+          <div><label>N°</label><input name="numero" type="number" min="1" placeholder="auto"></div>
         </div>
         <label>Titre</label><input name="titre" maxlength="70" placeholder="ex. Roi de Clover">
         <div class="ligne-champs">
@@ -53,7 +68,39 @@
         </div>
         <label>Capacité — nom</label><input name="capNom" maxlength="40">
         <label>Capacité — effet</label><textarea name="capTexte" rows="2" maxlength="220"></textarea>
-        <label>Citation</label><input name="citation" maxlength="140">
+        <div class="pouvoirs" id="pouvoirs">
+          <h3>⚔ Pouvoirs en duel</h3>
+          <p class="pale" style="margin:0;font-size:.85rem">Ce que la carte fait vraiment en partie (personnages seulement). Le texte ci-dessus n'est que l'affichage : le bouton plus bas l'écrit pour toi.</p>
+          <div class="cases">
+            <label><input type="checkbox" data-k="charge"> Frappe dès sa pose</label>
+            <label><input type="checkbox" data-k="percee"> Percée (l'excès passe au joueur)</label>
+            <label><input type="checkbox" data-k="volVie"> Vol de vie</label>
+            <label><input type="checkbox" data-k="pacifiste"> Ne frappe jamais</label>
+            <label>Épines <input type="number" min="0" max="5" data-k="epines" style="width:60px"></label>
+          </div>
+          <div class="grille-k">
+            <span></span><b>Entrée en jeu</b><b>Chaque tour</b><b>Dernier souffle</b>
+            <span>Dégâts à la carte d'en face</span><input type="number" min="0" max="10" data-k="entree.degatsFront"><input type="number" min="0" max="10" data-k="chaqueTour.degatsFront"><input type="number" min="0" max="10" data-k="dernierSouffle.degatsFront">
+            <span>Dégâts à chaque carte adverse</span><input type="number" min="0" max="5" data-k="entree.degatsTous"><input type="number" min="0" max="5" data-k="chaqueTour.degatsTous"><input type="number" min="0" max="5" data-k="dernierSouffle.degatsTous">
+            <span>Dégâts au joueur adverse</span><input type="number" min="0" max="10" data-k="entree.heros"><input type="number" min="0" max="10" data-k="chaqueTour.heros"><input type="number" min="0" max="10" data-k="dernierSouffle.heros">
+            <span>Soigne vos cartes</span><input type="number" min="0" max="10" data-k="entree.soinAllies"><input type="number" min="0" max="10" data-k="chaqueTour.soinAllies"><input type="number" min="0" max="10" data-k="dernierSouffle.soinAllies">
+            <span>Soigne votre joueur</span><input type="number" min="0" max="10" data-k="entree.soinHeros"><input type="number" min="0" max="10" data-k="chaqueTour.soinHeros"><input type="number" min="0" max="10" data-k="dernierSouffle.soinHeros">
+            <span>Cartes piochées</span><input type="number" min="0" max="3" data-k="entree.pioche"><input type="number" min="0" max="3" data-k="chaqueTour.pioche"><input type="number" min="0" max="3" data-k="dernierSouffle.pioche">
+            <span>Bannit la carte d'en face</span><input type="checkbox" data-k="entree.bannir" style="width:auto;justify-self:center"><span></span><span></span>
+          </div>
+          <div class="ligne-k">
+            <div><label>Aura : renforce vos cartes</label><select data-k="aura.faction"><option value="">— aucune —</option></select></div><span></span>
+            <div><label>+ ⚔</label><input type="number" min="0" max="3" data-k="aura.atk"></div>
+            <div><label>+ 🛡</label><input type="number" min="0" max="3" data-k="aura.def"></div>
+          </div>
+          <div class="ligne-k">
+            <div style="grid-column:span 2"><label>En renfort : renforce l'avant de sa colonne</label></div>
+            <div><label>+ ⚔</label><input type="number" min="0" max="3" data-k="soutien.atk"></div>
+            <div><label>+ 🛡</label><input type="number" min="0" max="3" data-k="soutien.def"></div>
+          </div>
+          <p style="margin:10px 0 0"><button type="button" class="btn sec petit" id="ecrire-texte">✎ Écrire le texte de la capacité à partir des pouvoirs</button></p>
+        </div>
+        <label>Citation</label><input name="citation" maxlength="140" placeholder="Une phrase du personnage (facultatif)">
         <div class="ligne-champs">
           <div style="grid-column:span 2"><label>Série</label><input name="serie" maxlength="60"></div>
           <div><label>Dans les boosters</label><select name="actif"><option value="1">Oui</option><option value="0">Non (cachée)</option></select></div>
@@ -65,6 +112,8 @@
       <div class="apercu">
         <div id="apercu"></div>
         <select id="apercu-fin" style="width:auto"></select>
+        <div class="jauge" id="jauge"></div>
+        <div class="resume-k" id="resume-k"></div>
       </div>
     </div>
     <div class="panneau" style="margin-top:24px">
@@ -166,18 +215,106 @@ $("onglets").addEventListener("click", (e) => {
 });
 
 /* ----- cartes ----- */
+/* ----- pouvoirs (kit) ----- */
+document.querySelector('[data-k="aura.faction"]').innerHTML += R.FACTIONS.map(f => `<option value="${f.id}">${f.embleme} ${f.nom}</option>`).join("");
+const champsK = () => [...document.querySelectorAll("#pouvoirs [data-k]")];
+function lireKit(){
+  const k = {};
+  for(const el of champsK()){
+    const v = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? el.value : Number(el.value) || 0;
+    if(!v) continue;
+    const [a, b] = el.dataset.k.split(".");
+    if(b){ (k[a] ||= {})[b] = v; } else k[a] = v;
+  }
+  if(k.aura && !k.aura.faction) delete k.aura;
+  return k;
+}
+function remplirKit(k = {}){
+  for(const el of champsK()){
+    const [a, b] = el.dataset.k.split(".");
+    const v = b ? k?.[a]?.[b] : k?.[a];
+    if(el.type === "checkbox") el.checked = !!v; else el.value = v ?? "";
+  }
+}
+const FAC = Object.fromEntries(R.FACTIONS.map(f => [f.id, f]));
+function phraseEffet(t){
+  if(!t) return [];
+  const p = [];
+  if(t.bannir) p.push("bannit définitivement la carte d'en face");
+  if(t.degatsFront) p.push(`inflige ${t.degatsFront} dégât${t.degatsFront > 1 ? "s" : ""} à la carte d'en face`);
+  if(t.degatsTous) p.push(`inflige ${t.degatsTous} dégât${t.degatsTous > 1 ? "s" : ""} à chaque carte adverse`);
+  if(t.heros) p.push(`inflige ${t.heros} dégât${t.heros > 1 ? "s" : ""} au joueur adverse`);
+  if(t.soinAllies) p.push(`vos cartes récupèrent ${t.soinAllies} de défense`);
+  if(t.soinHeros) p.push(`votre joueur récupère ${t.soinHeros} PV`);
+  if(t.pioche) p.push(`piochez ${t.pioche} carte${t.pioche > 1 ? "s" : ""}`);
+  return p;
+}
+const lier = (p) => p.length > 1 ? p.slice(0, -1).join(", ") + " et " + p.at(-1) : p[0] || "";
+function texteKit(k){
+  const out = [];
+  if(k.pacifiste) out.push("Ne frappe jamais.");
+  if(k.charge) out.push("Frappe dès le tour où elle est posée.");
+  if(k.percee) out.push("Percée : les dégâts en trop passent au joueur adverse.");
+  if(k.volVie) out.push("Vol de vie : chaque dégât infligé soigne votre joueur d'autant.");
+  if(k.epines) out.push(`Épines : qui la frappe perd ${k.epines} de défense.`);
+  const e = phraseEffet(k.entree); if(e.length) out.push(`Entrée en jeu : ${lier(e)}.`);
+  const t = phraseEffet(k.chaqueTour); if(t.length) out.push(`Au début de chacun de vos tours : ${lier(t)}.`);
+  const d = phraseEffet(k.dernierSouffle); if(d.length) out.push(`Dernier souffle : ${lier(d)}.`);
+  if(k.aura){ const b = [k.aura.atk && `+${k.aura.atk} d'attaque`, k.aura.def && `+${k.aura.def} de défense`].filter(Boolean); out.push(`Passif : vos autres cartes ${FAC[k.aura.faction]?.nom || ""} gagnent ${lier(b)}.`); }
+  if(k.soutien){ const b = [k.soutien.atk && `+${k.soutien.atk} d'attaque`, k.soutien.def && `+${k.soutien.def} de défense`].filter(Boolean); out.push(`En renfort : l'avant de sa colonne gagne ${lier(b)}.`); }
+  return out.join(" ").replace(/\s+/g, " ").trim();
+}
+$("ecrire-texte").addEventListener("click", () => {
+  const t = texteKit(lireKit());
+  if(!t){ toast("Coche au moins un pouvoir.", true); return; }
+  form.elements.capTexte.value = t.slice(0, 220);
+  apercu();
+});
+
+/* ----- équilibre : puissance de la carte comparée à ce que son coût permet (calibré sur les cartes du jeu) ----- */
+const ORDRE_R = Object.fromEntries(R.RARETES.map(r => [r.id, r.ordre]));
+const valeurEffet = (t = {}) => (t.degatsFront || 0) + (t.degatsTous || 0) * 1.6 + (t.heros || 0) * .7 + (t.soinAllies || 0) * .7 + (t.soinHeros || 0) * .5 + (t.pioche || 0) * 1.5 + (t.bannir ? 6 : 0);
+function ecartEquilibre(c, k){
+  let p = (k.pacifiste ? 0 : +c.attaque || 0) + (+c.defense || 0);
+  p += (k.charge ? 1.5 : 0) + (k.percee ? 1 : 0) + (k.volVie ? 1.5 : 0) + (k.epines || 0);
+  if(k.aura) p += ((k.aura.atk || 0) + (k.aura.def || 0)) * 1.5;
+  if(k.soutien) p += (k.soutien.atk || 0) + (k.soutien.def || 0);
+  p += valeurEffet(k.entree) + valeurEffet(k.chaqueTour) * 2 + valeurEffet(k.dernierSouffle) * .7;
+  return p - (2 * (+c.cout || 0) + 1 + ((ORDRE_R[c.rarete] || 1) - 1) * .4);
+}
+function majJauge(c, k){
+  const j = $("jauge");
+  if((c.type || "personnage") !== "personnage"){ j.className = "jauge"; j.innerHTML = `<span class="pale">Équilibre : seulement pour les personnages.</span>`; $("resume-k").textContent = ""; return; }
+  let x = ecartEquilibre(c, k);
+  /* bannir une carte pour presque rien casse le jeu, quelles que soient les stats */
+  const banPasCher = k.entree?.bannir && (+c.cout || 0) < 6;
+  if(banPasCher) x = Math.max(x, 5);
+  const [cls, mot, conseil] = banPasCher ? ["trop", "Trop forte pour son coût", "Bannir une carte doit coûter au moins 6 de mana."] : x > 4 ? ["trop", "Trop forte pour son coût", `Monte le coût d'environ ${Math.ceil((x - 2) / 2)} ou baisse ses stats.`]
+    : x > 2 ? ["forte", "Forte", "Acceptable pour une carte rare ou mieux."]
+    : x < -3 ? ["faible", "Faible pour son coût", `Baisse le coût d'environ ${Math.ceil((-x - 1) / 2)} ou ajoute un pouvoir.`]
+    : ["ok", "Équilibrée", "Dans la moyenne des cartes du jeu."];
+  j.className = `jauge ${cls}`;
+  j.innerHTML = `Équilibre : <b>${mot}</b> <span class="pale">(${x > 0 ? "+" : ""}${x.toFixed(1)})</span>
+    <div class="jauge-barre"><i style="left:${Math.max(2, Math.min(98, 50 + x * 6))}%"></i></div><span class="pale">${conseil}</span>`;
+  const t = texteKit(k);
+  $("resume-k").innerHTML = t ? `<b>En duel :</b> ${echapper(t)}` : `<span class="pale">Aucun pouvoir en duel : la carte frappe et encaisse, c'est tout.</span>`;
+}
+
 const lireForm = () => {
   const f = Object.fromEntries(new FormData(form));
   return {
     nom: f.nom, numero: f.numero, titre: f.titre, faction: f.faction, rarete: f.rarete, magie: f.magie,
     type: f.type, element: f.type === "magie" ? f.element : null,
     cout: f.cout, attaque: f.attaque, defense: f.defense,
-    capacite: { nom: f.capNom, texte: f.capTexte }, citation: f.citation, serie: f.serie, actif: f.actif === "1"
+    capacite: { nom: f.capNom, texte: f.capTexte }, citation: f.citation, serie: f.serie, actif: f.actif === "1",
+    kit: f.type === "personnage" ? lireKit() : null
   };
 };
 function apercu(){
   const c = { ...lireForm(), image: imageEnAttente || enEdition?.image };
   $("apercu").replaceChildren(creerCarte(c, R, { finition: $("apercu-fin").value }));
+  majJauge(c, c.kit || {});
+  $("pouvoirs").classList.toggle("cache", c.type !== "personnage");
 }
 form.addEventListener("input", apercu);
 $("apercu-fin").addEventListener("change", apercu);
@@ -185,7 +322,9 @@ $("apercu-fin").addEventListener("change", apercu);
 function remplir(c){
   enEdition = c; imageEnAttente = null; $("image").value = "";
   $("titre-form").textContent = c ? `Modifier : ${c.nom}` : "Nouvelle carte";
-  const v = c || { numero: (Math.max(0, ...cartes.map(x => x.numero)) + 1), faction: "spade", rarete: "commune", cout: 1, attaque: 1, defense: 1, actif: true, serie: cartes.at(-1)?.serie || "" };
+  /* nouvelle carte : premier numéro libre, citation vide */
+  const pris = new Set(cartes.map(x => x.numero)); let libre = 1; while(pris.has(libre)) libre++;
+  const v = c || { numero: libre, faction: "spade", rarete: "commune", cout: 1, attaque: 1, defense: 1, actif: true, citation: "", serie: cartes.at(-1)?.serie || "" };
   for(const [k, val] of Object.entries({
     nom: v.nom, numero: v.numero, titre: v.titre, faction: v.faction, rarete: v.rarete, magie: v.magie,
     type: v.type || "personnage", element: v.element || "terre",
@@ -193,6 +332,7 @@ function remplir(c){
     citation: v.citation, serie: v.serie, actif: v.actif ? "1" : "0"
   })) form.elements[k].value = val ?? "";
   majType();
+  remplirKit(c?.kit || {});
   apercu();
 }
 $("nouvelle").addEventListener("click", () => remplir(null));
@@ -292,7 +432,8 @@ $("ajout-staff").addEventListener("submit", async (e) => {
 });
 
 await chargerCartes();
-remplir(cartes[0] || null);
+/* on ouvre sur une carte vierge : pas de risque de modifier une carte existante par erreur */
+remplir(null);
 </script>
 </body>
 </html>
