@@ -14,12 +14,14 @@
   <section class="passe-tete" id="tete"></section>
 
   <div class="passe-legende">
-    <span><i class="pl-prem"></i>Premium : une récompense <b>chaque jour</b></span>
-    <span><i class="pl-grat"></i>Gratuit : une récompense <b>tous les 3 jours</b></span>
-    <span class="pale">Tu montes d'un niveau chaque jour où tu passes sur le site.</span>
+    <span><i class="pl-prem"></i>Premium : une récompense <b>à chaque niveau</b></span>
+    <span><i class="pl-grat"></i>Gratuit : une récompense <b>tous les 3 niveaux</b></span>
+    <span class="pale">Les niveaux se gagnent en jouant, et chacun demande un peu plus d'XP que le précédent.</span>
   </div>
 
   <div class="passe-piste" id="piste"></div>
+
+  <section class="panneau passe-xp" id="comment"></section>
 </main>
 <script type="module">
 import { initPage, api, toast, yulles, echapper, majCompte } from "/assets/js/api.js";
@@ -56,8 +58,12 @@ function dessiner(){
   $("tete").innerHTML = `
     <div class="pt-niveau"><span>Niveau</span><b>${P.niveau}</b><small>/ ${P.saison.niveaux}</small></div>
     <div class="pt-prog">
-      <div class="pt-barre"><i style="width:${pct}%"></i></div>
-      <p>${P.niveau >= P.saison.niveaux ? "Passe terminé : bravo !" : P.aujourdhui ? "Niveau du jour validé. Reviens demain pour le suivant." : "Reviens chaque jour pour monter d'un niveau."}</p>
+      ${P.niveau >= P.saison.niveaux ? `<p>Passe terminé : bravo !</p>` : `
+      <div class="pt-ligne"><span>Niveau ${P.niveau + 1}</span><b>${P.xp.toLocaleString("fr-FR")} / ${P.xpNiveau.toLocaleString("fr-FR")} XP</b></div>
+      <div class="pt-barre"><i style="width:${Math.min(100, P.xp / P.xpNiveau * 100)}%"></i></div>
+      <div class="pt-ligne pt-jour"><span>XP du jour</span><b>${P.xpJour} / ${P.xpMaxJour}</b></div>
+      <div class="pt-barre petite${P.xpJour >= P.xpMaxJour ? " pleine" : ""}"><i style="width:${Math.min(100, P.xpJour / P.xpMaxJour * 100)}%"></i></div>
+      <p>${P.xpJour >= P.xpMaxJour ? "Limite du jour atteinte : reviens demain pour continuer." : "Joue pour gagner de l'XP : les duels en rapportent le plus."}</p>`}
       ${P.orbesARemettre ? `<p class="pt-orbes"><span class="orbe-rune"></span> ${P.orbesARemettre} orbe${P.orbesARemettre > 1 ? "s" : ""} de runes à récupérer <b>en jeu</b> auprès d'un vendeur.</p>` : ""}
     </div>
     <div class="pt-actions">
@@ -107,6 +113,17 @@ $("piste").addEventListener("click", (e) => {
 
 P = await api("/api/passe");
 dessiner();
+const G = P.gainsXP;
+$("comment").innerHTML = `<h2>Gagner de l'XP</h2>
+  <div class="xp-grille">
+    <div><b>⚔ Duel contre un joueur</b><span>${G.duelJcjVictoire} XP la victoire · ${G.duelJcjDefaite} XP la défaite</span><small>+25 % en classé · rien pour un abandon ni pour une partie de moins de ${G.toursMinimum} tours</small></div>
+    <div><b>⚔ Duel contre l'ordinateur</b><span>Victoire : ${G.duelIA.apprenti} / ${G.duelIA.chevalier} / ${G.duelIA.souverain} XP selon la difficulté</span><small>${G.duelIADefaite} XP la défaite · rien pour un abandon</small></div>
+    <div><b>✦ Quête du jour accomplie</b><span>${G.quete} XP</span></div>
+    <div><b>☀ Récompense quotidienne</b><span>${G.quotidien} XP</span></div>
+    <div><b>🎴 Booster ouvert</b><span>${G.booster} XP chacun</span></div>
+    <div><b>🔮 Pioche du destin · ⚒ Fabrication · ⇄ Échange</b><span>${G.pioche} · ${G.fabriquer} · ${G.echange} XP</span></div>
+  </div>
+  <p class="pale">Limite : <b>${P.xpMaxJour} XP par jour</b>. Le niveau 1 demande 100 XP, puis chaque niveau 7 % de plus : environ 2 750 XP pour le niveau 50. Il faut au moins deux mois pour finir le passe.</p>`;
 </script>
 </body>
 </html>

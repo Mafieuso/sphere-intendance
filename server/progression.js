@@ -4,6 +4,7 @@
    prises ici ; le navigateur ne fait qu'afficher. */
 import { randomUUID, randomInt, createHash } from "crypto";
 import { RARETES, FINITIONS, FACTIONS, BOOSTER, GRANDES, rareteIds, finitionIds, ouvrirBooster } from "./regles.js";
+import { gagnerXP, XP_GAINS } from "./passe.js";
 
 /* ---------- économie de la poussière ---------- */
 export const POUSSIERE = {
@@ -49,8 +50,11 @@ function quetesDuJour(j){
 
 /* Fait avancer une quête du jour ; la récompense est donnée dès qu'elle est finie.
    Renvoie les messages à afficher au joueur. */
+/* XP du passe de combat pour les activités (en plus des duels, comptés à part) */
+const XP_ACTIVITE = { ouvrir: XP_GAINS.booster, pioche: XP_GAINS.pioche, fabriquer: XP_GAINS.fabriquer, echange: XP_GAINS.echange };
 export function progresser(j, id, n = 1){
   const notifs = [];
+  if(XP_ACTIVITE[id]) gagnerXP(j, XP_ACTIVITE[id] * n);
   for(const q of quetesDuJour(j).liste){
     if(q.id !== id || q.finie) continue;
     q.fait = Math.min(q.objectif, q.fait + n);
@@ -58,6 +62,7 @@ export function progresser(j, id, n = 1){
       q.finie = true;
       j.poussiere = (j.poussiere || 0) + q.recompense;
       notifs.push({ type: "quete", texte: `Quête accomplie : ${q.texte}`, poussiere: q.recompense });
+      gagnerXP(j, XP_GAINS.quete);
     }
   }
   return notifs;
@@ -161,6 +166,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
       q.dernier = jour;
       const gain = RECOMPENSES_SERIE[(q.serie - 1) % RECOMPENSES_SERIE.length];
       j.poussiere = (j.poussiere || 0) + gain;
+      gagnerXP(j, XP_GAINS.quotidien);
       quetesDuJour(j);
       await col("joueurs").put(j);
       return { gain, serie: q.serie, joueur: joueurPublic(j) };

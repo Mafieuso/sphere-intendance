@@ -15,7 +15,7 @@ import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
 import { championActuel, verifierVols, historiqueChampion } from "./champion.js";
-import { routesPasse, avancerPasse, etatPasse, reclamables, PRIX_PASSE } from "./passe.js";
+import { routesPasse, etatPasse, reclamables, gagnerXP, XP_GAINS, PRIX_PASSE } from "./passe.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
@@ -185,8 +185,7 @@ app.get("/api/moi", connecte, asyncRoute(async (req, res) => {
   const j = await sousVerrou(req.session.steamId, async () => {
     const j = await obtenirJoueur(req.session.steamId);
     const avant = j.quetes?.jour;
-    const passeMonte = avancerPasse(j);
-    if(prog.quetesDuJour(j).jour !== avant || passeMonte) await col("joueurs").put(j);
+    if(prog.quetesDuJour(j).jour !== avant) await col("joueurs").put(j);
     return j;
   });
   const echangesRecus = (await col("echanges").find({ a: j._id })).filter(e => e.statut === "attente").length;

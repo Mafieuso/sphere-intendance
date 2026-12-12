@@ -4,6 +4,7 @@ import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, c
 import { jouerTourIA, tourXelor } from "./ia.js";
 import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
+import { gagnerXP, XP_GAINS } from "../passe.js";
 
 const PARTIES_RECOMPENSEES = 10; /* par jour */
 
@@ -157,8 +158,12 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         j.poussiere = (j.poussiere || 0) + poussiere;
       }
       const notifs = gagne ? progresser(j, "duel") : [];
+      /* XP du passe : selon la difficulté, rien pour un abandon */
+      let xpBase = e.abandon ? 0 : gagne ? (XP_GAINS.duelIA[e.niveau] || 60) : XP_GAINS.duelIADefaite;
+      if(gagne && e.entrainement) xpBase = Math.ceil(xpBase / 2);
+      const xp = gagnerXP(j, xpBase);
       await col("joueurs").put(j);
-      return { gagne, poussiere, limite, serie: s.serie, notifs, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
+      return { gagne, poussiere, limite, serie: s.serie, notifs, xp, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
     });
   }
 }

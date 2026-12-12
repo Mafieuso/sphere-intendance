@@ -1,11 +1,38 @@
-/* Passe de combat : 50 niveaux, un niveau par jour de présence sur le site.
+/* Passe de combat : 50 niveaux gagnés en jouant (XP), avec une limite d'XP par jour.
+   Chaque niveau demande 7 % d'XP de plus que le précédent : 100 XP pour le 1er, ~2 750 pour le 50e,
+   ~40 000 au total, soit au moins ~68 jours en atteignant la limite chaque jour.
    - Version gratuite : une récompense tous les 3 niveaux (donc tous les 3 jours).
    - Premium (acheté en jeu, 10 000 000 Yulles, crédité par un vendeur) : une récompense chaque niveau,
      en plus des gratuites. Acheté en cours de route, il débloque aussi les niveaux déjà atteints.
    Les orbes de runes sont des objets du serveur de jeu : le site les note « à remettre »,
    un vendeur les donne en jeu puis coche « remis ». Ils restent rares (une orbe vaut 950 000 Yulles en jeu). */
 import { randomUUID } from "node:crypto";
-import { jourDe } from "./progression.js";
+/* même découpage des jours que le reste du site (heure de Paris) ; défini ici pour éviter un import circulaire */
+const jourDe = (t = Date.now()) => new Date(t).toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+
+/* ---------- XP ---------- */
+export const XP_NIVEAU = (n) => Math.round(100 * 1.07 ** (n - 1));
+export const XP_JOUR = 600;
+export const XP_GAINS = {
+  duelJcjVictoire: 150, duelJcjDefaite: 60, bonusClasse: 1.25, toursMinimum: 6,
+  duelIA: { apprenti: 50, chevalier: 80, souverain: 120 }, duelIADefaite: 20,
+  quete: 60, quotidien: 25, booster: 5, pioche: 15, fabriquer: 20, echange: 20
+};
+/* ajoute de l'XP (bornée par la limite du jour) et fait monter les niveaux */
+export function gagnerXP(j, montant){
+  const p = etatPasse(j);
+  montant = Math.round(montant || 0);
+  if(montant <= 0 || p.niveau >= SAISON.niveaux) return null;
+  const jour = jourDe();
+  if(p.xpJour?.jour !== jour) p.xpJour = { jour, total: 0 };
+  const gain = Math.min(montant, XP_JOUR - p.xpJour.total);
+  if(gain <= 0) return { gain: 0, niveaux: 0, niveau: p.niveau, plafond: true };
+  p.xpJour.total += gain; p.xp += gain;
+  let niveaux = 0;
+  while(p.niveau < SAISON.niveaux && p.xp >= XP_NIVEAU(p.niveau + 1)){ p.xp -= XP_NIVEAU(p.niveau + 1); p.niveau++; niveaux++; }
+  if(p.niveau >= SAISON.niveaux) p.xp = 0;
+  return { gain, niveaux, niveau: p.niveau, plafond: p.xpJour.total >= XP_JOUR };
+}
 
 export const SAISON = { id: "s1", nom: "Saison 1 — L'Éveil des Grimoires", niveaux: 50 };
 export const PRIX_PASSE = 10_000_000;
@@ -26,15 +53,9 @@ export const PISTE = Array.from({ length: SAISON.niveaux }, (_, i) => ({ niveau:
 
 export function etatPasse(j){
   let p = j.passe;
-  if(!p || p.saison !== SAISON.id) p = j.passe = { saison: SAISON.id, niveau: 0, dernierJour: null, premium: false, gratuit: [], prem: [] };
+  if(!p || p.saison !== SAISON.id) p = j.passe = { saison: SAISON.id, niveau: 0, xp: 0, premium: false, gratuit: [], prem: [] };
+  p.xp ||= 0;
   return p;
-}
-/* un niveau par jour où le joueur passe sur le site ; renvoie true si le niveau a monté */
-export function avancerPasse(j){
-  const p = etatPasse(j), jour = jourDe();
-  if(p.dernierJour === jour || p.niveau >= SAISON.niveaux) return false;
-  p.dernierJour = jour; p.niveau++;
-  return true;
 }
 export const reclamables = (p) => PISTE.filter(l => l.niveau <= p.niveau).flatMap(l => [
   ...(l.gratuit && !p.gratuit.includes(l.niveau) ? [{ niveau: l.niveau, piste: "gratuit", r: l.gratuit }] : []),
@@ -43,16 +64,13 @@ export const reclamables = (p) => PISTE.filter(l => l.niveau <= p.niveau).flatMa
 export const vuePasse = (j) => {
   const p = etatPasse(j);
   return { saison: SAISON, piste: PISTE, niveau: p.niveau, premium: p.premium, gratuit: p.gratuit, prem: p.prem,
-    aujourdhui: p.dernierJour === jourDe(), aReclamer: reclamables(p).length, prix: PRIX_PASSE };
+    xp: p.xp, xpNiveau: p.niveau < SAISON.niveaux ? XP_NIVEAU(p.niveau + 1) : 0, xpJour: p.xpJour?.jour === jourDe() ? p.xpJour.total : 0, xpMaxJour: XP_JOUR,
+    gainsXP: XP_GAINS, aReclamer: reclamables(p).length, prix: PRIX_PASSE };
 };
 
 export function routesPasse(app, { col, obtenirJoueur, sousVerrou, connecte, vendeur, erreur, asyncRoute, texte, joueurPublic, prix }){
   app.get("/api/passe", connecte, asyncRoute(async (req, res) => {
-    const j = await sousVerrou(req.session.steamId, async () => {
-      const j = await obtenirJoueur(req.session.steamId);
-      if(avancerPasse(j)) await col("joueurs").put(j);
-      return j;
-    });
+    const j = await obtenirJoueur(req.session.steamId);
     const orbes = (await col("orbes").find({ steamId: j._id })).filter(o => o.statut === "a_remettre").reduce((s, o) => s + o.n, 0);
     res.json({ ...vuePasse(j), prix: (await prix()).passe, orbesARemettre: orbes });
   }));
@@ -63,7 +81,6 @@ export function routesPasse(app, { col, obtenirJoueur, sousVerrou, connecte, ven
     const cartes = await col("cartes").find({ actif: true });
     const r = await sousVerrou(req.session.steamId, async () => {
       const j = await obtenirJoueur(req.session.steamId);
-      avancerPasse(j);
       const p = etatPasse(j);
       const liste = reclamables(p).filter(x => !seul || x.niveau === seul);
       if(!liste.length) return { erreur: "Rien à récupérer pour l'instant." };

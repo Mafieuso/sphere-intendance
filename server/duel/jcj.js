@@ -8,6 +8,7 @@ import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValid
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
+import { gagnerXP, XP_GAINS } from "../passe.js";
 import { volerXelor, defenseReussie, xelorJoue, noterVol, XELOR } from "../champion.js";
 
 export const RANGS_CLASSE = [
@@ -129,8 +130,12 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
           }
         }
         const notifs = gagne ? progresser(j, "duel") : [];
+        /* XP du passe : pas pour celui qui abandonne, ni pour une partie trop courte (anti-triche entre amis) */
+        let xpBase = e.abandon === c || egal || (e.tour || 0) < XP_GAINS.toursMinimum ? 0 : gagne ? XP_GAINS.duelJcjVictoire : XP_GAINS.duelJcjDefaite;
+        if(m.mode === "classe") xpBase *= XP_GAINS.bonusClasse;
+        const xp = gagnerXP(j, xpBase);
         await col("joueurs").put(j);
-        return { gagne, poussiere, limite, serie: s.serie, classe, notifs, xelor, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
+        return { gagne, poussiere, limite, serie: s.serie, classe, notifs, xelor, xp, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
       });
     }
     /* Le Champion battu (même par abandon) après avoir posé Xelor sur le plateau : la carte change de main.

@@ -2487,3 +2487,13 @@ html.reduit .pt.dispo, html.reduit .orbe-rune{ animation: none; }
 .pt.r-noel .pt-ic img{ filter: drop-shadow(0 0 8px #ff6b7f88) drop-shadow(0 4px 8px #000); }
 .pt-ic{ overflow: visible; } .pt-ic img{ width: auto; height: 100%; max-height: 52px; max-width: 52px; }
 .pt.r-noel .pt-ic img{ border-radius: 4px; }
+.pt-ligne{ display: flex; justify-content: space-between; margin: 0 0 6px; font-size: .9rem; color: #d9cfbb; }
+.pt-ligne b{ font-family: "Cinzel"; color: #ffe7a3; }
+.pt-ligne.pt-jour{ margin-top: 12px; font-size: .82rem; } .pt-ligne.pt-jour b{ color: #b8ad97; }
+.pt-barre.petite{ height: 8px; } .pt-barre.petite i{ background: linear-gradient(90deg, #2f6c8f, #7fd4ff); box-shadow: 0 0 8px #7fd4ff; }
+.pt-barre.petite.pleine i{ background: linear-gradient(90deg, #8f2f3a, #ff7f8f); box-shadow: 0 0 8px #ff7f8f; }
+.passe-xp{ margin-top: 18px; }
+.xp-grille{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+.xp-grille > div{ display: grid; gap: 3px; padding: 12px 14px; border-radius: 12px; background: #0b0a0f; border: 1px solid #c9a64633; }
+.xp-grille b{ font-family: "Cinzel"; color: #ffe7a3; font-size: .92rem; } .xp-grille span{ color: #e9dcc0; } .xp-grille small{ color: #8f8574; }
+.fin-xp{ color: #ffe7a3; }
