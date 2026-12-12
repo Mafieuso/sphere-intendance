@@ -1,6 +1,42 @@
 /* Client commun : appels à l'API, session, règles du jeu, barre de navigation. */
 const CLE = "grimoiresJeton";
 
+/* Coquille : la page ouverte en premier devient un cadre qui ne se recharge jamais.
+   Il garde la musique ; chaque page du site se charge dedans, donc la musique ne
+   se coupe plus quand on change de page. */
+const COQUILLE = window.top === window && !/^\/auth/.test(location.pathname) && !new URLSearchParams(location.search).has("seul");
+export const DANS_COQUILLE = window.top !== window && (() => { try{ return !!window.top.__coquille; }catch{ return false; } })();
+if(COQUILLE){
+  document.documentElement.classList.add("coquille");
+  window.__coquille = true;
+  import("./audio.js").then((A) => {
+    window.__audioSite = A;
+    const f = document.createElement("iframe");
+    f.id = "cadre-site"; f.title = "Sphère Intendance"; f.allow = "autoplay; fullscreen; clipboard-write";
+    f.src = location.pathname + location.search + location.hash;
+    const poser = () => document.body ? document.body.replaceChildren(f) : requestAnimationFrame(poser);
+    poser();
+    /* l'adresse et le titre de l'onglet suivent la page affichée dans le cadre */
+    let vue = "";
+    const suivre = () => { try{
+      const w = f.contentWindow, u = w.location.pathname + w.location.search + w.location.hash;
+      if(w.location.href !== "about:blank" && u !== vue){ vue = u; history.replaceState(null, "", u); }
+      if(w.document.title && w.document.title !== document.title) document.title = w.document.title;
+    }catch{} };
+    f.addEventListener("load", suivre);
+    setInterval(suivre, 400);
+  });
+}
+if(DANS_COQUILLE){
+  /* la connexion Steam et les sites extérieurs s'ouvrent en pleine page, pas dans le cadre */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href]");
+    if(!a || a.target) return;
+    const u = new URL(a.href, location.href);
+    if(u.origin !== location.origin || u.pathname.startsWith("/auth")) a.target = "_top";
+  }, true);
+}
+
 export const jeton = () => localStorage.getItem(CLE);
 export const deconnecter = () => { localStorage.removeItem(CLE); location.href = "/"; };
 export const enregistrerJeton = (t) => localStorage.setItem(CLE, t);
@@ -43,6 +79,7 @@ export const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&"
 
 /* Barre de navigation + profil. Renvoie le profil du joueur connecté (ou null). */
 export async function initPage({ actif, exige } = {}){
+  if(COQUILLE) return new Promise(() => {}); /* la vraie page s'affiche dans le cadre */
   let moi = null;
   if(jeton()){
     try{ moi = await api("/api/moi"); }catch{ moi = null; }

@@ -1,6 +1,9 @@
 /* Audio du site : les musiques du jeu (mp3), les sons d'interaction
    (synthétisés en direct) et les réglages du joueur. Deux bus : musique et effets, chacun avec son volume. */
 
+/* Dans le cadre du site, la musique est jouée par la coquille (qui ne se recharge jamais). */
+const HAUT = (() => { try{ return window.top !== window ? window.top.__audioSite || null : null; }catch{ return null; } })();
+let ambianceDemandee = false;
 const REG = {
   musique: ["grimoiresMusique", "1"], volMusique: ["grimoiresVolMusique", "0.45"],
   son: ["grimoiresSon", "1"], volSon: ["grimoiresVolSon", "0.8"],
@@ -11,6 +14,7 @@ export const reglage = (k) => localStorage.getItem(REG[k][0]) ?? REG[k][1];
 export function regler(k, v){
   localStorage.setItem(REG[k][0], String(v));
   appliquerVolumes();
+  if(HAUT && ["musique", "volMusique", "morceau"].includes(k)) return HAUT.regler(k, v);
   if(k === "musique") v === "1" || v === true ? demarrerMusique() : arreterMusique();
   if(k === "morceau") changerMorceau();
   if(k === "reduit") document.documentElement.classList.toggle("reduit", String(v) === "1");
@@ -63,6 +67,7 @@ export function sortieEffets(){ return reglage("son") === "1" ? (contexte(), bus
 
 /* baisse la musique le temps d'une grande révélation */
 export function etoufferMusique(duree = 3){
+  if(HAUT) return HAUT.etoufferMusique(duree);
   if(!ctx || reglage("musique") !== "1") return;
   const t = ctx.currentTime, v = Number(reglage("volMusique")) * .5;
   busMusique.gain.cancelScheduledValues(t);
@@ -117,6 +122,8 @@ setInterval(() => { if(lecteur && !MORCEAUX[lecteur.id].une) sessionStorage.setI
 
 /* Une page (ou un moment du jeu) demande son ambiance : theme, booster, duel, boss, noel. */
 export function ambiance(id){
+  ambianceDemandee = true;
+  if(HAUT) return HAUT.ambiance(id);
   ambianceVoulue = id;
   if(!enCours) return;
   const vise = morceauChoisi() || id;
@@ -124,12 +131,14 @@ export function ambiance(id){
 }
 /* Courte musique (victoire, défaite), puis retour à l'ambiance. */
 export function jingle(id, ensuite){
+  if(HAUT) return HAUT.jingle(id, ensuite);
   if(ensuite) ambianceVoulue = ensuite;
   if(!enCours || !MORCEAUX[id]) return;
   apresUne = morceauChoisi() || ambianceVoulue || AMBIANCE_PAGE();
   fondu(id);
 }
 export function demarrerMusique(){
+  if(HAUT) return HAUT.demarrerMusique();
   if(enCours || reglage("musique") !== "1") return;
   contexte();
   enCours = true;
@@ -139,16 +148,18 @@ export function demarrerMusique(){
   fondu(vise, { depart: repris?.id === vise ? repris.t : 0 });
 }
 export function arreterMusique(){
+  if(HAUT) return HAUT.arreterMusique();
   if(!enCours) return;
   enCours = false;
   fondu(null);
 }
 export function changerMorceau(){
+  if(HAUT) return HAUT.changerMorceau();
   if(!enCours) return;
   fondu(morceauChoisi() || ambianceVoulue || AMBIANCE_PAGE());
 }
-export const musiqueEnCours = () => enCours;
-export const morceauEnCours = () => actuel && MORCEAUX[actuel].nom;
+export const musiqueEnCours = () => HAUT ? HAUT.musiqueEnCours() : enCours;
+export const morceauEnCours = () => HAUT ? HAUT.morceauEnCours() : actuel && MORCEAUX[actuel].nom;
 
 /* ======================================================================
    Sons d'interaction
@@ -193,6 +204,8 @@ export const ui = {
 /* sons automatiques sur tout le site (liens, boutons, cartes, puces) */
 const CIBLES = "a, button, .puce, .emplacement, .carte, summary, select, input[type=range], .tuile";
 export function brancherSonsInterface(){
+  /* nouvelle page dans le cadre : son ambiance par défaut, si elle n'en a pas demandé une */
+  if(HAUT && !ambianceDemandee) HAUT.ambiance(AMBIANCE_PAGE());
   let dernier = null;
   document.addEventListener("pointerover", (e) => {
     const el = e.target.closest?.(CIBLES);

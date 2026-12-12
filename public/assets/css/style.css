@@ -2278,3 +2278,7 @@ html.reduit .hero::before{ animation: none; }
 @keyframes entete-ic-flotte{ 50%{ transform: translateY(-5px) rotate(2deg); } }
 html.reduit .entete-ic{ animation: none; }
 @media (max-width: 600px){ .hero .sur-titre{ letter-spacing: .18em; font-size: .7rem; } .hero .sur-titre::before{ width: 22px; } .entete-ic{ width: 60px; height: 60px; } }
+/* coquille : le cadre permanent qui garde la musique */
+html.coquille, html.coquille body{ margin: 0; height: 100%; overflow: hidden; background: #0b0a0f; }
+html.coquille body > :not(#cadre-site){ display: none !important; }
+#cadre-site{ position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0b0a0f; }
