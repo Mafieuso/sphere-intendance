@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 
 import { initStockage, col } from "./stockage.js";
-import { lireSession, roleDe, estProprietaire, proprietaires } from "./auth.js";
+import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS } from "./textes-cartes.js";
@@ -49,7 +49,7 @@ function joueurPublic(j){
     steamId: j._id, nom: j.nom || "", boosters: j.boosters || 0,
     collection: j.collection || {}, ouverts: j.ouverts || 0, creeLe: j.creeLe,
     ...etatJeu(j),
-    infini: estProprietaire(j._id)
+    infini: boostersInfinis(j._id)
   };
 }
 
@@ -201,7 +201,7 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
   const nombre = NOMBRES_OUVERTURE.includes(Number(req.body?.nombre)) ? Number(req.body.nombre) : 1;
   const resultat = await sousVerrou(steamId, async () => {
     const j = await obtenirJoueur(steamId);
-    const infini = estProprietaire(steamId);
+    const infini = boostersInfinis(steamId);
     if(!infini && (j.boosters || 0) < 1) return { erreur: "Tu n'as aucun booster à ouvrir." };
     if(!infini && j.boosters < nombre) return { erreur: `Tu n'as que ${j.boosters} booster${j.boosters > 1 ? "s" : ""}.` };
     const actives = await col("cartes").find({ actif: true });
@@ -460,6 +460,28 @@ export async function demarrer(){
   if(xelor && xelor.attaque === 9 && xelor.defense === 30){
     await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis prend le contrôle : vous à 1 PV, l'adversaire à 50, et il joue avec toutes les cartes du jeu. Le battre une fois ne suffit pas." } });
     console.log("Xelor Mordriss rééquilibré.");
+  }
+  /* cartes créées dans l'Admin : vrais textes et vrais pouvoirs, seulement si elles ont encore leur texte d'origine */
+  const REECRITURES = {
+    "numero-20": { avant: "Est capable de faire disparaitre les question les plus basique, il n'ait pas très important donc osef",
+      cout: 2, attaque: 2, defense: 2, magie: "Ténèbres",
+      capacite: { nom: "Déni", texte: "Entrée en jeu : fait disparaître 1 de défense à la carte d'en face. Dernier souffle : piochez 1 carte. Personne ne remarque son départ." },
+      citation: "Un jour peut-être, je serai quelqu'un.", kit: { entree: { degatsFront: 1 }, dernierSouffle: { pioche: 1 } } },
+    "zelios-vermillion": { avant: "L'utilisateur s'assoie et ne joue pas dans la partie par contre il résiste au moquerie.",
+      cout: 2, attaque: 0, defense: 6, magie: "Aucune",
+      capacite: { nom: "Discussion", texte: "Ne frappe jamais : il s'assoit et discute. En renfort, l'avant de sa colonne gagne +2 de défense. Au début de chacun de vos tours : votre joueur récupère 1 PV." },
+      citation: "Si personne ne m'aime, alors je peux m'aimer moi-même.", kit: { pacifiste: true, soutien: { def: 2 }, chaqueTour: { soinHeros: 1 } } },
+    "karl-hord": { avant: "Capable de mettre un coup de marteau définitif",
+      cout: 8, attaque: 6, defense: 8, magie: "Fondatrice",
+      capacite: { nom: "Ban Perm", texte: "Entrée en jeu : bannit définitivement la carte d'en face, sans retour possible. Passif : vos autres cartes Spade gagnent +1 de défense." },
+      citation: "Un coup de marteau. Pas de recours.", kit: { entree: { bannir: true }, aura: { faction: "spade", def: 1 } } }
+  };
+  for(const [id, r] of Object.entries(REECRITURES)){
+    const carte = await col("cartes").get(id);
+    if(!carte || carte.capacite?.texte !== r.avant) continue;
+    const { avant, ...nouveau } = r;
+    await col("cartes").put({ ...carte, ...nouveau });
+    console.log("Carte réécrite :", carte.nom);
   }
   /* texte de Xelor : deux phases */
   const xelorTxt = await col("cartes").get("xelor-mordriss");

@@ -27,6 +27,9 @@ const ADMINS = (process.env.ADMIN_STEAM_IDS || "").split(",").map(s => s.trim())
 /* Boosters illimités : réservés aux SteamID de ADMIN_STEAM_IDS (le propriétaire),
    pas aux admins ajoutés depuis le site. */
 export const estProprietaire = (steamId) => ADMINS.includes(steamId);
+/* Boosters illimités sans être admin : SteamID listés ici ou dans BOOSTERS_INFINIS (séparés par des virgules). */
+const INFINIS = ["76561198435054977" /* Merydvia */, ...(process.env.BOOSTERS_INFINIS || "").split(",").map(s => s.trim()).filter(Boolean)];
+export const boostersInfinis = (steamId) => estProprietaire(steamId) || INFINIS.includes(steamId);
 export const proprietaires = () => [...ADMINS];
 
 export async function roleDe(steamId){

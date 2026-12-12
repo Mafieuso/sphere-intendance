@@ -63,7 +63,8 @@ const est = (c, id) => !!c && c.id === id;
 const commence = (c, debut) => !!c && c.id.startsWith(debut);
 /* Effets réutilisables des cartes (champ « kit » du catalogue) :
    charge, percee, volVie, epines: n, aura: { faction, atk, def }, soutien: { atk, def } (depuis l'arrière de sa colonne),
-   entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche } */
+   pacifiste (ne frappe jamais),
+   entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche, bannir } */
 const kit = (c) => c?.kit || {};
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
@@ -174,6 +175,16 @@ function bonusKit(J, c, cle){
 function effetKit(e, cote, c, ef, quoi){
   if(!ef) return;
   const ad = autre(cote), J = e.joueurs[cote], A = e.joueurs[ad], faits = [];
+  /* bannir : la carte d'en face disparaît pour de bon (ni cimetière, ni retour possible) ; Xelor éveillé y échappe */
+  if(ef.bannir){
+    const f = avant(A, c.ligne);
+    if(f && !f.glitch && !(est(f, "xelor-mordriss") && f.eveille)){
+      A.terrain = A.terrain.filter(x => x !== f);
+      noter(e, `${c.nom} bannit ${f.nom} définitivement.`, { cote, type: "mort", uid: f.uid });
+      faits.push(`${f.nom} est banni`);
+      avancer(e);
+    }
+  }
   if(ef.degatsFront){ const f = avant(A, c.ligne); if(f){ infliger(e, ad, f, ef.degatsFront, { source: c, coteSource: cote }); faits.push(`${ef.degatsFront} dégâts à ${f.nom}`); } }
   if(ef.degatsTous && A.terrain.length){ for(const x of [...A.terrain]) infliger(e, ad, x, ef.degatsTous, { source: c, coteSource: cote }); faits.push(`${ef.degatsTous} dégât${ef.degatsTous > 1 ? "s" : ""} à chaque carte adverse`); }
   if(ef.heros){ blesserHeros(e, ad, ef.heros); faits.push(`${ef.heros} dégâts à ${A.nom}`); }
@@ -515,7 +526,7 @@ export function phaseAttaque(e, cote){
   const J = e.joueurs[cote];
   for(let col = 0; col < COLONNES && !e.fini; col++){
     const c = avant(J, col);
-    if(!c || c.attaques <= 0 || c.glitch) continue;
+    if(!c || c.attaques <= 0 || c.glitch || kit(c).pacifiste) continue;
     let coups = c.attaques;
     const sablier = magiesDe(J, col, "magie-temps")[0];
     if(sablier){
