@@ -11,7 +11,7 @@ import { initStockage, col } from "./stockage.js";
 import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
-import { TEXTES_V2, TEXTES_PRECEDENTS } from "./textes-cartes.js";
+import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
 import { championActuel } from "./champion.js";
@@ -722,6 +722,28 @@ export async function demarrer(){
     majTextes++;
   }
   if(majTextes) console.log(`Catalogue : textes mis à jour sur ${majTextes} carte(s).`);
+  /* Passifs v3 : un effet permanent pour les personnages qui n'avaient que des effets ponctuels (une seule fois) */
+  if(!(await col("reglages").get("passifs-v3"))){
+    let n = 0;
+    for(const [id, [ajout, phrase]] of Object.entries(PASSIFS_V3)){
+      const carte = await col("cartes").get(id);
+      if(!carte) continue;
+      const kit = { ...(carte.kit || {}) };
+      if(Object.keys(ajout).some(k => kit[k])) continue;
+      Object.assign(kit, ajout);
+      const texte = (carte.capacite?.texte || "").trim();
+      await col("cartes").put({ ...carte, kit, capacite: { nom: carte.capacite?.nom || "", texte: texte.includes(phrase) ? texte : `${texte} ${phrase}`.trim() } });
+      n++;
+    }
+    const xn = await col("cartes").get("xonnoth-de-noel");
+    if(xn && !xn.capacite?.texte){ await col("cartes").put({ ...xn, ...XONNOTH_NOEL }); n++; }
+    await col("reglages").put({ _id: "passifs-v3", le: Date.now() });
+    if(n) console.log(`Catalogue : passifs ajoutés sur ${n} carte(s).`);
+  }
+  /* filet : une carte de la série de Noël sans édition est rangée dans le Booster de Noël */
+  for(const carte of await col("cartes").find()){
+    if(!carte.edition && /No[eë]l 2026/i.test(carte.serie || "")) await col("cartes").put({ ...carte, edition: BOOSTER_NOEL.edition });
+  }
   /* Xelor Mordriss, la carte Hacker du propriétaire : remise une seule fois dans l'histoire du site
      (ensuite elle se gagne en battant le Champion : on ne la redonne jamais). */
   if(!(await col("reglages").get("xelor-remis"))) for(const id of proprietaires()){

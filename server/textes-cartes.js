@@ -181,3 +181,34 @@ export const TEXTES_PRECEDENTS = {
     "Passif : vos cartes Spade gagnent +1 d'attaque. Les cartes adverses qui entrent en jeu perdent 1 de défense."
   ]
 };
+
+/* Passifs, version 3 : chaque personnage dont tous les effets étaient ponctuels (entrée en jeu,
+   dernier souffle) reçoit en plus un effet permanent. Appliqué une seule fois au démarrage :
+   le passif est ajouté au « kit » (géré par le moteur) et sa phrase à la fin du texte. */
+export const PASSIFS_V3 = {
+  "asdrael":              [{ soutien: { atk: 1 } }, "En renfort : l'avant de sa colonne gagne +1 d'attaque."],
+  "champignon":           [{ epines: 1 },           "Épines : chaque carte qui le frappe subit 1 dégât."],
+  "servant-sombre":       [{ soutien: { atk: 1 } }, "En renfort : l'avant de sa colonne gagne +1 d'attaque."],
+  "inquisiteur-de-spade": [{ froid: 1 },            "Froid : la carte d'en face perd 1 d'attaque."],
+  "sorciere-du-brasier":  [{ soutien: { atk: 1 } }, "En renfort : l'avant de sa colonne gagne +1 d'attaque."],
+  "chevalier-dechu":      [{ volVie: true },        "Vol de vie : chaque dégât qu'il inflige soigne votre joueur d'autant."],
+  "archere-de-clover":    [{ soutien: { atk: 1 } }, "En renfort : l'avant de sa colonne gagne +1 d'attaque."],
+  "loup-des-brumes":      [{ percee: true },        "Percée : les dégâts en trop passent jusqu'au joueur adverse."],
+  "mercenaire-errant":    [{ epines: 1 },           "Épines : chaque carte qui le frappe subit 1 dégât."],
+  "spectre-des-ruines":   [{ froid: 1 },            "Froid : la carte d'en face perd 1 d'attaque."],
+  "eclaireuse-de-la-frontiere": [{ soutien: { def: 1 } }, "En renfort : l'avant de sa colonne gagne +1 de défense."],
+  "noel-lutin-de-clover": [{ soutien: { def: 1 } }, "En renfort : l'avant de sa colonne gagne +1 de défense."],
+  "noel-servant-des-fetes": [{ soutien: { atk: 1 } }, "En renfort : l'avant de sa colonne gagne +1 d'attaque."],
+  "noel-krampus-de-spade": [{ epines: 1 },          "Épines : chaque carte qui le frappe subit 1 dégât."],
+  "noel-renne-des-brumes": [{ percee: true },       "Percée : les dégâts en trop passent jusqu'au joueur adverse."]
+};
+
+/* Xonnoth de Noël, créée dans l'Admin sans pouvoir ni édition : on la complète une fois. */
+export const XONNOTH_NOEL = {
+  numero: 214, edition: "noel-2026", serie: "Édition limitée — Noël 2026",
+  nom: "Xonnoth", titre: "Fossoyeur de l'hiver", magie: "Funéraire", cout: 8, attaque: 7, defense: 8,
+  capacite: { nom: "Linceul de neige",
+    texte: "Entrée en jeu : la neige recouvre le champ de bataille : 2 dégâts à chaque carte adverse et la carte d'en face est gelée. Froid : la carte d'en face perd 1 d'attaque. Dernier souffle : piochez 2 cartes." },
+  citation: "Sous la neige, toutes les tombes se ressemblent.",
+  kit: { entree: { degatsTous: 2, geler: true }, froid: 1, dernierSouffle: { pioche: 2 } }
+};

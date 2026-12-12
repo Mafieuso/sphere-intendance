@@ -2322,3 +2322,18 @@ html.reduit .table .case.pose-magie::before, html.reduit .table .case.pose-magie
 .fin-vol .fin-xelor-titre{ color: #ffd47a !important; }
 .fin-vol.perdu{ border-color: #ff4d5e !important; background: radial-gradient(circle at 50% 0%, #ff4d5e2a, #0b0a0f) !important; }
 .fin-vol.perdu .fin-xelor-titre{ color: #ff8a95 !important; }
+/* ---------- Codex / collection : sections par booster puis par type ---------- */
+.galerie-booster{ grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; margin: 26px 0 4px; padding: 14px 20px; border-radius: 14px;
+  border: 1px solid #c9a64666; background: linear-gradient(90deg, #c9a6461f, transparent 70%), #0e0c13cc; box-shadow: inset 0 0 30px #000a; }
+.galerie-booster:first-child{ margin-top: 0; }
+.galerie-booster h2{ margin: 0; font-family: "Cinzel Decorative", "Cinzel"; font-size: 1.35rem; background: var(--metal-or); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.galerie-booster small{ color: #b8ad97; }
+.galerie-booster .gs-icone{ font-size: 1.9rem; color: #ffd47a; text-shadow: 0 0 14px #ffd47a88; }
+.galerie-booster .gs-compte{ margin-left: auto; font: 700 .95rem "Cinzel"; color: #f1e7d0; padding: 4px 12px; border-radius: 99px; background: #0b0a0f; border: 1px solid #c9a64655; }
+.galerie-booster.noel{ border-color: #d6324b88; background: linear-gradient(90deg, #d6324b26, #2f8f5a14 60%, transparent), #0e0c13cc; }
+.galerie-booster.noel h2{ background: linear-gradient(180deg, #fff, #ffd1d8 50%, #e85a6e); -webkit-background-clip: text; background-clip: text; }
+.galerie-booster.noel .gs-icone{ color: #e8f6ff; text-shadow: 0 0 14px #9fdcff; }
+.galerie-type{ grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin: 10px 0 0; padding-bottom: 6px; border-bottom: 1px solid #c9a64633; }
+.galerie-type h3{ margin: 0; font: 700 1rem "Cinzel"; letter-spacing: .12em; text-transform: uppercase; color: #e9dcc0; }
+.galerie-type small{ color: #8f8574; }
+.grille-cartes > .galerie-booster, .grille-cartes > .galerie-type{ justify-self: stretch; width: auto; max-width: none; aspect-ratio: auto; height: auto; transform: none; animation: none; }

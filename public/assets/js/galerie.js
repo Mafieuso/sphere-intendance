@@ -12,11 +12,17 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
   };
 
   const params = new URLSearchParams(location.search);
-  const etat = { type: params.get("type") || "", faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: "numero" };
+  const etat = { booster: params.get("booster") || "", type: params.get("type") || "", faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: "numero" };
   const compte = (f) => cartes.filter(f).length;
   const puce = (groupe, val, texte, couleur = "", n = null) =>
     `<button class="puce ${etat[groupe] === val ? "actif" : ""}" data-g="${groupe}" data-v="${val}" ${couleur ? `style="--pc:${couleur}"` : ""}>${texte}${n !== null ? `<small>${n}</small>` : ""}</button>`;
   const rangR = Object.fromEntries(regles.RARETES.map((r, i) => [r.id, i]));
+  /* les boosters d'où sortent les cartes : le classique, puis chaque édition limitée */
+  const boosterDe = (c) => c.edition || "classique";
+  const BOOSTERS = [{ id: "classique", nom: "Booster classique", icone: "✦", sous: cartes.find(c => !c.edition && c.serie)?.serie || "" }];
+  if(cartes.some(c => c.edition === regles.BOOSTER_NOEL?.id)) BOOSTERS.push({ id: regles.BOOSTER_NOEL.id, nom: regles.BOOSTER_NOEL.nom, icone: "❄", sous: "Édition limitée : ces cartes ne sortent que de ce booster", noel: true });
+  for(const ed of new Set(cartes.map(c => c.edition).filter(Boolean))) if(!BOOSTERS.some(b => b.id === ed)) BOOSTERS.push({ id: ed, nom: cartes.find(c => c.edition === ed)?.serie || ed, icone: "✧", sous: "Édition limitée" });
+  const TYPES = [{ id: "personnage", nom: "Personnages" }, { id: "magie", nom: "Magies" }, { id: "lieu", nom: "Lieux" }];
 
   function dessinerFiltres(){
     filtres.innerHTML = `
@@ -30,6 +36,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
           <option value="attaque">Par attaque</option>
         </select>
       </div>
+      ${BOOSTERS.length > 1 ? `<div class="puces puces-booster">${puce("booster", "", "Tous les boosters")}${BOOSTERS.map(b => puce("booster", b.id, `${b.icone} ${b.nom}`, b.noel ? "#d6324b" : "#c9a646", compte(c => boosterDe(c) === b.id))).join("")}</div>` : ""}
       ${cartes.some(c => (c.type || "personnage") !== "personnage") ? `<div class="puces">${puce("type", "", "Tous types")}${(regles.TYPES || []).filter(t => compte(c => (c.type || "personnage") === t.id)).map(t => puce("type", t.id, t.nom, "", compte(c => (c.type || "personnage") === t.id))).join("")}</div>` : ""}
       <div class="puces">${puce("faction", "", "Toutes")}${regles.FACTIONS.filter(f => compte(c => c.faction === f.id)).map(f => puce("faction", f.id, `${f.embleme} ${f.nom}`, f.couleur, compte(c => c.faction === f.id))).join("")}</div>
       <div class="puces">${puce("rarete", "", "Toutes raretés")}${regles.RARETES.filter(r => compte(c => c.rarete === r.id)).map(r => puce("rarete", r.id, r.nom, r.couleur, compte(c => c.rarete === r.id))).join("")}</div>
@@ -50,6 +57,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
     const v = { ...etat, texte: etat.texte.trim().toLowerCase() };
     conteneur.innerHTML = "";
     const liste = cartes.filter(c =>
+      (!v.booster || boosterDe(c) === v.booster) &&
       (!v.type || (c.type || "personnage") === v.type) &&
       (!v.faction || c.faction === v.faction) &&
       (!v.rarete || c.rarete === v.rarete) &&
@@ -66,12 +74,27 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
     const cr = filtres.querySelector("#compte-resultats");
     if(cr) cr.textContent = `${liste.length} carte${liste.length > 1 ? "s" : ""} affichée${liste.length > 1 ? "s" : ""}`;
     if(!liste.length) conteneur.innerHTML = `<p class="pale">Aucune carte ne correspond.</p>`;
-    for(const c of liste){
+    /* rangement : une section par booster, puis par type de carte (au tri par numéro) */
+    const groupes = v.tri === "numero" && !v.texte;
+    const titre = (html, cls) => { const h = document.createElement("div"); h.className = cls; h.innerHTML = html; conteneur.append(h); };
+    const sections = groupes
+      ? BOOSTERS.flatMap(b => TYPES.map(t => ({ b, t, cartes: liste.filter(c => boosterDe(c) === b.id && (c.type || "personnage") === t.id) })).filter(s => s.cartes.length))
+      : [{ cartes: liste }];
+    let dernierBooster = null, rang = 0;
+    for(const s of sections){
+      if(s.b && s.b !== dernierBooster){
+        const n = liste.filter(c => boosterDe(c) === s.b.id);
+        const eus = collection ? n.filter(c => possession(c.id).total > 0).length : null;
+        titre(`<span class="gs-icone">${s.b.icone}</span><div><h2>${s.b.nom}</h2><small>${s.b.sous}</small></div><span class="gs-compte">${eus != null ? `${eus} / ${n.length}` : `${n.length} carte${n.length > 1 ? "s" : ""}`}</span>`, `galerie-booster${s.b.noel ? " noel" : ""}`);
+        dernierBooster = s.b;
+      }
+      if(s.t) titre(`<h3>${s.t.nom}</h3><small>${s.cartes.length}</small>`, "galerie-type");
+    for(const c of s.cartes){
       const p = possession(c.id);
       const absente = !!p && p.total === 0;
       const slot = document.createElement("div");
       slot.className = "emplacement";
-      slot.style.animationDelay = `${Math.min(liste.indexOf(c), 20) * 45}ms`;
+      slot.style.animationDelay = `${Math.min(rang++, 20) * 45}ms`;
       slot.append(creerCarte(c, regles, { finition: p?.meilleure || "normale", compte: p?.total || 0, absente }));
       if(p && p.total){
         const detail = ordreFin.filter(f => p.parFin[f]).map(f => `${regles.FINITIONS.find(x => x.id === f).nom} ×${p.parFin[f]}`).join(" · ");
@@ -83,6 +106,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
         possession: collection ? (x) => { const q = possession(x.id); return `<b>Tu en as ${q.total}</b><br>${ordreFin.filter(f => q.parFin[f]).map(f => `${regles.FINITIONS.find(y => y.id === f).nom} ×${q.parFin[f]}`).join(" · ")}`; } : null
       }));
       conteneur.append(slot);
+    }
     }
   }
   dessinerFiltres();
