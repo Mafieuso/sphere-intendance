@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap");
 
 :root{
   --fond: #08070c;
@@ -2068,3 +2068,213 @@ html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelo
 .ed-noel-2026.avec-cadre .c-texte{ top: 66.6%; height: 24.2%; }
 .ed-noel-2026.avec-cadre .c-stat, .ed-noel-2026.avec-cadre .c-rarete{ top: 95.7%; }
 .ed-noel-2026.avec-cadre .c-stat.atk{ left: 17%; } .ed-noel-2026.avec-cadre .c-stat.def{ left: 84%; }
+
+/* #####################################################################
+   REFONTE « TCG BLACK CLOVER » — décembre 2026
+   Une seule direction : encre noire, or ancien, émeraude, cramoisi pour
+   l'action. Le grimoire au trèfle est l'emblème. Ce calque passe après
+   tout le reste et redessine chaque élément partagé.
+   ##################################################################### */
+:root{
+  --fond: #0b0a0f; --fond-2: #110f17; --panneau: #15121c; --ligne: #3a3020;
+  --texte: #efe7d6; --pale: #a99f8e;
+  --or: #d8b25a; --or-vif: #ffdf8a; --or-sombre: #8a6424;
+  --emeraude: #2fbf7a; --emeraude-sombre: #0d2a1e; --sang: #c0162f;
+  --metal-or: linear-gradient(180deg, #fff0bf 0%, #f0cf7d 22%, #c4943f 55%, #8d6526 80%, #c99a45 100%);
+  --filet-or: linear-gradient(90deg, transparent, #d8b25a 18%, #ffe7a3 50%, #d8b25a 82%, transparent);
+  --rayon: 12px;
+}
+body{ font-size: 18px; }
+::selection{ background: #d8b25a55; color: #fff; }
+h1, h2, h3, .titre{ letter-spacing: .05em; }
+h2{ color: #f6e7c2; }
+
+/* ---------- fond : la grande bibliothèque ---------- */
+body.avec-fond{
+  background:
+    radial-gradient(1200px 520px at 50% -120px, #d8b25a1f, transparent 70%),
+    radial-gradient(900px 600px at 0% 100%, #0d2a1e66, transparent 70%),
+    linear-gradient(180deg, #0b0a0fa8 0%, #0b0a0fd9 45%, #0b0a0ff2 100%),
+    url("/img/site/fond") center top / cover fixed,
+    var(--fond);
+}
+#braises{ opacity: .55; }
+
+/* ---------- barre de navigation ---------- */
+.nav{ min-height: 66px; padding: 8px 22px; gap: 16px; border-bottom: 0;
+  background: linear-gradient(180deg, #0b0a0ff7, #0b0a0fdd); backdrop-filter: blur(12px) saturate(1.2); }
+.nav::after{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--filet-or); opacity: .75; }
+.nav.defile{ box-shadow: 0 10px 30px #000c; }
+.nav .logo{ gap: 10px; background: none; -webkit-text-fill-color: initial; color: var(--or); animation: none; }
+.nav .logo .logo-embleme{ width: 40px; height: 40px; border-radius: 0; background: none; box-shadow: none; border: 0; object-fit: contain;
+  filter: drop-shadow(0 0 10px #d8b25a66); transition: transform .4s cubic-bezier(.2,1.6,.4,1); }
+.nav .logo:hover .logo-embleme{ transform: rotate(-8deg) scale(1.08); }
+.logo-texte{ display: flex; flex-direction: column; line-height: 1; }
+.logo-texte b{ font: 900 1.14rem "Cinzel Decorative", "Cinzel", serif; letter-spacing: .06em;
+  background: var(--metal-or); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 #000); }
+.logo-texte small{ font: 700 .62rem "Cinzel"; letter-spacing: .32em; color: #2fbf7a; text-transform: uppercase; margin-top: 3px; }
+.nav .liens{ gap: 2px; }
+.nav .liens a{ padding: 7px 11px 7px 8px; font: 700 .8rem "Cinzel"; letter-spacing: .04em; color: #d9cfbb; border-radius: 10px; }
+.nav .liens a .ic{ width: 24px; height: 24px; object-fit: contain; filter: saturate(.75) brightness(.9); transition: transform .3s, filter .3s; }
+.nav .liens a:hover .ic, .nav .liens a.actif .ic{ transform: translateY(-2px) scale(1.12); filter: drop-shadow(0 0 6px #ffdf8a88); }
+.nav .liens a.actif{ color: var(--or-vif); background: linear-gradient(180deg, #d8b25a14, #d8b25a05); }
+.nav .liens a::after{ left: 12px; right: 12px; bottom: 1px; height: 2px; background: var(--filet-or); }
+.btn-icone{ width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border-color: #d8b25a44; background: #ffffff06; }
+.btn-icone .ic{ width: 26px; height: 26px; object-fit: contain; transition: transform .6s; }
+.btn-icone:hover{ border-color: var(--or); }
+.btn-icone:hover .ic{ transform: rotate(90deg); }
+.jeton-poussiere .ic{ width: 20px; height: 20px; object-fit: contain; animation: scintille 3s ease-in-out infinite; }
+.btn-boosters img{ object-fit: contain; }
+.avatar{ background: var(--metal-or) !important; color: #2a1c08 !important; font-family: "Cinzel" !important; box-shadow: 0 0 0 2px #0b0a0f, 0 0 0 3px #d8b25a88; }
+
+/* ---------- boutons : or martelé, émeraude, cramoisi ---------- */
+.btn{ font: 800 .86rem "Cinzel"; letter-spacing: .07em; text-transform: uppercase; color: #251805; border-radius: 8px; padding: 11px 22px;
+  background: var(--metal-or); border: 1px solid #ffe9ad;
+  box-shadow: inset 0 1px 0 #fff8, inset 0 -2px 0 #6e4a14aa, 0 0 0 1px #0b0a0f, 0 0 0 2px #8d652688, 0 8px 22px #000a; text-shadow: 0 1px 0 #ffe9ad88; }
+.btn:hover{ box-shadow: inset 0 1px 0 #fff8, inset 0 -2px 0 #6e4a14aa, 0 0 0 1px #0b0a0f, 0 0 0 2px #ffdf8a, 0 10px 30px #d8b25a55; filter: brightness(1.06); }
+.btn.sec{ color: #e9dcc0; text-shadow: none; background: linear-gradient(180deg, #17301f, #0b1a12); border-color: #2fbf7a66;
+  box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 1px #0b0a0f, 0 6px 18px #000a; }
+.btn.sec:hover{ border-color: #4fe39a; box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 1px #0b0a0f, 0 0 22px #2fbf7a55; }
+.btn.danger{ color: #fff; text-shadow: 0 1px 0 #0008; background: linear-gradient(180deg, #ef4561, #a0102a 60%, #6d0819); border-color: #ff8095; }
+.btn.grand{ padding: 15px 30px; font-size: .98rem; }
+.btn.petit{ padding: 7px 13px; font-size: .74rem; }
+
+/* ---------- panneaux : cuir sombre et coins dorés ---------- */
+.panneau{ position: relative; border-radius: var(--rayon); border: 1px solid #d8b25a2e;
+  background:
+    linear-gradient(var(--or), var(--or)) top left / 14px 1px no-repeat, linear-gradient(var(--or), var(--or)) top left / 1px 14px no-repeat,
+    linear-gradient(var(--or), var(--or)) top right / 14px 1px no-repeat, linear-gradient(var(--or), var(--or)) top right / 1px 14px no-repeat,
+    linear-gradient(var(--or), var(--or)) bottom left / 14px 1px no-repeat, linear-gradient(var(--or), var(--or)) bottom left / 1px 14px no-repeat,
+    linear-gradient(var(--or), var(--or)) bottom right / 14px 1px no-repeat, linear-gradient(var(--or), var(--or)) bottom right / 1px 14px no-repeat,
+    radial-gradient(120% 80% at 50% 0%, #d8b25a0d, transparent 60%),
+    linear-gradient(180deg, #17131ef2, #0e0c13f5);
+  box-shadow: 0 18px 50px #0009, inset 0 1px 0 #ffffff08; }
+input, select, textarea{ background: #0b0a0fcc; border: 1px solid #d8b25a33; border-radius: 8px; color: var(--texte); }
+input:focus, select:focus, textarea:focus{ outline: none; border-color: var(--or); box-shadow: 0 0 0 3px #d8b25a22; }
+
+/* titres de section avec filet d'or et trèfle */
+.titre-section{ position: relative; text-align: center; padding-bottom: 18px; margin-bottom: 26px; }
+.titre-section::after{ content: "♣"; position: absolute; left: 50%; bottom: -4px; translate: -50% 0; width: 260px; text-align: center; font-size: .9rem; color: var(--or);
+  background: linear-gradient(90deg, transparent, #d8b25a 30%, transparent 44%, transparent 56%, #d8b25a 70%, transparent) center / 100% 1px no-repeat; text-shadow: 0 0 10px #d8b25a; }
+.entete-page h1, .hero h1{ font-family: "Cinzel Decorative", "Cinzel", serif; }
+
+/* ---------- accueil : l'illustration en grand ---------- */
+.hero{ position: relative; isolation: isolate; grid-template-columns: minmax(0, 1fr); min-height: min(82vh, 760px); align-content: center;
+  margin: -40px calc(50% - 50vw) 10px; padding: 70px max(24px, calc(50vw - 600px)) 90px; overflow: hidden; }
+.hero::before{ top: 0; bottom: 0; left: 0; right: 0; width: auto; opacity: 1; z-index: -2;
+  background: url("/img/site/accueil") 62% 40% / cover no-repeat; -webkit-mask-image: none; mask-image: none;
+  animation: hero-respire 24s ease-in-out infinite alternate; }
+.hero::after{ content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, #0b0a0f 0%, #0b0a0fe6 22%, #0b0a0f80 42%, transparent 62%), linear-gradient(0deg, #0b0a0f 0%, transparent 28%), linear-gradient(180deg, #0b0a0fb0, transparent 18%); }
+@keyframes hero-respire{ from{ transform: scale(1.02); } to{ transform: scale(1.09) translate(-1%, -1%); } }
+.hero .eventail{ display: none; }
+.hero-texte{ max-width: 600px; }
+.hero .sur-titre{ color: #2fbf7a !important; letter-spacing: .35em; font-size: .78rem; display: flex; align-items: center; gap: 12px; }
+.hero .sur-titre::before{ content: ""; width: 40px; height: 1px; background: #2fbf7a; }
+.hero h1{ font-size: clamp(2.6rem, 6.4vw, 5.4rem); line-height: .98; margin: .15em 0 .3em; filter: drop-shadow(0 4px 18px #000); }
+.hero .sous{ color: #d5cab4; text-shadow: 0 2px 10px #000; }
+.compteurs b{ background: var(--metal-or); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html.reduit .hero::before{ animation: none; }
+@media (max-width: 900px){ .hero{ padding-top: 40px; min-height: 70vh; } .hero::after{ background: linear-gradient(0deg, #0b0a0f 10%, #0b0a0fcc 50%, #0b0a0f66); } .hero::before{ background-position: 50% 30%; } }
+
+/* bandeau de démo : le vrai paquet */
+.bandeau-demo{ border: 1px solid #d8b25a44; background: radial-gradient(80% 140% at 0% 50%, #2fbf7a22, transparent 60%), linear-gradient(90deg, #0f1a14f2, #120f18f2); }
+.bandeau-booster{ filter: drop-shadow(0 10px 20px #000) drop-shadow(0 0 18px #2fbf7a55); }
+
+/* tuiles et étapes avec les icônes peintes */
+.tuile{ border: 1px solid color-mix(in srgb, var(--tc) 30%, #d8b25a22); background: radial-gradient(100% 70% at 50% 0%, color-mix(in srgb, var(--tc) 14%, transparent), transparent 70%), linear-gradient(180deg, #16131df0, #0e0c13f5); }
+.tuile-ic{ display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 4px; }
+.tuile-ic .ic{ width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 6px 10px #000) drop-shadow(0 0 12px color-mix(in srgb, var(--tc) 40%, transparent)); transition: transform .4s cubic-bezier(.2,1.6,.4,1); }
+.tuile:hover .tuile-ic .ic{ transform: translateY(-6px) rotate(-6deg) scale(1.08); }
+.etape-ic .ic{ width: 54px; height: 54px; object-fit: contain; filter: drop-shadow(0 4px 8px #000); }
+.etape{ border-left: 0; padding: 18px; border-radius: 12px; border: 1px solid #d8b25a26; background: linear-gradient(180deg, #16131de0, #0e0c13e8); }
+
+/* royaumes : les quatre illustrations */
+.faction{ min-height: 240px; border: 1px solid color-mix(in srgb, var(--fc) 45%, transparent);
+  background: linear-gradient(180deg, #0b0a0f22 0%, #0b0a0f55 45%, #0b0a0fee 100%), var(--img, none) center / cover no-repeat, #0f0d15; background-size: 100% 100%, 110%, auto; }
+.faction:hover{ background-size: 100% 100%, 122%, auto; box-shadow: 0 0 0 1px var(--fc), 0 20px 50px #000, 0 0 40px color-mix(in srgb, var(--fc) 40%, transparent); }
+.faction-embleme{ text-shadow: 0 0 18px var(--fc), 0 2px 0 #000; }
+.faction b{ font-family: "Cinzel Decorative", "Cinzel"; text-shadow: 0 2px 10px #000; }
+
+/* pied de page */
+.pied{ position: relative; border-top: 0; background: linear-gradient(180deg, transparent, #07060a); }
+.pied::before{ content: ""; position: absolute; left: 10%; right: 10%; top: 0; height: 1px; background: var(--filet-or); opacity: .5; }
+.pied b{ font-family: "Cinzel Decorative", "Cinzel"; color: var(--or); }
+
+/* ---------- cartes : nouveaux cadres de rareté (zones recalées) ---------- */
+.avec-cadre .c-art{ left: 13.2%; top: 16.4%; width: 73.6%; height: 39.4%; }
+.avec-cadre .c-noms{ left: 21%; right: 21%; top: 9.6%; height: 6%; }
+.avec-cadre .c-nom{ font-size: 4.8cqw; }
+.avec-cadre .c-titre{ font-size: 2.7cqw; }
+/* coût et emblème : médaillons ciselés, posés sur les bouts du bandeau */
+.avec-cadre .c-cout, .avec-cadre .c-embleme{ top: 12.6%; width: 11.4cqw; height: 11.4cqw; border-radius: 50%; display: grid; place-items: center; z-index: 3;
+  box-shadow: 0 0 0 .55cqw #0b0a0f, 0 0 0 1cqw color-mix(in srgb, var(--rc) 75%, #d8b25a), 0 .8cqw 1.6cqw #000c; }
+.avec-cadre .c-cout{ left: 12.6%; font: 900 5.8cqw/1 "Cinzel"; color: #fff; text-shadow: 0 0 1cqw #000;
+  background: radial-gradient(circle at 35% 30%, #9ad4ff, #2a5fc4 58%, #0d1f4a); }
+.avec-cadre .c-embleme{ left: 87.4%; font-size: 6.2cqw; background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--fc) 70%, #000), #07060a 75%); }
+.avec-cadre .c-bandeau{ left: 26%; right: 26%; top: 56.8%; height: 5.4%; justify-content: center; gap: 1.6cqw; padding: 0 1cqw; font-size: 2.5cqw; letter-spacing: .03em; }
+.avec-cadre .c-bandeau span:first-child{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.avec-cadre .c-gemme{ display: none; }
+.avec-cadre .c-texte{ left: 14.5%; right: 14.5%; top: 63.8%; height: 22.4%; padding: 1.2cqw .4cqw 0; font-size: 3.3cqw; }
+.avec-cadre .c-texte b, .avec-cadre .c-texte b.c-cap{ font-size: 3.1cqw; }
+.avec-cadre .c-citation{ font-size: 2.9cqw; }
+.avec-cadre .c-stat{ top: 89.5%; font-size: 4.4cqw; }
+.avec-cadre .c-stat.atk{ left: 19.2%; } .avec-cadre .c-stat.def{ left: 80.8%; }
+.avec-cadre .c-rarete{ top: 90%; font-size: 0; color: var(--rc); }
+.avec-cadre .c-rarete small{ font: 900 2.6cqw/1 "Cinzel"; color: #f3e6c4; text-shadow: 0 0 .6cqw #000, 0 0 1.2cqw #000; }
+/* les cartes de Noël gardent leurs propres cadres et leurs zones */
+.ed-noel-2026.avec-cadre .c-art{ top: 12.4%; height: 45.4%; left: 8%; width: 84%; }
+.ed-noel-2026.avec-cadre .c-noms{ left: 19.5%; right: 18.5%; top: 5.4%; height: 6.8%; }
+.ed-noel-2026.avec-cadre .c-cout, .ed-noel-2026.avec-cadre .c-embleme{ top: 8.8%; width: 9.6cqw; height: 9.6cqw; box-shadow: none; }
+.ed-noel-2026.avec-cadre .c-cout{ left: 11.5%; background: radial-gradient(circle at 35% 30%, #7cc6ff, #1f4fa8 70%); }
+.ed-noel-2026.avec-cadre .c-embleme{ left: 89.2%; background: radial-gradient(circle, #000c 40%, #0006 70%, transparent 72%); }
+.ed-noel-2026.avec-cadre .c-bandeau{ left: 9%; right: 9%; top: 58.9%; height: 5.6%; justify-content: space-between; padding: 0 3cqw; font-size: 3cqw; }
+.ed-noel-2026.avec-cadre .c-gemme{ display: block; }
+.ed-noel-2026.avec-cadre .c-texte{ left: 10.5%; right: 10.5%; top: 66.6%; height: 24.2%; font-size: 3.5cqw; }
+.ed-noel-2026.avec-cadre .c-stat, .ed-noel-2026.avec-cadre .c-rarete{ top: 95.7%; }
+.ed-noel-2026.avec-cadre .c-rarete{ font-size: 2.6cqw; }
+.ed-noel-2026.avec-cadre .c-rarete small{ font: inherit; font-size: 2.2cqw; color: #8d8577; }
+
+/* ---------- dos des cartes (coins arrondis transparents) ---------- */
+.dos, .slot .dos, .mini-dos{ background: url("/img/site/dos") center / 100% 100% no-repeat; box-shadow: 0 1cqw 3cqw #000c; }
+
+/* ---------- plateau de duel : nouvelles cases ---------- */
+@media (min-width: 761px){
+  .table .case.rang-0{ --w: 9.6%; --h: 17.4%; }
+  .table .case.rang-1{ --w: 7%; --h: 12.4%; }
+  .table .case.rang-2{ --w: 5.4%; --h: 9.8%; }
+  .table .case[data-cote="adv"].rang-2{ --y: 9.2%; } .table .case[data-cote="adv"].rang-1{ --y: 21.4%; } .table .case[data-cote="adv"].rang-0{ --y: 37%; }
+  .table .case[data-cote="moi"].rang-0{ --y: 63%; } .table .case[data-cote="moi"].rang-1{ --y: 78.6%; } .table .case[data-cote="moi"].rang-2{ --y: 90.8%; }
+  .table .heros{ left: 2.6%; width: 16%; }
+  #heros-adv{ top: 8%; } #heros-moi{ bottom: 8%; }
+  .table .journal{ right: 2.8%; top: 6.6%; width: 15.4%; height: 35.8%; background: transparent; border: 0; }
+  .cote-droit{ right: 2.8%; width: 15.4%; top: 75.5%; }
+}
+/* nav compacte : tout tient sur une ligne */
+.logo-texte b, .logo-texte small{ white-space: nowrap; }
+.nav .liens{ flex: 1 1 auto; min-width: 0; justify-content: center; }
+.nav .compte{ flex: none; gap: 8px; }
+@media (max-width: 1640px){
+  .nav .liens a{ padding: 6px 8px 6px 6px; font-size: .74rem; gap: 5px; }
+  .nav .liens a .ic{ width: 21px; height: 21px; }
+  .nom-joueur, .avatar-bouton .chevron{ display: none; }
+}
+@media (min-width: 1101px) and (max-width: 1540px){
+  .logo-texte small{ display: none; }
+  .nav .liens a{ font-size: 0; gap: 0; padding: 7px; }
+  .nav .liens a .ic{ width: 26px; height: 26px; }
+  .nav .liens a::before{ content: attr(data-nom); position: absolute; top: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+    font: 700 .72rem "Cinzel"; color: var(--or-vif); background: #0b0a0ff2; border: 1px solid #d8b25a55; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .nav .liens a:hover::before{ opacity: 1; }
+}
+/* paquet classique : halo émeraude et or (le Noël garde son rouge) */
+.pack-corps{ filter: drop-shadow(0 0 26px #2fbf7a77) drop-shadow(0 0 60px #d8b25a33) drop-shadow(0 30px 40px #000); }
+.pack-noel .pack-corps{ filter: drop-shadow(0 0 30px #b3122e88) drop-shadow(0 30px 40px #000); }
+/* icône de page au-dessus du titre */
+.entete-ic{ display: block; width: 78px; height: 78px; object-fit: contain; margin: 0 0 4px -6px; filter: drop-shadow(0 8px 14px #000) drop-shadow(0 0 18px #d8b25a44);
+  animation: entete-ic-entre .9s cubic-bezier(.2,1.5,.4,1) both, entete-ic-flotte 6s ease-in-out .9s infinite; }
+.centre > .entete-ic, h1.centre ~ .entete-ic, .entete-ic:has(+ h1.centre){ margin-left: auto; margin-right: auto; }
+@keyframes entete-ic-entre{ from{ opacity: 0; transform: translateY(14px) scale(.7) rotate(-10deg); } }
+@keyframes entete-ic-flotte{ 50%{ transform: translateY(-5px) rotate(2deg); } }
+html.reduit .entete-ic{ animation: none; }
+@media (max-width: 600px){ .hero .sur-titre{ letter-spacing: .18em; font-size: .7rem; } .hero .sur-titre::before{ width: 22px; } .entete-ic{ width: 60px; height: 60px; } }

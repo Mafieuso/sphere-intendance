@@ -2,7 +2,7 @@
 import { initPage, obtenirRegles, api, toast, echapper, majCompte, afficherNotifs } from "/assets/js/api.js";
 import { creerCarte, agrandir, miseEnForme } from "/assets/js/carte.js";
 import { explosion, secousse } from "/assets/js/fx.js";
-import { ui } from "/assets/js/audio.js";
+import { ui, ambiance, jingle } from "/assets/js/audio.js";
 
 await initPage({ actif: "duel", exige: "joueur" });
 const R = await obtenirRegles();
@@ -53,6 +53,7 @@ async function salon(){
   infos = await api("/api/duel/decks");
   $("plateau").classList.add("cache");
   $("salon").classList.remove("cache");
+  ambiance("theme");
   const ok = infos.deck.length === infos.taille && !infos.erreurs.length;
   if(!ok) dernierChoix.deck = "initiation";
   $("choix-deck").innerHTML = `
@@ -271,6 +272,7 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   document.querySelector(".fin-duel")?.remove();
   oublierBulles();
   P = partie;
+  ambiance("duel");
   if(partie.resteMs != null){ tourChrono = partie.tour; finChrono = Date.now() + partie.resteMs; }
   survol = null;
   dessiner();
@@ -439,6 +441,7 @@ function dessiner(){
   dessinerChat();
   $("plateau").classList.toggle("pilote", P.xelor === "moi" && !P.fini);
   $("plateau").classList.toggle("xelor-p2", P.xelorPhase === 2 && !P.fini);
+  if(!P.fini) ambiance(P.xelorPhase === 2 ? "boss" : "duel");
   if(P.xelor === "moi"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = monTour ? "Xelor joue…<small>tu n'as plus rien à faire</small>" : P.fini ? "Terminé" : "Tour adverse…"; }
   pilotage();
 }
@@ -917,6 +920,7 @@ async function fausseVictoire(l){
 function finDuel(partie, rec){
   const gagne = partie.gagnant === "moi";
   const egal = partie.gagnant == null;
+  jingle(gagne ? "victoire" : "defaite", "theme");
   const v = document.createElement("div");
   v.className = `fin-duel ${gagne ? "victoire" : egal ? "egalite" : "defaite"}`;
   v.innerHTML = `<div class="fin-boite">

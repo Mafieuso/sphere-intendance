@@ -40,6 +40,7 @@ const majPastille = () => { const a = document.querySelector('.btn-boosters'); i
 
 async function afficher(){
   const noel = type === "noel";
+  import("/assets/js/audio.js").then(A => A.ambiance(noel ? "noel" : "booster"));
   document.getElementById("sceau").classList.toggle("cache", noel);
   const info = document.getElementById("info-noel");
   info.classList.toggle("cache", !noel);

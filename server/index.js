@@ -498,6 +498,13 @@ export async function demarrer(){
   const existantes = new Set((await col("cartes").find()).map(c => c._id));
   const manquantes = CARTES_DEPART.filter(c => !existantes.has(c._id));
   for(const carte of manquantes) await col("cartes").put(carte);
+  /* Refonte « TCG Black Clover » (décembre 2026) : les décors envoyés autrefois depuis l'Admin
+     masqueraient les nouvelles images livrées avec le site. On les retire une seule fois. */
+  if(!(await col("reglages").get("refonte-2026"))){
+    for(const nom of ["booster", "dos", "fond", "accueil", "spade", "clover", "diamond", "heart"]) await col("images").del("site-" + nom);
+    await col("reglages").put({ _id: "refonte-2026", le: Date.now() });
+    console.log("Refonte 2026 : anciens décors de l'Admin retirés.");
+  }
   /* Xelor rééquilibré (9/30 → 7/20), seulement s'il n'a pas été retouché dans l'Admin */
   const xelor = await col("cartes").get("xelor-mordriss");
   if(xelor && xelor.attaque === 9 && xelor.defense === 30){

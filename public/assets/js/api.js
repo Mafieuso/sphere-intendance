@@ -51,16 +51,16 @@ export async function initPage({ actif, exige } = {}){
   document.title = `${document.title ? document.title + " — " : ""}${regl.JEU.site}`;
 
   const liens = [
-    ["/", "Accueil", "accueil", "⌂"],
-    ["/codex", "Codex", "codex", "❖"],
+    ["/", "Accueil", "accueil", "grimoire"],
+    ["/codex", "Codex", "codex", "codex"],
     ...(moi ? [
-      ["/collection", "Collection", "collection", "▦"],
-      ["/quotidien", "Quotidien", "quotidien", "✧", moi.quotidienDispo || moi.piocheDispo],
-      ["/atelier", "Atelier", "atelier", "⚒"],
-      ["/duel", "Duel", "duel", "⚔"],
-      ["/echanges", "Échanges", "echanges", "⇄", moi.echangesRecus > 0]
-    ] : [["/demo", "Démo", "demo", "✦"]]),
-    ["/classement", "Classement", "classement", "♛"]
+      ["/collection", "Collection", "collection", "collection"],
+      ["/quotidien", "Quotidien", "quotidien", "quotidien", moi.quotidienDispo || moi.piocheDispo],
+      ["/atelier", "Atelier", "atelier", "atelier"],
+      ["/duel", "Duel", "duel", "duel"],
+      ["/echanges", "Échanges", "echanges", "echanges", moi.echangesRecus > 0]
+    ] : [["/demo", "Démo", "demo", "booster"]]),
+    ["/classement", "Classement", "classement", "classement"]
   ];
   const nb = moi?.infini ? "∞" : (moi?.boosters || 0);
   const menuCompte = moi ? [
@@ -73,16 +73,16 @@ export async function initPage({ actif, exige } = {}){
   const nav = document.createElement("nav");
   nav.className = "nav";
   nav.innerHTML = `
-    <a class="logo" href="/"><span class="logo-embleme">♠</span>${echapper((regl.JEU.site || regl.JEU.nom).toUpperCase())}</a>
+    <a class="logo" href="/"><img class="logo-embleme" src="/assets/img/icones/grimoire.webp" alt=""><span class="logo-texte"><b>${echapper(regl.JEU.site || regl.JEU.nom)}</b><small>${echapper(regl.JEU.nom)}</small></span></a>
     <button class="burger" aria-label="Menu"><span></span><span></span><span></span></button>
     <div class="nav-menu">
-      <div class="liens">${liens.map(([h, t, id, ic, point]) => `<a href="${h}" class="${id === actif ? "actif" : ""}"><i>${ic}</i>${t}${point ? '<b class="point" title="Récompense disponible"></b>' : ""}</a>`).join("")}</div>
+      <div class="liens">${liens.map(([h, t, id, ic, point]) => `<a href="${h}" data-nom="${t}" class="${id === actif ? "actif" : ""}"><img class="ic" src="/assets/img/icones/${ic}.webp" alt="">${t}${point ? '<b class="point" title="Récompense disponible"></b>' : ""}</a>`).join("")}</div>
       <div class="compte">
-        <button class="btn-icone" id="btn-reglages" title="Musique et sons">♫</button>
+        <button class="btn-icone" id="btn-reglages" title="Musique, sons et confort"><img class="ic" src="/assets/img/icones/reglages.webp" alt=""></button>
         ${moi
-        ? `<a class="jeton-poussiere" href="/atelier" title="Poussière de grimoire : recycle tes doublons et fabrique les cartes qui te manquent"><span>✧</span><b id="nav-poussiere">${moi.poussiere.toLocaleString("fr-FR")}</b></a>
+        ? `<a class="jeton-poussiere" href="/atelier" title="Poussière de grimoire : recycle tes doublons et fabrique les cartes qui te manquent"><img class="ic" src="/assets/img/icones/poussiere.webp" alt=""><b id="nav-poussiere">${moi.poussiere.toLocaleString("fr-FR")}</b></a>
            <a class="btn-boosters ${nb ? "plein" : ""} ${actif === "ouvrir" ? "actif" : ""}" href="/ouvrir">
-             <img src="/img/site/booster" alt="">Boosters<span class="pastille">${nb}</span></a>
+             <img src="/assets/img/icones/booster.webp" alt="">Boosters<span class="pastille">${nb}</span></a>
            <div class="menu-compte">
              <button class="avatar-bouton" title="${echapper(moi.nom || "")}"><span class="avatar">${echapper((moi.nom || "?")[0].toUpperCase())}</span><span class="nom-joueur">${echapper(moi.nom || "Sans nom")}</span><span class="chevron">▾</span></button>
              <div class="menu-deroulant">
@@ -109,6 +109,14 @@ export async function initPage({ actif, exige } = {}){
     <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
   document.body.append(pied);
   document.body.classList.add("avec-fond");
+  /* l'icône peinte de la page, au-dessus de son titre */
+  const ICONE_PAGE = { codex: "codex", collection: "collection", quotidien: "quotidien", atelier: "atelier", duel: "duel", echanges: "echanges", classement: "classement", ouvrir: "booster", demo: "booster", profil: "profil", commande: "grimoire", staff: "yulles", admin: "reglages" };
+  const h1 = document.querySelector("main h1:not(.hero h1)");
+  if(h1 && ICONE_PAGE[actif] && !h1.parentElement.querySelector(".entete-ic")){
+    const ic = document.createElement("img");
+    ic.className = "entete-ic"; ic.alt = ""; ic.src = `/assets/img/icones/${ICONE_PAGE[actif]}.webp`;
+    h1.before(ic);
+  }
   import("./fx.js").then(m => m.fondAnime());
   animerEntrees();
 
@@ -198,9 +206,9 @@ async function ouvrirReglages(bouton){
   p.className = "panneau-reglages";
   const ligne = (cle, titre, aide) => `<label class="interrupteur"><input type="checkbox" data-r="${cle}" ${A.reglage(cle) === "1" ? "checked" : ""}><span class="glissiere"></span><span><b>${titre}</b>${aide ? `<small>${aide}</small>` : ""}</span></label>`;
   p.innerHTML = `<h3>Ambiance</h3>
-    ${ligne("musique", "Musique", "Trois morceaux originaux")}
+    ${ligne("musique", "Musique", "Les morceaux originaux du jeu")}
     <select data-m aria-label="Morceau" class="choix-morceau">
-      <option value="auto" ${A.reglage("morceau") === "auto" ? "selected" : ""}>Enchaîner les trois morceaux</option>
+      <option value="auto" ${A.reglage("morceau") === "auto" ? "selected" : ""}>Selon la page (recommandé)</option>
       ${A.MORCEAUX_LISTE.map(m => `<option value="${m.id}" ${A.reglage("morceau") === m.id ? "selected" : ""}>${m.nom}</option>`).join("")}
     </select>
     <input type="range" min="0" max="1" step=".05" value="${A.reglage("volMusique")}" data-v="volMusique" aria-label="Volume de la musique">
