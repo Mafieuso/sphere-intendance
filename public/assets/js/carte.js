@@ -34,7 +34,9 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   const symbole = element?.symbole || faction.embleme;
 
   const el = document.createElement("div");
-  el.className = `carte avec-cadre t-${type} r-${rarete.id} f-${faction.id} fin-${finition}${c.edition ? " ed-" + c.edition : ""}${absente ? " absente" : ""}`;
+  /* les cartes de Noël ont leurs propres cadres, sauf pour les raretés Divine et Interdite */
+  const cadreNoel = c.edition === "noel-2026" && CADRES_NOEL.includes(rarete.id);
+  el.className = `carte avec-cadre t-${type} r-${rarete.id} f-${faction.id} fin-${finition}${c.edition ? " ed-" + c.edition : ""}${cadreNoel ? " cadre-noel" : ""}${absente ? " absente" : ""}`;
   if(element) el.style.setProperty("--ec", element.couleur);
   el.style.setProperty("--rc", rarete.couleur);
   el.style.setProperty("--fc", faction.couleur);
@@ -43,6 +45,7 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   el.innerHTML = `${aura ? `<div class="c-aura" aria-hidden="true"></div>` : ""}
     <div class="c-cadre">
       <div class="c-cadre-img" aria-hidden="true"></div>
+      ${finition !== "normale" ? `<div class="c-fx" aria-hidden="true"></div>` : ""}
       <div class="c-tete">
         <div class="c-cout" title="Coût">${c.cout ?? 0}</div>
         <div class="c-noms">
@@ -53,7 +56,7 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
       </div>
       <div class="c-art">${c.image
         ? `<img src="${echapper(c.image)}" alt="" loading="lazy" draggable="false"${c.cadrage ? ` style="object-position:${+c.cadrage.x}% ${+c.cadrage.y}%;transform:scale(${+c.cadrage.z});transform-origin:${+c.cadrage.x}% ${+c.cadrage.y}%"` : ""}>`
-        : `<div class="vide">${symbole}</div>`}</div>
+        : `<div class="vide">${symbole}</div>`}${finition !== "normale" ? `<span class="c-fx-art" aria-hidden="true"></span><span class="c-fin-tag">✦ ${echapper(fin?.nom || "")}</span>` : ""}</div>
       <div class="c-bandeau"><span>${type === "magie" ? `Magie · ${element?.nom || ""}` : type === "lieu" ? `Lieu · ${faction.nom}` : faction.nom + (c.magie && c.magie !== "—" ? " · " + echapper(c.magie) : "")}</span><span class="c-gemme" title="${rarete.nom}"></span></div>
       <div class="c-texte">
         ${c.capacite?.nom ? `<b class="c-cap">${echapper(c.capacite.nom)}</b>` : ""}
@@ -67,11 +70,30 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
       </div>
     </div>
     <div class="c-reflet"></div>
-    ${finition !== "normale" ? `<div class="c-finition">${fin?.nom.toUpperCase() || ""}</div>` : ""}
     ${compte > 1 ? `<div class="compteur">×${compte}</div>` : ""}`;
 
   if(inclinaison && !absente) incliner(el);
+  ajusterTexte(el);
   return el;
+}
+
+/* Le texte d'une carte rétrécit jusqu'à tenir dans son encadré (mesuré quand la carte devient visible).
+   Tout est en unités relatives à la carte : le rapport trouvé reste juste à toutes les tailles. */
+const CADRES_NOEL = ["commune", "peu_commune", "rare", "super_rare", "epique", "legendaire", "mythique"];
+const aAjuster = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((entrees) => {
+  for(const e of entrees){
+    if(!e.isIntersecting) continue;
+    aAjuster.unobserve(e.target);
+    ajusterMaintenant(e.target);
+  }
+}) : null;
+export function ajusterTexte(el){ aAjuster ? aAjuster.observe(el) : setTimeout(() => ajusterMaintenant(el), 50); }
+export function ajusterMaintenant(el){
+  const t = el.querySelector(".c-texte");
+  if(!t || !t.clientHeight) return;
+  let k = 1;
+  t.style.setProperty("--k", 1);
+  while(t.scrollHeight > t.clientHeight + 1 && k > .5){ k -= .04; t.style.setProperty("--k", k.toFixed(2)); }
 }
 
 export function incliner(el){

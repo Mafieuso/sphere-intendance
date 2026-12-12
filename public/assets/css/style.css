@@ -2061,13 +2061,13 @@ html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelo
 .ed-noel-2026.r-epique .c-cadre-img{ background-image: url(/assets/img/cadres/noel/epique.webp); }
 .ed-noel-2026.r-legendaire .c-cadre-img{ background-image: url(/assets/img/cadres/noel/legendaire.webp); }
 .ed-noel-2026.r-mythique .c-cadre-img{ background-image: url(/assets/img/cadres/noel/mythique.webp); }
-.ed-noel-2026.avec-cadre .c-art{ top: 12.4%; height: 45.4%; left: 8%; width: 84%; }
-.ed-noel-2026.avec-cadre .c-noms{ top: 5.4%; height: 6.8%; }
-.ed-noel-2026.avec-cadre .c-cout, .ed-noel-2026.avec-cadre .c-embleme{ top: 8.8%; }
-.ed-noel-2026.avec-cadre .c-bandeau{ top: 58.9%; height: 5.6%; }
-.ed-noel-2026.avec-cadre .c-texte{ top: 66.6%; height: 24.2%; }
-.ed-noel-2026.avec-cadre .c-stat, .ed-noel-2026.avec-cadre .c-rarete{ top: 95.7%; }
-.ed-noel-2026.avec-cadre .c-stat.atk{ left: 17%; } .ed-noel-2026.avec-cadre .c-stat.def{ left: 84%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-art{ top: 12.4%; height: 45.4%; left: 8%; width: 84%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-noms{ top: 5.4%; height: 6.8%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-cout, .ed-noel-2026.cadre-noel.avec-cadre .c-embleme{ top: 8.8%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-bandeau{ top: 58.9%; height: 5.6%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-texte{ top: 66.6%; height: 24.2%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-stat, .ed-noel-2026.cadre-noel.avec-cadre .c-rarete{ top: 95.7%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-stat.atk{ left: 17%; } .ed-noel-2026.cadre-noel.avec-cadre .c-stat.def{ left: 84%; }
 
 /* #####################################################################
    REFONTE « TCG BLACK CLOVER » — décembre 2026
@@ -2223,17 +2223,17 @@ html.reduit .hero::before{ animation: none; }
 .avec-cadre .c-rarete{ top: 90%; font-size: 0; color: var(--rc); }
 .avec-cadre .c-rarete small{ font: 900 2.6cqw/1 "Cinzel"; color: #f3e6c4; text-shadow: 0 0 .6cqw #000, 0 0 1.2cqw #000; }
 /* les cartes de Noël gardent leurs propres cadres et leurs zones */
-.ed-noel-2026.avec-cadre .c-art{ top: 12.4%; height: 45.4%; left: 8%; width: 84%; }
-.ed-noel-2026.avec-cadre .c-noms{ left: 19.5%; right: 18.5%; top: 5.4%; height: 6.8%; }
-.ed-noel-2026.avec-cadre .c-cout, .ed-noel-2026.avec-cadre .c-embleme{ top: 8.8%; width: 9.6cqw; height: 9.6cqw; box-shadow: none; }
-.ed-noel-2026.avec-cadre .c-cout{ left: 11.5%; background: radial-gradient(circle at 35% 30%, #7cc6ff, #1f4fa8 70%); }
-.ed-noel-2026.avec-cadre .c-embleme{ left: 89.2%; background: radial-gradient(circle, #000c 40%, #0006 70%, transparent 72%); }
-.ed-noel-2026.avec-cadre .c-bandeau{ left: 9%; right: 9%; top: 58.9%; height: 5.6%; justify-content: space-between; padding: 0 3cqw; font-size: 3cqw; }
-.ed-noel-2026.avec-cadre .c-gemme{ display: block; }
-.ed-noel-2026.avec-cadre .c-texte{ left: 10.5%; right: 10.5%; top: 66.6%; height: 24.2%; font-size: 3.5cqw; }
-.ed-noel-2026.avec-cadre .c-stat, .ed-noel-2026.avec-cadre .c-rarete{ top: 95.7%; }
-.ed-noel-2026.avec-cadre .c-rarete{ font-size: 2.6cqw; }
-.ed-noel-2026.avec-cadre .c-rarete small{ font: inherit; font-size: 2.2cqw; color: #8d8577; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-art{ top: 12.4%; height: 45.4%; left: 8%; width: 84%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-noms{ left: 19.5%; right: 18.5%; top: 5.4%; height: 6.8%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-cout, .ed-noel-2026.cadre-noel.avec-cadre .c-embleme{ top: 8.8%; width: 9.6cqw; height: 9.6cqw; box-shadow: none; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-cout{ left: 11.5%; background: radial-gradient(circle at 35% 30%, #7cc6ff, #1f4fa8 70%); }
+.ed-noel-2026.cadre-noel.avec-cadre .c-embleme{ left: 89.2%; background: radial-gradient(circle, #000c 40%, #0006 70%, transparent 72%); }
+.ed-noel-2026.cadre-noel.avec-cadre .c-bandeau{ left: 9%; right: 9%; top: 58.9%; height: 5.6%; justify-content: space-between; padding: 0 3cqw; font-size: 3cqw; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-gemme{ display: block; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-texte{ left: 10.5%; right: 10.5%; top: 66.6%; height: 24.2%; font-size: 3.5cqw; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-stat, .ed-noel-2026.cadre-noel.avec-cadre .c-rarete{ top: 95.7%; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-rarete{ font-size: 2.6cqw; }
+.ed-noel-2026.cadre-noel.avec-cadre .c-rarete small{ font: inherit; font-size: 2.2cqw; color: #8d8577; }
 
 /* ---------- dos des cartes (coins arrondis transparents) ---------- */
 .dos, .slot .dos, .mini-dos{ background: url("/img/site/dos") center / 100% 100% no-repeat; box-shadow: 0 1cqw 3cqw #000c; }
@@ -2359,3 +2359,71 @@ html.reduit .table .case.pose-magie::before, html.reduit .table .case.pose-magie
 .pay-filtres > select, .pay-filtres > .btn{ width: auto; flex: 0 0 auto; }
 .pay-filtres > input{ width: auto; }
 @media (max-width: 700px){ .pay-table{ font-size: .82rem; } .pay-detail td > div{ grid-template-columns: 1fr auto; } }
+
+/* ---------- texte des cartes : rétréci pour tenir dans l'encadré ---------- */
+.c-texte > *{ zoom: var(--k, 1); }
+
+/* ---------- finitions bien visibles ----------
+   chaque cadre est aussi un masque : l'effet ne colore que le cadre, pas la fenêtre de l'illustration */
+.r-commune{ --cadre: url(/assets/img/cadres/commune.webp); } .r-peu_commune{ --cadre: url(/assets/img/cadres/peu_commune.webp); }
+.r-rare{ --cadre: url(/assets/img/cadres/rare.webp); } .r-super_rare{ --cadre: url(/assets/img/cadres/super_rare.webp); }
+.r-epique{ --cadre: url(/assets/img/cadres/epique.webp); } .r-legendaire{ --cadre: url(/assets/img/cadres/legendaire.webp); }
+.r-mythique{ --cadre: url(/assets/img/cadres/mythique.webp); } .r-divine{ --cadre: url(/assets/img/cadres/divine.webp); }
+.r-interdite{ --cadre: url(/assets/img/cadres/interdite.webp); }
+.cadre-noel.r-commune{ --cadre: url(/assets/img/cadres/noel/commune.webp); } .cadre-noel.r-peu_commune{ --cadre: url(/assets/img/cadres/noel/peu_commune.webp); }
+.cadre-noel.r-rare{ --cadre: url(/assets/img/cadres/noel/rare.webp); } .cadre-noel.r-super_rare{ --cadre: url(/assets/img/cadres/noel/super_rare.webp); }
+.cadre-noel.r-epique{ --cadre: url(/assets/img/cadres/noel/epique.webp); } .cadre-noel.r-legendaire{ --cadre: url(/assets/img/cadres/noel/legendaire.webp); }
+.cadre-noel.r-mythique{ --cadre: url(/assets/img/cadres/noel/mythique.webp); }
+
+.c-fx{ position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+  -webkit-mask: var(--cadre) center / 100% 100% no-repeat; mask: var(--cadre) center / 100% 100% no-repeat; }
+.c-fx-art{ position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.avec-cadre .c-art{ overflow: hidden; }
+.c-fin-tag{ position: absolute; top: 3%; right: 3%; z-index: 2; padding: .7cqw 2.2cqw; border-radius: 99px; pointer-events: none;
+  font: 800 2.5cqw/1.1 "Cinzel"; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+  color: #fff; background: #0b0a0fcc; border: .3cqw solid #fff6; box-shadow: 0 .6cqw 1.6cqw #000a; }
+
+/* Holographique : l'illustration scintille d'un voile irisé */
+.fin-holo .c-fx-art{ mix-blend-mode: color-dodge; opacity: .55;
+  background: linear-gradient(115deg, transparent 15%, #ff6fd0 28%, #6ff6ff 38%, #c8ff6f 48%, #ffe36f 58%, #ff6fd0 68%, transparent 82%);
+  background-size: 260% 260%; animation: fx-balaye 4.5s ease-in-out infinite alternate; }
+.fin-holo .c-fin-tag{ border-color: #8ff6ff; color: #dffcff; text-shadow: 0 0 1cqw #6ff6ff; box-shadow: 0 0 2cqw #6ff6ff88; }
+
+/* Holo inversé : c'est le cadre qui scintille, l'illustration reste nette */
+.fin-inversee .c-fx{ mix-blend-mode: color-dodge; opacity: .75;
+  background: repeating-linear-gradient(-50deg, #5fe1ff 0 3cqw, #ff6fd0 3cqw 6cqw, #c8ff6f 6cqw 9cqw, #ffe36f 9cqw 12cqw);
+  background-size: 200% 200%; animation: fx-balaye 6s linear infinite alternate; }
+.fin-inversee .c-fin-tag{ border-color: #ff9df5; color: #ffe6fc; text-shadow: 0 0 1cqw #ff6fd0; box-shadow: 0 0 2cqw #ff6fd088; }
+
+/* Arc-en-ciel : le cadre entier prend toutes les couleurs, en mouvement */
+.fin-arcenciel .c-fx{ mix-blend-mode: color; opacity: .9;
+  background: linear-gradient(135deg, #ff3b3b, #ffb21f 17%, #f9f871 33%, #4fc27f 50%, #3f8cff 67%, #b057ff 83%, #ff3b3b);
+  background-size: 300% 300%; animation: fx-balaye 5s linear infinite; }
+.fin-arcenciel .c-fx-art{ mix-blend-mode: soft-light; opacity: .55;
+  background: linear-gradient(135deg, #ff3b3b, #f9f871, #4fc27f, #3f8cff, #b057ff, #ff3b3b); background-size: 300% 300%; animation: fx-balaye 5s linear infinite; }
+.fin-arcenciel .c-fin-tag{ border: 0; background: linear-gradient(90deg, #ff3b3b, #ffb21f, #4fc27f, #3f8cff, #b057ff); background-size: 200% 100%; animation: fx-balaye 3s linear infinite; text-shadow: 0 0 .8cqw #000, 0 0 .4cqw #000; }
+
+/* Éclat d'Or : le cadre devient or massif, traversé d'un reflet */
+.fin-or .c-fx{ mix-blend-mode: color; opacity: 1; background: linear-gradient(160deg, #fff0b8, #d9a53a 35%, #8a5a12 60%, #ffd77a); }
+.fin-or .c-fx::after{ content: ""; position: absolute; inset: 0; mix-blend-mode: overlay;
+  background: linear-gradient(110deg, transparent 38%, #fff 50%, transparent 62%); background-size: 300% 100%; animation: fx-reflet 3.2s ease-in-out infinite; }
+.fin-or .c-fx-art{ mix-blend-mode: overlay; background: linear-gradient(110deg, transparent 40%, #fff7d6aa 50%, transparent 60%); background-size: 300% 100%; animation: fx-reflet 3.2s ease-in-out infinite; }
+.fin-or .c-nom{ background: linear-gradient(180deg, #fff6d0, #ffd47a 50%, #c98b1c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fin-or .c-fin-tag{ border-color: #ffd47a; color: #2a1c08; background: linear-gradient(180deg, #fff1b8, #e0a83a); text-shadow: none; box-shadow: 0 0 2.4cqw #ffcf5aaa; }
+
+/* Obsidienne : le cadre noircit, veiné de violet qui pulse */
+.fin-obsidienne .c-fx{ background: radial-gradient(circle at 50% 50%, #2a0f55, #05020a 70%); mix-blend-mode: multiply; opacity: .95; }
+.fin-obsidienne .c-fx::after{ content: ""; position: absolute; inset: 0; mix-blend-mode: screen;
+  background: conic-gradient(from 0deg at 50% 50%, transparent, #9d6bff 8%, transparent 16%, #ff3cf0 30%, transparent 40%, #9d6bff 62%, transparent 72%, #7a00ff 88%, transparent);
+  animation: fx-pulse 3s ease-in-out infinite; }
+.fin-obsidienne .c-fx-art{ box-shadow: inset 0 0 4cqw #7a00ffaa; animation: fx-pulse 3s ease-in-out infinite; }
+.fin-obsidienne .c-fin-tag{ border-color: #b88cff; color: #e9dcff; background: #120a1ee6; text-shadow: 0 0 1cqw #9a5cff; box-shadow: 0 0 2.4cqw #8a4bffaa; }
+
+@keyframes fx-balaye{ from{ background-position: 0% 0%; } to{ background-position: 100% 100%; } }
+@keyframes fx-reflet{ 0%{ background-position: 100% 0; } 60%, 100%{ background-position: -50% 0; } }
+@keyframes fx-pulse{ 0%, 100%{ opacity: .55; } 50%{ opacity: 1; } }
+html.reduit .c-fx, html.reduit .c-fx::after, html.reduit .c-fx-art, html.reduit .c-fin-tag{ animation: none !important; }
+.carte.absente .c-fx, .carte.absente .c-fx-art, .carte.absente .c-fin-tag{ display: none; }
+.c-fin-tag{ top: auto; right: auto; bottom: 4%; left: 50%; translate: -50% 0; font-size: 3.4cqw; padding: .9cqw 2.8cqw; border-width: .4cqw; }
+.fin-inversee .c-fx{ opacity: .42; background: linear-gradient(-50deg, #5fe1ff, #ff6fd0 25%, #c8ff6f 50%, #ffe36f 75%, #5fe1ff); background-size: 300% 300%; animation: fx-balaye 5s linear infinite alternate; }
+.fin-arcenciel .c-fx{ opacity: .75; }
