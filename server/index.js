@@ -358,11 +358,14 @@ function kitPropre(k){
     const o = {};
     for(const [cle, max] of [["degatsFront", 10], ["degatsTous", 5], ["heros", 10], ["soinAllies", 10], ["soinHeros", 10], ["pioche", 3]]) if(n(t[cle], max)) o[cle] = n(t[cle], max);
     if(bannir && t.bannir) o.bannir = true;
+    if(t.geler) o.geler = true;
+    if(t.gelerTous) o.gelerTous = true;
     return Object.keys(o).length ? o : null;
   };
   const r = {};
   for(const cle of ["charge", "percee", "volVie", "pacifiste"]) if(k[cle]) r[cle] = true;
   if(n(k.epines, 5)) r.epines = n(k.epines, 5);
+  if(n(k.froid, 3)) r.froid = n(k.froid, 3);
   if(k.aura && factionIds.includes(k.aura.faction) && (n(k.aura.atk, 3) || n(k.aura.def, 3))) r.aura = { faction: k.aura.faction, ...(n(k.aura.atk, 3) ? { atk: n(k.aura.atk, 3) } : {}), ...(n(k.aura.def, 3) ? { def: n(k.aura.def, 3) } : {}) };
   if(k.soutien && (n(k.soutien.atk, 3) || n(k.soutien.def, 3))) r.soutien = { ...(n(k.soutien.atk, 3) ? { atk: n(k.soutien.atk, 3) } : {}), ...(n(k.soutien.def, 3) ? { def: n(k.soutien.def, 3) } : {}) };
   for(const [cle, bannir] of [["entree", true], ["chaqueTour", false], ["dernierSouffle", false]]){ const e = effet(k[cle], bannir); if(e) r[cle] = e; }
@@ -514,6 +517,156 @@ export async function demarrer(){
       capacite: { nom: "Ban Perm", texte: "Entrée en jeu : bannit définitivement la carte d'en face, sans retour possible. Passif : vos autres cartes Spade gagnent +1 de défense." },
       citation: "Un coup de marteau. Pas de recours.", kit: { entree: { bannir: true }, aura: { faction: "spade", def: 1 } } }
   };
+  /* Noël 2026, version 2 : des pouvoirs vraiment différents des cartes d'origine (Gel, Froid) */
+  Object.assign(REECRITURES, {
+    "noel-bonhomme-de-neige-maudit": {
+      "avant": "Épines : qui le frappe perd 1 de défense.",
+      "cout": 2,
+      "attaque": 2,
+      "defense": 3,
+      "capacite": {
+        "nom": "Regard glacé",
+        "texte": "Froid : la carte d'en face perd 1 d'attaque."
+      },
+      "kit": {
+        "froid": 1
+      }
+    },
+    "noel-renne-des-brumes": {
+      "avant": "Frappe dès le tour où il est posé.",
+      "cout": 3,
+      "attaque": 3,
+      "defense": 2,
+      "capacite": {
+        "nom": "Galop céleste",
+        "texte": "Frappe dès le tour où il est posé. Dernier souffle : il laisse un cadeau, piochez 1 carte."
+      },
+      "kit": {
+        "charge": true,
+        "dernierSouffle": {
+          "pioche": 1
+        }
+      }
+    },
+    "noel-krampus-de-spade": {
+      "avant": "Entrée en jeu : inflige 2 dégâts à la carte d'en face.",
+      "cout": 4,
+      "attaque": 4,
+      "defense": 4,
+      "capacite": {
+        "nom": "Sac de punition",
+        "texte": "Entrée en jeu : enferme la carte d'en face dans son sac : 1 dégât et elle est gelée (elle saute sa prochaine attaque)."
+      },
+      "kit": {
+        "entree": {
+          "degatsFront": 1,
+          "geler": true
+        }
+      }
+    },
+    "noel-gardienne-du-solstice": {
+      "avant": "Passif : vos autres cartes Clover gagnent +1 de défense.",
+      "cout": 4,
+      "attaque": 3,
+      "defense": 5,
+      "capacite": {
+        "nom": "Flamme du solstice",
+        "texte": "Passif : sa lanterne donne +1 d'attaque à vos autres cartes Clover."
+      },
+      "kit": {
+        "aura": {
+          "faction": "clover",
+          "atk": 1
+        }
+      }
+    },
+    "noel-golem-de-glace": {
+      "avant": "Épines : qui le frappe perd 2 de défense.",
+      "cout": 5,
+      "attaque": 4,
+      "defense": 6,
+      "capacite": {
+        "nom": "Givre éternel",
+        "texte": "Au début de chacun de vos tours : gèle la carte d'en face (elle saute sa prochaine attaque)."
+      },
+      "kit": {
+        "chaqueTour": {
+          "geler": true
+        }
+      }
+    },
+    "noel-lancelot-solstice": {
+      "avant": "Frappe dès le tour où il est posé. Dernier souffle : votre joueur récupère 3 PV.",
+      "cout": 6,
+      "attaque": 6,
+      "defense": 6,
+      "capacite": {
+        "nom": "Charge enneigée",
+        "texte": "Percée : les dégâts en trop passent au joueur adverse. Dernier souffle : votre joueur récupère 3 PV."
+      },
+      "kit": {
+        "percee": true,
+        "dernierSouffle": {
+          "soinHeros": 3
+        }
+      }
+    },
+    "noel-merydvia-brasier-hiver": {
+      "avant": "Entrée en jeu : inflige 2 dégâts à chaque carte adverse et 2 dégâts au joueur adverse.",
+      "cout": 7,
+      "attaque": 7,
+      "defense": 6,
+      "capacite": {
+        "nom": "Feu de l'hiver",
+        "texte": "Entrée en jeu : inflige 3 dégâts à la carte d'en face. Au début de chacun de vos tours : son feu réchauffe vos cartes (1 de défense) et brûle le joueur adverse (1 dégât)."
+      },
+      "kit": {
+        "entree": {
+          "degatsFront": 3
+        },
+        "chaqueTour": {
+          "soinAllies": 1,
+          "heros": 1
+        }
+      }
+    },
+    "noel-voxaris-roi-hiver": {
+      "avant": "Entrée en jeu : le blizzard inflige 3 dégâts à chaque carte adverse. Passif : vos autres cartes Spade gagnent +1 d'attaque.",
+      "cout": 10,
+      "attaque": 9,
+      "defense": 9,
+      "capacite": {
+        "nom": "Hiver éternel",
+        "texte": "Entrée en jeu : le blizzard inflige 1 dégât à chaque carte adverse et les gèle toutes. Froid : la carte d'en face perd 2 d'attaque."
+      },
+      "kit": {
+        "entree": {
+          "degatsTous": 1,
+          "gelerTous": true
+        },
+        "froid": 2
+      }
+    },
+    "noel-charles-noel-royal": {
+      "avant": "Entrée en jeu : vos cartes retrouvent toute leur défense et votre joueur récupère 5 PV. Passif : vos autres cartes Clover gagnent +1 de défense.",
+      "cout": 10,
+      "attaque": 8,
+      "defense": 10,
+      "capacite": {
+        "nom": "Festin royal",
+        "texte": "Entrée en jeu : votre joueur récupère 5 PV et vous piochez 2 cartes. Au début de chacun de vos tours : le festin rend 2 de défense à vos cartes."
+      },
+      "kit": {
+        "entree": {
+          "soinHeros": 5,
+          "pioche": 2
+        },
+        "chaqueTour": {
+          "soinAllies": 2
+        }
+      }
+    }
+  });
   for(const [id, r] of Object.entries(REECRITURES)){
     const carte = await col("cartes").get(id);
     if(!carte || carte.capacite?.texte !== r.avant) continue;

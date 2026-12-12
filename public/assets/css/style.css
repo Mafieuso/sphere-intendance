@@ -2049,3 +2049,6 @@ html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelo
 .pack-zone.ouvert .pack-neige{ display: none; }
 /* dos de Noël pendant l'ouverture d'un booster de Noël */
 .ouverture-noel .dos, .ouverture-noel .slot .dos, .ouverture-noel .mini-dos{ background-image: url("/img/site/dos-noel"); }
+/* carte gelée */
+.table .pion.gele{ box-shadow: 0 0 0 .15em #9fdcff, 0 0 1.4em #7cc8ff; }
+.table .pion.gele .pion-art{ filter: saturate(.4) brightness(1.15) hue-rotate(170deg); }

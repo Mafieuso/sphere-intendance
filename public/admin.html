@@ -77,6 +77,7 @@
             <label><input type="checkbox" data-k="volVie"> Vol de vie</label>
             <label><input type="checkbox" data-k="pacifiste"> Ne frappe jamais</label>
             <label>Épines <input type="number" min="0" max="5" data-k="epines" style="width:60px"></label>
+            <label>Froid <input type="number" min="0" max="3" data-k="froid" style="width:60px" title="La carte d'en face perd autant d'attaque"></label>
           </div>
           <div class="grille-k">
             <span></span><b>Entrée en jeu</b><b>Chaque tour</b><b>Dernier souffle</b>
@@ -86,6 +87,8 @@
             <span>Soigne vos cartes</span><input type="number" min="0" max="10" data-k="entree.soinAllies"><input type="number" min="0" max="10" data-k="chaqueTour.soinAllies"><input type="number" min="0" max="10" data-k="dernierSouffle.soinAllies">
             <span>Soigne votre joueur</span><input type="number" min="0" max="10" data-k="entree.soinHeros"><input type="number" min="0" max="10" data-k="chaqueTour.soinHeros"><input type="number" min="0" max="10" data-k="dernierSouffle.soinHeros">
             <span>Cartes piochées</span><input type="number" min="0" max="3" data-k="entree.pioche"><input type="number" min="0" max="3" data-k="chaqueTour.pioche"><input type="number" min="0" max="3" data-k="dernierSouffle.pioche">
+            <span>Gèle la carte d'en face</span><input type="checkbox" data-k="entree.geler" style="width:auto;justify-self:center"><input type="checkbox" data-k="chaqueTour.geler" style="width:auto;justify-self:center"><input type="checkbox" data-k="dernierSouffle.geler" style="width:auto;justify-self:center">
+            <span>Gèle toutes les cartes adverses</span><input type="checkbox" data-k="entree.gelerTous" style="width:auto;justify-self:center"><input type="checkbox" data-k="chaqueTour.gelerTous" style="width:auto;justify-self:center"><input type="checkbox" data-k="dernierSouffle.gelerTous" style="width:auto;justify-self:center">
             <span>Bannit la carte d'en face</span><input type="checkbox" data-k="entree.bannir" style="width:auto;justify-self:center"><span></span><span></span>
           </div>
           <div class="ligne-k">
@@ -252,6 +255,8 @@ function phraseEffet(t){
   if(!t) return [];
   const p = [];
   if(t.bannir) p.push("bannit définitivement la carte d'en face");
+  if(t.gelerTous) p.push("gèle toutes les cartes adverses");
+  else if(t.geler) p.push("gèle la carte d'en face");
   if(t.degatsFront) p.push(`inflige ${t.degatsFront} dégât${t.degatsFront > 1 ? "s" : ""} à la carte d'en face`);
   if(t.degatsTous) p.push(`inflige ${t.degatsTous} dégât${t.degatsTous > 1 ? "s" : ""} à chaque carte adverse`);
   if(t.heros) p.push(`inflige ${t.heros} dégât${t.heros > 1 ? "s" : ""} au joueur adverse`);
@@ -268,6 +273,7 @@ function texteKit(k){
   if(k.percee) out.push("Percée : les dégâts en trop passent au joueur adverse.");
   if(k.volVie) out.push("Vol de vie : chaque dégât infligé soigne votre joueur d'autant.");
   if(k.epines) out.push(`Épines : qui la frappe perd ${k.epines} de défense.`);
+  if(k.froid) out.push(`Froid : la carte d'en face perd ${k.froid} d'attaque.`);
   const e = phraseEffet(k.entree); if(e.length) out.push(`Entrée en jeu : ${lier(e)}.`);
   const t = phraseEffet(k.chaqueTour); if(t.length) out.push(`Au début de chacun de vos tours : ${lier(t)}.`);
   const d = phraseEffet(k.dernierSouffle); if(d.length) out.push(`Dernier souffle : ${lier(d)}.`);
@@ -284,10 +290,10 @@ $("ecrire-texte").addEventListener("click", () => {
 
 /* ----- équilibre : puissance de la carte comparée à ce que son coût permet (calibré sur les cartes du jeu) ----- */
 const ORDRE_R = Object.fromEntries(R.RARETES.map(r => [r.id, r.ordre]));
-const valeurEffet = (t = {}) => (t.degatsFront || 0) + (t.degatsTous || 0) * 1.6 + (t.heros || 0) * .7 + (t.soinAllies || 0) * .7 + (t.soinHeros || 0) * .5 + (t.pioche || 0) * 1.5 + (t.bannir ? 6 : 0);
+const valeurEffet = (t = {}) => (t.degatsFront || 0) + (t.degatsTous || 0) * 1.6 + (t.heros || 0) * .7 + (t.soinAllies || 0) * .7 + (t.soinHeros || 0) * .5 + (t.pioche || 0) * 1.5 + (t.bannir ? 6 : 0) + (t.gelerTous ? 3.5 : t.geler ? 1.5 : 0);
 function ecartEquilibre(c, k){
   let p = (k.pacifiste ? 0 : +c.attaque || 0) + (+c.defense || 0);
-  p += (k.charge ? 1.5 : 0) + (k.percee ? 1 : 0) + (k.volVie ? 1.5 : 0) + (k.epines || 0);
+  p += (k.charge ? 1.5 : 0) + (k.percee ? 1 : 0) + (k.volVie ? 1.5 : 0) + (k.epines || 0) + (k.froid || 0) * 1.5;
   if(k.aura) p += ((k.aura.atk || 0) + (k.aura.def || 0)) * 1.5;
   if(k.soutien) p += (k.soutien.atk || 0) + (k.soutien.def || 0);
   p += valeurEffet(k.entree) + valeurEffet(k.chaqueTour) * 2 + valeurEffet(k.dernierSouffle) * .7;

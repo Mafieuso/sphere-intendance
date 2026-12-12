@@ -303,11 +303,12 @@ function pion(c, cote){
     ${BONUS_FIN[c.finition] ? `<span class="pion-fin" title="${nomFin(c.finition)} : ${texteFin(c.finition)}">✦</span>` : ""}
     <span class="pion-atk ${etatAtk}">${c.attaque}</span>
     <span class="pion-def ${etatDef}">${c.defense}</span>
-    <span class="pion-etats">${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}${AURA_IDS.has(c.id) ? '<i title="Répand une aura sur la table">✺</i>' : ""}</span>
+    <span class="pion-etats">${c.gel ? '<i title="Gelé : ne frappera pas à son prochain tour">❄</i>' : ""}${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}${AURA_IDS.has(c.id) ? '<i title="Répand une aura sur la table">✺</i>' : ""}</span>
     ${cote === "moi" && c.sacrifice?.length && P.actif === "moi" ? `<button class="pion-sacrifice" title="Sacrifier pour renforcer une carte Spade">✝</button>` : ""}
     ${cote === "moi" && c.rang === 0 && c.attaques === 0 && P.actif === "moi" && !P.fini ? `<span class="pion-zzz" title="Vient d'arriver : frappera à la fin de ton prochain tour">z<small>z</small></span>` : ""}`;
   if(c.rang > 0) el.classList.add("renfort");
   if(c.glitch) el.classList.add("glitch");
+  if(c.gel) el.classList.add("gele");
   if(c.eveille) el.classList.add("xelor-eveil");
   return el;
 }

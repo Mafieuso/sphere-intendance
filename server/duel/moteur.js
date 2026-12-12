@@ -64,7 +64,9 @@ const commence = (c, debut) => !!c && c.id.startsWith(debut);
 /* Effets réutilisables des cartes (champ « kit » du catalogue) :
    charge, percee, volVie, epines: n, aura: { faction, atk, def }, soutien: { atk, def } (depuis l'arrière de sa colonne),
    pacifiste (ne frappe jamais),
-   entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche, bannir } */
+   entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche, bannir, geler, gelerTous }
+   froid: n (passif) → les cartes adverses de sa colonne perdent n d'attaque.
+   Une carte gelée saute sa prochaine attaque. */
 const kit = (c) => c?.kit || {};
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
@@ -185,6 +187,9 @@ function effetKit(e, cote, c, ef, quoi){
       avancer(e);
     }
   }
+  const geler = (x) => { if(x && !(est(x, "xelor-mordriss") && x.eveille)){ x.gel = 1; return true; } return false; };
+  if(ef.geler){ const f = avant(A, c.ligne); if(geler(f)) faits.push(`${f.nom} est gelé`); }
+  if(ef.gelerTous && A.terrain.length){ A.terrain.forEach(geler); faits.push("toutes les cartes adverses sont gelées"); }
   if(ef.degatsFront){ const f = avant(A, c.ligne); if(f){ infliger(e, ad, f, ef.degatsFront, { source: c, coteSource: cote }); faits.push(`${ef.degatsFront} dégâts à ${f.nom}`); } }
   if(ef.degatsTous && A.terrain.length){ for(const x of [...A.terrain]) infliger(e, ad, x, ef.degatsTous, { source: c, coteSource: cote }); faits.push(`${ef.degatsTous} dégât${ef.degatsTous > 1 ? "s" : ""} à chaque carte adverse`); }
   if(ef.heros){ blesserHeros(e, ad, ef.heros); faits.push(`${ef.heros} dégâts à ${A.nom}`); }
@@ -207,6 +212,8 @@ export function attaqueDe(e, cote, c){
   if(c.faction === "spade") a += 2 * J.terrain.filter(x => x !== c && est(x, "voxaris-zogratis")).length;
   if(c.faction === "clover") a += J.terrain.filter(x => est(x, "charles-kira-clover")).length;
   a += bonusKit(J, c, "atk");
+  /* Froid : les cartes adverses de la même colonne refroidissent celle-ci */
+  for(const x of e.joueurs[autre(cote)].terrain) if(x.ligne === c.ligne && !x.glitch) a -= kit(x).froid || 0;
   return Math.max(0, a);
 }
 
@@ -778,7 +785,10 @@ function debutTour(e, cote){
     if(!x.glitch) eveilXelor(e, cote, x);
   }
   for(const x of [...J.terrain]) if(!x.glitch) effetKit(e, cote, x, kit(x).chaqueTour, "Début de tour");
-  for(const x of J.terrain) x.attaques = 1;
+  for(const x of J.terrain){
+    x.attaques = 1;
+    if(x.gel > 0){ x.gel--; x.attaques = 0; noter(e, `${x.nom} est gelé et ne frappera pas ce tour.`, { cote, type: "effet", uid: x.uid }); }
+  }
   piocher(e, cote);
   resoudreMorts(e);
 }
@@ -813,7 +823,7 @@ export function vue(e, pour = "j"){
     uid: c.uid, id: c.id, nom: c.nom, faction: c.faction, rarete: c.rarete, image: c.image, magie: c.magie, finition: c.finition || "normale",
     ligne: c.ligne, rang: c.rang, base: { attaque: c.attaque, defense: c.defense },
     attaque: attaqueDe(e, cote, c), defense: defenseDe(e, cote, c), defenseMax: defenseMaxDe(e, cote, c),
-    blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques, glitch: c.glitch || 0, eveille: !!c.eveille,
+    blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques, gel: c.gel || 0, glitch: c.glitch || 0, eveille: !!c.eveille,
     sacrifice: cote === pour ? ciblesSacrifice(e, cote, c) : []
   });
   const soutien = (visible) => (s) => s.cache && !visible
