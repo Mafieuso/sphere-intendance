@@ -19,6 +19,8 @@
     <div class="eventail" id="eventail"></div>
   </section>
 
+  <section class="banniere-champion cache" id="champion"></section>
+
   <section class="aujourdhui cache" id="aujourdhui"></section>
 
   <div class="fil-direct" id="fil-direct"><span class="fil-label"><i></i>EN DIRECT</span><div class="fil-piste"><div class="fil-defile" id="fil-defile"></div></div></div>
@@ -89,7 +91,7 @@
 </main>
 
 <script type="module">
-import { initPage, obtenirRegles, api, yulles, echapper, toast, animerEntrees, ilYa } from "/assets/js/api.js";
+import { initPage, obtenirRegles, api, yulles, echapper, toast, animerEntrees, ilYa, obtenirChampion } from "/assets/js/api.js";
 import { creerCarte, agrandir } from "/assets/js/carte.js";
 
 const moi = await initPage({ actif: "accueil" });
@@ -196,6 +198,7 @@ async function chargerFil(){
     if(e.type === "tirage") return `✦ <b>${echapper(e.joueur)}</b> a tiré ${carte}`;
     if(e.type === "pioche") return `🔮 <b>${echapper(e.joueur)}</b> a pioché ${carte} grâce au destin`;
     if(e.type === "fabrication") return `⚒ <b>${echapper(e.joueur)}</b> a fabriqué ${carte}`;
+    if(e.type === "champion") return `♛ <b>${echapper(e.joueur)}</b> a vaincu le Champion <b>${echapper(e.avec)}</b> et lui a volé <b style="color:#39ff6a">Xelor Mordriss</b> !`;
     if(e.type === "echange") return `⇄ <b>${echapper(e.joueur)}</b> et <b>${echapper(e.avec)}</b> ont échangé ${e.nombre} carte${e.nombre > 1 ? "s" : ""}`;
     return "";
   };
@@ -205,6 +208,18 @@ async function chargerFil(){
   d.style.animationDuration = `${Math.max(30, fil.length * 7)}s`;
 }
 chargerFil(); setInterval(chargerFil, 60000);
+
+/* le Champion de Yügen : celui qui détient Xelor Mordriss */
+obtenirChampion().then(ch => {
+  if(!ch) return;
+  const z = document.getElementById("champion");
+  const estMoi = moi?.steamId === ch.steamId;
+  z.innerHTML = `<div class="champion-couronne">♛</div>
+    <div class="champion-texte"><span class="champion-sur">Champion de Yügen</span><h2>${echapper(ch.nom)}</h2>
+      <p>${estMoi ? "C'est toi. Tu détiens <b>Xelor Mordriss</b> : chaque joueur qui te bat pendant que tu le joues te le vole." : `Détient <b>Xelor Mordriss</b>. Bats-le en duel pendant qu'il le joue et la carte est à toi.`}${ch.defenses ? ` <span class="pale">${ch.defenses} défense${ch.defenses > 1 ? "s" : ""} réussie${ch.defenses > 1 ? "s" : ""}.</span>` : ""}</p></div>
+    <div class="champion-actions"><a class="btn sec" href="/profil?id=${ch.steamId}">Voir son grimoire</a>${estMoi ? "" : `<a class="btn" href="/duel">⚔ Le défier</a>`}</div>`;
+  z.classList.remove("cache");
+});
 </script>
 </body>
 </html>

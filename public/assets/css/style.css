@@ -2282,3 +2282,43 @@ html.reduit .entete-ic{ animation: none; }
 html.coquille, html.coquille body{ margin: 0; height: 100%; overflow: hidden; background: #0b0a0f; }
 html.coquille body > :not(#cadre-site){ display: none !important; }
 #cadre-site{ position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0b0a0f; }
+/* Magies : tours restants et effet de pose */
+.soutien-tours{ position: absolute; top: 4cqw; right: 5cqw; font: 900 12cqw/1 "Cinzel"; font-style: normal; color: #fff; padding: 2cqw 4cqw; border-radius: 99px;
+  background: #0b0a0fd9; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ec) 70%, #fff), 0 0 6cqw var(--ec); }
+.table .case.pose-magie{ overflow: visible; }
+.table .case.pose-magie::before{ content: ""; position: absolute; inset: -40%; z-index: 5; pointer-events: none; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, var(--pc) 0 4deg, transparent 4deg 16deg);
+  -webkit-mask: radial-gradient(circle, transparent 38%, #000 40% 46%, transparent 48% 58%, #000 60% 62%, transparent 64%);
+  mask: radial-gradient(circle, transparent 38%, #000 40% 46%, transparent 48% 58%, #000 60% 62%, transparent 64%);
+  filter: drop-shadow(0 0 6px var(--pc)); animation: pose-magie-cercle 1.2s cubic-bezier(.2,.8,.2,1) forwards; }
+.table .case.pose-magie::after{ content: ""; position: absolute; inset: -10%; z-index: 4; pointer-events: none; border-radius: 12%;
+  background: radial-gradient(circle, #fff 0%, var(--pc) 30%, transparent 70%); mix-blend-mode: screen; animation: pose-magie-flash .9s ease-out forwards; }
+.table .case.pose-magie .soutien{ animation: pose-magie-carte .8s cubic-bezier(.2,1.6,.4,1); }
+@keyframes pose-magie-cercle{ from{ transform: scale(.2) rotate(0); opacity: 0; } 25%{ opacity: 1; } to{ transform: scale(1.15) rotate(140deg); opacity: 0; } }
+@keyframes pose-magie-flash{ from{ opacity: .95; transform: scale(.6); } to{ opacity: 0; transform: scale(1.4); } }
+@keyframes pose-magie-carte{ from{ transform: scale(1.5) rotate(-8deg); filter: brightness(3); } }
+html.reduit .table .case.pose-magie::before, html.reduit .table .case.pose-magie::after{ animation: none; display: none; }
+/* ---------- le Champion (détenteur de Xelor Mordriss) ---------- */
+.titre-champion{ display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 9px; border-radius: 99px; vertical-align: middle;
+  font: 800 .66rem "Cinzel"; letter-spacing: .08em; text-transform: uppercase; color: #2a1c08; background: var(--metal-or);
+  box-shadow: 0 0 0 1px #0b0a0f, 0 0 14px #ffd47a88; animation: champion-luit 2.6s ease-in-out infinite; }
+@keyframes champion-luit{ 50%{ box-shadow: 0 0 0 1px #0b0a0f, 0 0 24px #ffd47acc; } }
+.banniere-champion{ position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 22px; margin: 0 0 28px; padding: 22px 28px; border-radius: 16px; overflow: hidden;
+  border: 1px solid #ffd47a88; background: radial-gradient(120% 160% at 0% 50%, #ffd47a26, transparent 55%), radial-gradient(80% 140% at 100% 50%, #39ff6a14, transparent 60%), linear-gradient(90deg, #1b1408f2, #0e0c13f2);
+  box-shadow: 0 0 40px #ffd47a22, 0 20px 50px #000a; }
+.banniere-champion::after{ content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 40%, #ffe7a322 50%, transparent 60%); background-size: 250% 100%; animation: reflet-bandeau 5s linear infinite; }
+.champion-couronne{ font-size: 3.4rem; line-height: 1; color: #ffd47a; text-shadow: 0 0 24px #ffd47a, 0 3px 0 #000; animation: entete-ic-flotte 4s ease-in-out infinite; }
+.champion-sur{ font: 800 .72rem "Cinzel"; letter-spacing: .3em; text-transform: uppercase; color: #39ff6a; }
+.champion-texte h2{ margin: 2px 0 4px; font-family: "Cinzel Decorative", "Cinzel"; font-size: 1.9rem; background: var(--metal-or); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.champion-texte p{ margin: 0; color: #d9cfbb; }
+.champion-actions{ display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px){ .banniere-champion{ grid-template-columns: 1fr; text-align: center; } .champion-actions{ justify-content: center; } }
+.profil-champion{ margin: 2px 0 8px; color: #ffd47a; font-family: "Cinzel"; text-shadow: 0 0 12px #ffd47a66; }
+.couronne-champion{ color: #ffd47a; text-shadow: 0 0 8px #ffd47a; }
+.avatar-bouton.est-champion .avatar{ box-shadow: 0 0 0 2px #0b0a0f, 0 0 0 3px #ffd47a, 0 0 16px #ffd47a; }
+.avatar-bouton.est-champion::before{ content: "♛"; position: absolute; top: -9px; left: 10px; font-size: .8rem; color: #ffd47a; text-shadow: 0 0 6px #ffd47a; }
+.avatar-bouton{ position: relative; }
+.fin-vol{ border-color: #ffd47a !important; background: radial-gradient(circle at 50% 0%, #ffd47a33, #0b0a0f) !important; }
+.fin-vol .fin-xelor-titre{ color: #ffd47a !important; }
+.fin-vol.perdu{ border-color: #ff4d5e !important; background: radial-gradient(circle at 50% 0%, #ff4d5e2a, #0b0a0f) !important; }
+.fin-vol.perdu .fin-xelor-titre{ color: #ff8a95 !important; }

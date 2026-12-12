@@ -8,6 +8,7 @@ import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValid
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
+import { volerXelor, defenseReussie, XELOR } from "../champion.js";
 
 export const RANGS_CLASSE = [
   { min: 0, nom: "Bronze", icone: "🜃", couleur: "#c0814a" },
@@ -45,7 +46,9 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
   const lancerChrono = (e, etapes = 0, extra = 0) => { e.limiteTour = Date.now() + DUREE_TOUR + MARGE + etapes * PAR_ETAPE + extra; };
   const vueJcj = (m, cote) => ({ ...vue(m.e, cote), mode: m.mode, seq: m.e.seq || 0,
     resteMs: m.e.actif === cote && !m.e.fini && m.e.limiteTour ? Math.max(0, Math.min(DUREE_TOUR, m.e.limiteTour - MARGE - Date.now())) : null,
-    coteAdv: m.cotes?.[autre(cote)] ?? null });
+    coteAdv: m.cotes?.[autre(cote)] ?? null,
+    /* le Champion joue Xelor : son adversaire le sait, et sait ce qu'il risque de gagner */
+    championAdv: !!m.xelor?.[autre(cote)], championMoi: !!m.xelor?.[cote] });
   const coteDe = (m, steamId) => m.a === steamId ? "j" : m.b === steamId ? "ia" : null;
   const classeDe = (j) => j.classe || { elo: COTE_DEPART, joues: 0, gagnes: 0, serie: 0, pic: COTE_DEPART };
 
@@ -130,6 +133,15 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         return { gagne, poussiere, limite, serie: s.serie, classe, notifs, xelor, joueur: joueurPublic(j), restantes: Math.max(0, PARTIES_RECOMPENSEES - s.recompensees) };
       });
     }
+    /* Le Champion battu (même par abandon) alors qu'il jouait Xelor : la carte change de main */
+    const perdant = e.gagnant ? autre(e.gagnant) : null;
+    if(perdant && m.xelor?.[perdant]){
+      const vol = await volerXelor({ col, obtenirJoueur, sousVerrou }, ids[perdant], ids[e.gagnant]);
+      if(vol){
+        e.recompenses[e.gagnant].vol = { gagne: true, finition: vol.finition, de: vol.nomP };
+        e.recompenses[perdant].vol = { perdu: true, par: vol.nomG };
+      }
+    }else if(e.gagnant && m.xelor?.[e.gagnant]) await defenseReussie(col, ids[e.gagnant]);
   }
 
   /* Deux joueurs compatibles dans la file : la partie commence. */
@@ -170,6 +182,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     lancerChrono(e, 0, LECTURE_REGLES);
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const m = { _id: id, e, a: premier._id, b: second._id, mode: A.mode, cree: Date.now(),
+      xelor: { j: (premier.ids || []).includes(XELOR), ia: (second.ids || []).includes(XELOR) },
       initiation: { j: premier.initiation, ia: second.initiation },
       cotes: A.mode === "classe" ? { j: premier.elo, ia: second.elo } : null };
     await col("jcj").put(m);

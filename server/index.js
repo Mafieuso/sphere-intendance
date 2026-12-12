@@ -14,6 +14,7 @@ import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
+import { championActuel } from "./champion.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
   JEU, RARETES, FACTIONS, FINITIONS, BOOSTER, GRANDES, PRIX_DEFAUT,
@@ -151,6 +152,9 @@ app.get("/img/site/:nom", asyncRoute(async (req, res) => {
   res.set("Content-Type", img.type);
   res.send(Buffer.from(img.data, "base64"));
 }));
+
+/* Le Champion (détenteur de Xelor Mordriss), affiché à tous. */
+app.get("/api/champion", asyncRoute(async (req, res) => { res.json(await championActuel(col)); }));
 
 /* Booster de démonstration : même tirage que les vrais, rien n'est enregistré. */
 let demoCompteur = new Map();
@@ -718,14 +722,16 @@ export async function demarrer(){
     majTextes++;
   }
   if(majTextes) console.log(`Catalogue : textes mis à jour sur ${majTextes} carte(s).`);
-  /* Xelor Mordriss, la carte Hacker du propriétaire : remise une fois, en finition Obsidienne. */
-  for(const id of proprietaires()){
+  /* Xelor Mordriss, la carte Hacker du propriétaire : remise une seule fois dans l'histoire du site
+     (ensuite elle se gagne en battant le Champion : on ne la redonne jamais). */
+  if(!(await col("reglages").get("xelor-remis"))) for(const id of proprietaires()){
     const j = await col("joueurs").get(id);
     if(!j || Object.keys(j.collection || {}).some(k => k.startsWith("xelor-mordriss|"))) continue;
     j.collection = { ...(j.collection || {}), "xelor-mordriss|obsidienne": 1 };
     await col("joueurs").put(j);
     console.log("Xelor Mordriss remis au propriétaire.");
   }
+  if(!(await col("reglages").get("xelor-remis"))) await col("reglages").put({ _id: "xelor-remis", le: Date.now() });
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
 }

@@ -246,7 +246,7 @@ function montrerRegles(){
       <li><b>⚔ Les frappes :</b> à la fin de ton tour, seul le personnage au front de chaque colonne frappe. Il touche le front d'en face, ou directement l'adversaire si la colonne d'en face est vide. Un personnage frappe à partir du tour suivant sa pose.</li>
       <li><b>✦ Les finitions :</b> tes cartes jouent avec ta meilleure finition. Holo +1 ⚔, Holo inversé +1 🛡, Arc-en-ciel +1/+1, Or +2 ⚔ +1 🛡, Obsidienne +2/+2.</li>
       <li><b>⇡ Les renforts :</b> un personnage posé derrière le front avance dès que celui de devant tombe.</li>
-      <li><b>✦ Magies et Lieux :</b> ils se posent derrière et restent en jeu. Une Magie renforce ton front ou affaiblit celui d'en face dans sa colonne ; un Lieu renforce toute ta faction.</li>
+      <li><b>✦ Magies et Lieux :</b> ils se posent derrière. Une Magie agit pendant 2 de tes tours puis se dissipe : elle renforce ton front ou affaiblit celui d'en face dans sa colonne ; un Lieu renforce toute ta faction.</li>
       <li><b>⚑ Les bannières :</b> une colonne Neutre accepte tout. Une colonne Spade ou Clover n'accepte que les Magies et les cartes de sa faction, qui y gagnent +1 ⚔ et +1 🛡. Les créatures ne vont qu'en colonne Neutre.</li>
       <li><b>⏳ Le temps :</b> <b>15 secondes</b> par tour. À zéro, ton tour se termine tout seul.</li>
       <li><b>👁 Lire une carte :</b> survole-la pour la voir en grand et savoir ce qu'elle fera, ou clic droit pour l'agrandir.</li>
@@ -271,6 +271,7 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   $("plateau").classList.remove("cache");
   document.querySelector(".fin-duel")?.remove();
   oublierBulles();
+  soutiensVus = { moi: null, adv: null };
   P = partie;
   ambiance("duel");
   if(partie.resteMs != null){ tourChrono = partie.tour; finChrono = Date.now() + partie.resteMs; }
@@ -278,6 +279,8 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   dessiner();
   scrollTo({ top: 0 });
   if(nouvelle) montrerRegles();
+  if(nouvelle && partie.championAdv) setTimeout(() => banniere("♛ Tu affrontes le Champion : bats-le et Xelor Mordriss est à toi", "adv", "#ffd47a"), 400);
+  if(nouvelle && partie.championMoi) setTimeout(() => banniere("♛ Tu es le Champion : si tu perds, Xelor Mordriss change de main", "moi", "#ffd47a"), 400);
 }
 
 /* bonus de duel des finitions (identique au serveur) */
@@ -331,7 +334,7 @@ function soutienEl(s, cote){
   el.title = `${s.nom}${s.effet ? " : " + s.effet : s.type === "lieu" ? " : renforce ta faction" : ""} (clic droit : voir la carte)`;
   const image = s.image || parId[s.id]?.image;
   if(image) el.classList.add("avec-image");
-  el.innerHTML = `${image ? `<img class="soutien-img" src="${echapper(image)}" alt="" draggable="false"${styleCadrage(parId[s.id]?.cadrage)}>` : ""}<span class="soutien-sym">${s.type === "lieu" ? "⌂" : elem?.symbole || "✦"}</span><b class="soutien-nom">${echapper(s.nom.replace(/^Magie (de l'|de |du |des )/i, ""))}</b>`;
+  el.innerHTML = `${image ? `<img class="soutien-img" src="${echapper(image)}" alt="" draggable="false"${styleCadrage(parId[s.id]?.cadrage)}>` : ""}<span class="soutien-sym">${s.type === "lieu" ? "⌂" : elem?.symbole || "✦"}</span><b class="soutien-nom">${echapper(s.nom.replace(/^Magie (de l'|de |du |des )/i, ""))}</b>${s.type === "magie" && s.tours ? `<i class="soutien-tours" title="Se dissipe dans ${s.tours} tour${s.tours > 1 ? "s" : ""}">⏳${s.tours}</i>` : ""}`;
   return el;
 }
 
@@ -341,7 +344,7 @@ function dessinerCamp(cote){
   const J = cote === "moi" ? P.moi : P.adversaire;
   const s = cote === "moi" ? "moi" : "adv";
   const faction = cote === "moi" ? (P.factionMoi || "clover") : (P.factionAdv || "spade");
-  $(`nom-${s}`).textContent = J.nom;
+  $(`nom-${s}`).innerHTML = `${(s === "adv" ? P.championAdv : P.championMoi) ? '<span class="couronne-champion" title="Champion : joue Xelor Mordriss">♛</span> ' : ""}${echapper(J.nom)}`;
   $(`pv-${s}`).innerHTML = `<i>♥</i>${Math.max(0, J.pv)}`;
   $(`pv-${s}`).classList.toggle("bas", J.pv <= 8);
   $(`heros-${s}`).style.setProperty("--fc", fac(faction).couleur);
@@ -362,6 +365,7 @@ function dessinerCamp(cote){
   zone.style.background = couleurs.length ? couleurs.map((c, i) => `radial-gradient(60% 90% at ${25 + (i * 50 / Math.max(1, couleurs.length - 1 || 1)) % 100}% ${s === "moi" ? "100%" : "0%"}, ${c}40, transparent 70%)`).join(",") : "none";
   zone.classList.toggle("active", couleurs.length > 0);
 
+  const vus = soutiensVus[s], neufs = new Set();
   for(let l = 0; l < 3; l++) for(let r = 0; r < 3; r++){
     const caseEl = caseDe(s, l, r);
     caseEl.innerHTML = "";
@@ -369,8 +373,28 @@ function dessinerCamp(cote){
     const c = J.terrain.find(x => x.ligne === l && x.rang === r);
     const so = J.soutiens.find(x => x.ligne === l && x.rang === r);
     if(c) caseEl.append(pion(c, cote));
-    else if(so) caseEl.append(soutienEl(so, s));
+    else if(so){
+      caseEl.append(soutienEl(so, s));
+      const cle = `${l}|${r}|${so.id || "?"}`;
+      neufs.add(cle);
+      if(vus && !vus.has(cle) && so.type === "magie") effetPoseMagie(caseEl, so);
+    }
   }
+  soutiensVus[s] = neufs;
+}
+/* Pose d'une Magie : cercle runique, éclat de la couleur de l'élément, son */
+let soutiensVus = { moi: null, adv: null };
+function effetPoseMagie(caseEl, so){
+  const el = so.cache ? null : R.ELEMENTS?.find(x => x.id === so.element);
+  const c = el?.couleur || "#b98cff";
+  caseEl.style.setProperty("--pc", c);
+  caseEl.classList.remove("pose-magie"); void caseEl.offsetWidth; caseEl.classList.add("pose-magie");
+  setTimeout(() => caseEl.classList.remove("pose-magie"), 1300);
+  requestAnimationFrame(() => {
+    const [x, y] = centre(caseEl);
+    explosion(x, y, { couleurs: [c, "#fff", "#ffe7a3"], nombre: 34, force: 5, taille: 2.4 });
+  });
+  ui.mystere?.();
 }
 
 function dessinerBannieres(){
@@ -555,7 +579,7 @@ function ficheMain(c){
       }else lignes.push(ligneFiche(ban, `derrière la ${nomCol(l)}`));
     }
   }
-  if(t === "magie" && c.effet) lignes.unshift(ligneFiche("✦", `Tant qu'elle reste en jeu : ${c.effet}`));
+  if(t === "magie" && c.effet) lignes.unshift(ligneFiche("✦", `Pendant 2 tours : ${c.effet}`));
   if(t === "lieu"){
     const actuel = P.moi.soutiens.find(x => x.type === "lieu");
     lignes.unshift(ligneFiche("⌂", `Renforce toutes tes cartes ${fac(c.faction).nom}.${actuel ? ` Remplacera <b>${echapper(actuel.nom)}</b>.` : ""}`));
@@ -932,6 +956,8 @@ function finDuel(partie, rec){
       ${partie.hacker && !gagne && rec.classe ? `<span class="pale">Un Hacker était dans la partie : aucun point perdu.</span>` : ""}
       ${gagne && rec.serie > 1 ? `<span class="pale">Série de ${rec.serie} victoires !</span>` : ""}
       ${rec.poussiere && rec.restantes != null ? `<span class="pale petit-texte">Encore ${rec.restantes} duel${rec.restantes > 1 ? "s" : ""} récompensé${rec.restantes > 1 ? "s" : ""} aujourd'hui.</span>` : ""}</div>` : ""}
+    ${rec?.vol?.gagne ? `<div class="fin-xelor fin-vol"><span class="fin-xelor-titre">♛ Tu es le nouveau Champion</span><span>Tu as volé <b>Xelor Mordriss</b> à ${echapper(rec.vol.de)} : il est dans ta collection et dans ton deck.</span></div>` : ""}
+    ${rec?.vol?.perdu ? `<div class="fin-xelor fin-vol perdu"><span class="fin-xelor-titre">♛ Ton titre est tombé</span><span>${echapper(rec.vol.par)} t'a volé <b>Xelor Mordriss</b>. Reprends-le en le battant à son tour.</span></div>` : ""}
     ${partie.xelorVaincu === "moi" ? `<div class="fin-xelor"><span class="fin-xelor-titre">⌬ Xelor Mordriss est vaincu</span>
       <span>Badge exclusif obtenu : <b>⌬ Débogueur</b></span>
       ${rec?.xelor?.boosters ? `<span><b class="or">+${rec.xelor.boosters} boosters</b> · <b class="or">+${rec.xelor.poussiere} ✧</b> · <b class="vert">+${rec.xelor.points} points</b></span>` : ""}</div>` : ""}

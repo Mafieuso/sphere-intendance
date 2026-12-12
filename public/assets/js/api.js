@@ -62,6 +62,11 @@ export async function obtenirRegles(){
   return regles;
 }
 
+/* Le Champion (détenteur de Xelor Mordriss) : demandé une fois par page */
+let champ = null;
+export const obtenirChampion = () => champ ||= api("/api/champion").catch(() => null);
+export const marqueChampion = (steamId, ch) => ch && steamId && ch.steamId === steamId ? `<span class="titre-champion" title="Détient Xelor Mordriss">♛ Champion</span>` : "";
+
 export const yulles = (n) => `${Number(n || 0).toLocaleString("fr-FR")} Yulles`;
 
 export function toast(message, estErreur = false){
@@ -131,6 +136,7 @@ export async function initPage({ actif, exige } = {}){
     </div>`;
   document.body.prepend(nav);
   nav.querySelector("#deco")?.addEventListener("click", deconnecter);
+  if(moi) obtenirChampion().then(ch => { if(ch?.steamId === moi.steamId) nav.querySelector(".avatar-bouton")?.classList.add("est-champion"); });
   nav.querySelector(".burger").addEventListener("click", () => nav.classList.toggle("ouvert"));
   const menu = nav.querySelector(".menu-compte");
   menu?.querySelector(".avatar-bouton").addEventListener("click", (e) => { e.stopPropagation(); menu.classList.toggle("ouvert"); });

@@ -7,7 +7,8 @@
    - Seul le personnage à l'avant d'une colonne frappe, à la fin du tour de son joueur :
      il frappe le personnage à l'avant de la colonne d'en face, ou le joueur si elle est vide.
    - Quand l'avant meurt, le personnage suivant de la colonne avance.
-   - Magies et Lieux se posent derrière (rangs 1 et 2) et agissent tant qu'ils restent en jeu :
+   - Magies et Lieux se posent derrière (rangs 1 et 2). Une Magie se dissipe au début du 2e tour suivant
+     de son propriétaire (elle agit donc pendant deux de ses tours) ; un Lieu reste. Ils agissent tant qu'ils sont en jeu :
      une Magie renforce l'avant de sa colonne ou affaiblit l'avant d'en face, un Lieu renforce sa faction.
    - 25 points de vie, deck de 20, mana +1 par tour (10 au plus), fatigue quand la pioche est vide. */
 import { RARETES } from "../regles.js";
@@ -451,7 +452,7 @@ function poserSoutien(e, cote, carte, ligne, rang){
     noter(e, `${J.nom} installe le lieu ${carte.nom}.`, { cote, type: "lieu", ligne, rang });
     return;
   }
-  const s = { ...carte, ligne, rang, cache: carte.id === "magie-piege" };
+  const s = { ...carte, ligne, rang, cache: carte.id === "magie-piege", tours: DUREE_MAGIE };
   J.soutiens.push(s);
   if(s.cache) noter(e, `${J.nom} pose une carte face cachée…`, { cote, type: "secret", ligne, rang });
   else noter(e, `${J.nom} pose ${carte.nom} derrière sa colonne ${ligne + 1}.`, { cote, type: "magie", element: carte.element, ligne, rang });
@@ -765,6 +766,7 @@ export function sacrifier(e, cote, uid, cibleUid){
 }
 
 /* ---------- tours ---------- */
+export const DUREE_MAGIE = 2;
 function debutTour(e, cote){
   const J = e.joueurs[cote], ad = autre(cote);
   J.manaMax = Math.min(LIMITES.mana, J.manaMax + 1);
@@ -778,6 +780,14 @@ function debutTour(e, cote){
   for(const m of J.soutiens.filter(s => s.id === "magie-eau")){
     const f = avant(J, m.ligne);
     if(f && f.blessures > 0){ f.blessures = Math.max(0, f.blessures - 2); noter(e, `Marée apaisante : ${f.nom} est soigné.`, { cote, type: "effet", uid: f.uid }); }
+  }
+  /* les Magies s'usent : au bout de deux tours de leur propriétaire, elles se dissipent */
+  for(const m of J.soutiens.filter(s => s.type === "magie" && s.tours != null)){
+    m.tours--;
+    if(m.tours > 0) continue;
+    J.soutiens = J.soutiens.filter(x => x !== m);
+    J.cimetiere.push(m.id);
+    noter(e, `${m.cache ? "La carte face cachée de " + J.nom : m.nom} se dissipe.`, { cote, type: "dissipe", element: m.element, ligne: m.ligne, rang: m.rang });
   }
   for(const x of [...J.terrain]) if(est(x, "xelor-mordriss") && x.glitch > 0){
     x.glitch--;
@@ -828,7 +838,7 @@ export function vue(e, pour = "j"){
   });
   const soutien = (visible) => (s) => s.cache && !visible
     ? { cache: true, ligne: s.ligne, rang: s.rang, type: "magie" }
-    : { id: s.id, nom: s.nom, type: s.type, element: s.element, faction: s.faction, rarete: s.rarete, image: s.image, ligne: s.ligne, rang: s.rang, cache: !!s.cache, effet: EFFETS_MAGIE[s.id]?.texte || null };
+    : { id: s.id, nom: s.nom, type: s.type, element: s.element, faction: s.faction, rarete: s.rarete, image: s.image, ligne: s.ligne, rang: s.rang, cache: !!s.cache, tours: s.tours ?? null, effet: EFFETS_MAGIE[s.id]?.texte || null };
   const auras = (K) => [...K.terrain.filter(c => AURAS[c.id]).map(c => ({ id: c.id, ...AURAS[c.id] })),
     ...(K.lieu ? [{ id: K.lieu.id, nom: K.lieu.nom, couleur: K.lieu.faction === "spade" ? "#b3122e" : K.lieu.faction === "clover" ? "#3fbf7f" : "#c9b27c", lieu: true }] : [])];
   const J = e.joueurs[pour], A = e.joueurs[ad];

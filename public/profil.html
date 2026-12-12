@@ -11,11 +11,12 @@
   <p class="pale centre">Chargement du profil…</p>
 </main>
 <script type="module">
-import { initPage, obtenirRegles, api, toast, echapper, afficherNotifs } from "/assets/js/api.js";
+import { initPage, obtenirRegles, api, toast, echapper, afficherNotifs, obtenirChampion } from "/assets/js/api.js";
 import { creerCarte, agrandir } from "/assets/js/carte.js";
 import { ui } from "/assets/js/audio.js";
 
 const moi = await initPage({ actif: "profil" });
+const CH = await obtenirChampion();
 const R = await obtenirRegles();
 const id = new URLSearchParams(location.search).get("id") || moi?.steamId;
 const page = document.getElementById("page");
@@ -38,6 +39,7 @@ page.innerHTML = `
     <div class="profil-id">
       <span class="sur-titre">${estMoi ? "Ton grimoire" : "Grimoire de"}</span>
       <h1>${echapper(p.nom)}</h1>
+      ${CH?.steamId === p.steamId ? `<p class="profil-champion">♛ <b>Champion de Yügen</b> · détient Xelor Mordriss${CH.defenses ? ` · ${CH.defenses} défense${CH.defenses > 1 ? "s" : ""} réussie${CH.defenses > 1 ? "s" : ""}` : ""}</p>` : ""}
       <p class="pale">Collectionneur depuis ${depuis} · ${obtenus.length} badge${obtenus.length > 1 ? "s" : ""} sur ${p.badges.length}</p>
       <div class="profil-actions">
         ${!estMoi && moi ? `<a class="btn" href="/echanges?avec=${p.steamId}">⇄ Proposer un échange</a>` : ""}
