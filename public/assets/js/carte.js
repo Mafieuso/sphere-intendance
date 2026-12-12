@@ -32,7 +32,7 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
   const symbole = element?.symbole || faction.embleme;
 
   const el = document.createElement("div");
-  el.className = `carte avec-cadre t-${type} r-${rarete.id} f-${faction.id} fin-${finition}${absente ? " absente" : ""}`;
+  el.className = `carte avec-cadre t-${type} r-${rarete.id} f-${faction.id} fin-${finition}${c.edition ? " ed-" + c.edition : ""}${absente ? " absente" : ""}`;
   if(element) el.style.setProperty("--ec", element.couleur);
   el.style.setProperty("--rc", rarete.couleur);
   el.style.setProperty("--fc", faction.couleur);

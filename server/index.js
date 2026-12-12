@@ -398,6 +398,8 @@ function validerCarte(b, existante){
     citation: texte(b.citation, 140),
     serie: texte(b.serie, 60),
     actif: !!b.actif,
+    /* booster d'origine : vide = booster classique, sinon l'édition limitée (ex. noel-2026) */
+    ...(b.edition !== undefined ? { edition: b.edition === BOOSTER_NOEL.edition ? b.edition : null } : {}),
     ...(b.kit !== undefined ? { kit: type === "personnage" ? kitPropre(b.kit) : null } : {})
   }};
 }

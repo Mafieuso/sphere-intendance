@@ -22,10 +22,16 @@
   .pouvoirs .grille-k input, .pouvoirs .ligne-k input, .pouvoirs .ligne-k select{ padding: 4px 6px; }
   .pouvoirs .ligne-k{ display: grid; grid-template-columns: 1fr 1fr 70px 70px; gap: 8px; align-items: end; margin-top: 8px; font-size: .88rem; }
   .pouvoirs .ligne-k label{ margin: 0; font-size: .8rem; }
-  .jauge{ width: 300px; padding: 10px 12px; border-radius: 10px; background: #0005; border: 1px solid #ffffff1f; font-size: .88rem; }
-  .jauge-barre{ position: relative; height: 10px; border-radius: 6px; margin: 8px 0 6px; background: linear-gradient(90deg, #3f8cff, #4fc27f 35%, #4fc27f 62%, #ffb21f 75%, #ff2d55); }
+  .jauge-eq{ width: 300px; padding: 10px 12px; border-radius: 10px; background: #0005; border: 1px solid #ffffff1f; font-size: .88rem; }
+  .jauge-eq .jauge-barre{ position: relative; height: 10px; border-radius: 6px; margin: 8px 0 6px; background: linear-gradient(90deg, #3f8cff, #4fc27f 35%, #4fc27f 62%, #ffb21f 75%, #ff2d55); }
   .jauge-barre i{ position: absolute; top: -4px; width: 4px; height: 18px; border-radius: 2px; background: #fff; box-shadow: 0 0 6px #000; translate: -50% 0; transition: left .2s; }
-  .jauge.trop b{ color: #ff6b81; } .jauge.forte b{ color: #ffb21f; } .jauge.ok b{ color: #4fc27f; } .jauge.faible b{ color: #6fa8ff; }
+  .jauge-eq.trop b{ color: #ff6b81; } .jauge-eq.forte b{ color: #ffb21f; } .jauge-eq.ok b{ color: #4fc27f; } .jauge-eq.faible b{ color: #6fa8ff; }
+  .choix-booster-admin{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: #0005; border: 1px solid #ffffff1f; font-family: "Cinzel"; }
+  .choix-booster-admin button{ padding: 7px 14px; border-radius: 9px; border: 1px solid #ffffff2a; background: #0006; color: inherit; font: 700 .85rem "Cinzel"; cursor: pointer; }
+  .choix-booster-admin button.actif{ border-color: var(--or, #e9c46a); box-shadow: 0 0 14px #e9c46a55; }
+  .choix-booster-admin button[data-b="noel-2026"].actif{ border-color: #9fd8ff; box-shadow: 0 0 14px #7cc8ff77; }
+  .badge-booster{ display: inline-block; padding: 2px 9px; border-radius: 99px; font: 700 .72rem "Cinzel"; vertical-align: middle; background: #e9c46a22; color: #e9c46a; border: 1px solid #e9c46a55; }
+  .badge-booster.noel{ background: #7cc8ff22; color: #9fd8ff; border-color: #7cc8ff66; }
   .resume-k{ width: 300px; font-size: .85rem; color: #cfc6b0; }
 </style>
 </head>
@@ -41,10 +47,17 @@
   </div>
 
   <section data-p="cartes">
+    <div class="choix-booster-admin" id="booster-admin">
+      <span>Booster :</span>
+      <button type="button" data-b="tous" class="actif">Tous</button>
+      <button type="button" data-b="">Booster classique</button>
+      <button type="button" data-b="noel-2026">❄ Noël 2026</button>
+      <small class="pale" id="booster-compte"></small>
+    </div>
     <div class="editeur">
       <form class="panneau" id="form">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <h2 id="titre-form" style="margin:0">Nouvelle carte</h2>
+          <h2 style="margin:0"><span id="titre-form">Nouvelle carte</span> <span class="badge-booster" id="badge-form"></span></h2>
           <button type="button" class="btn sec petit" id="nouvelle">+ Nouvelle carte</button>
         </div>
         <div class="ligne-champs">
@@ -106,7 +119,8 @@
         <label>Citation</label><input name="citation" maxlength="140" placeholder="Une phrase du personnage (facultatif)">
         <div class="ligne-champs">
           <div style="grid-column:span 2"><label>Série</label><input name="serie" maxlength="60"></div>
-          <div><label>Dans les boosters</label><select name="actif"><option value="1">Oui</option><option value="0">Non (cachée)</option></select></div>
+          <div><label>Booster</label><select name="edition" id="f-edition"><option value="">Booster classique</option><option value="noel-2026">❄ Booster de Noël 2026</option></select></div>
+          <div><label>Visible</label><select name="actif"><option value="1">Oui, tirable</option><option value="0">Non (cachée)</option></select></div>
         </div>
         <label>Illustration (image Gemini, format 5:4 conseillé)</label>
         <input type="file" id="image" accept="image/png,image/jpeg,image/webp">
@@ -115,12 +129,12 @@
       <div class="apercu">
         <div id="apercu"></div>
         <select id="apercu-fin" style="width:auto"></select>
-        <div class="jauge" id="jauge"></div>
+        <div class="jauge-eq" id="jauge"></div>
         <div class="resume-k" id="resume-k"></div>
       </div>
     </div>
     <div class="panneau" style="margin-top:24px">
-      <table><thead><tr><th></th><th>N°</th><th>Nom</th><th>Faction</th><th>Rareté</th><th>Stats</th><th>Boosters</th></tr></thead><tbody id="liste"></tbody></table>
+      <table><thead><tr><th></th><th>N°</th><th>Nom</th><th>Faction</th><th>Rareté</th><th>Stats</th><th>Booster</th></tr></thead><tbody id="liste"></tbody></table>
     </div>
   </section>
 
@@ -301,7 +315,7 @@ function ecartEquilibre(c, k){
 }
 function majJauge(c, k){
   const j = $("jauge");
-  if((c.type || "personnage") !== "personnage"){ j.className = "jauge"; j.innerHTML = `<span class="pale">Équilibre : seulement pour les personnages.</span>`; $("resume-k").textContent = ""; return; }
+  if((c.type || "personnage") !== "personnage"){ j.className = "jauge-eq"; j.innerHTML = `<span class="pale">Équilibre : seulement pour les personnages.</span>`; $("resume-k").textContent = ""; return; }
   let x = ecartEquilibre(c, k);
   /* bannir une carte pour presque rien casse le jeu, quelles que soient les stats */
   const banPasCher = k.entree?.bannir && (+c.cout || 0) < 6;
@@ -310,7 +324,7 @@ function majJauge(c, k){
     : x > 2 ? ["forte", "Forte", "Acceptable pour une carte rare ou mieux."]
     : x < -3 ? ["faible", "Faible pour son coût", `Baisse le coût d'environ ${Math.ceil((-x - 1) / 2)} ou ajoute un pouvoir.`]
     : ["ok", "Équilibrée", "Dans la moyenne des cartes du jeu."];
-  j.className = `jauge ${cls}`;
+  j.className = `jauge-eq ${cls}`;
   j.innerHTML = `Équilibre : <b>${mot}</b> <span class="pale">(${x > 0 ? "+" : ""}${x.toFixed(1)})</span>
     <div class="jauge-barre"><i style="left:${Math.max(2, Math.min(98, 50 + x * 6))}%"></i></div><span class="pale">${conseil}</span>`;
   const t = texteKit(k);
@@ -324,6 +338,7 @@ const lireForm = () => {
     type: f.type, element: f.type === "magie" ? f.element : null,
     cout: f.cout, attaque: f.attaque, defense: f.defense,
     capacite: { nom: f.capNom, texte: f.capTexte }, citation: f.citation, serie: f.serie, actif: f.actif === "1",
+    edition: f.edition || null,
     kit: f.type === "personnage" ? lireKit() : null
   };
 };
@@ -341,13 +356,17 @@ function remplir(c){
   $("titre-form").textContent = c ? `Modifier : ${c.nom}` : "Nouvelle carte";
   /* nouvelle carte : premier numéro libre, citation vide */
   const pris = new Set(cartes.map(x => x.numero)); let libre = 1; while(pris.has(libre)) libre++;
-  const v = c || { numero: libre, faction: "spade", rarete: "commune", cout: 1, attaque: 1, defense: 1, actif: true, citation: "", serie: cartes.at(-1)?.serie || "" };
+  /* une nouvelle carte va dans le booster sélectionné en haut */
+  const bNouv = boosterVu === "tous" ? "" : boosterVu;
+  const v = c || { numero: bNouv ? Math.max(200, ...cartes.filter(x => x.edition === bNouv).map(x => x.numero)) + 1 : libre, faction: "spade", rarete: "commune", cout: 1, attaque: 1, defense: 1, actif: true, citation: "", edition: bNouv,
+    serie: bNouv ? "Édition limitée — Noël 2026" : cartes.filter(x => !x.edition).at(-1)?.serie || "" };
   for(const [k, val] of Object.entries({
     nom: v.nom, numero: v.numero, titre: v.titre, faction: v.faction, rarete: v.rarete, magie: v.magie,
     type: v.type || "personnage", element: v.element || "terre",
     cout: v.cout, attaque: v.attaque, defense: v.defense, capNom: v.capacite?.nom, capTexte: v.capacite?.texte,
-    citation: v.citation, serie: v.serie, actif: v.actif ? "1" : "0"
+    citation: v.citation, serie: v.serie, actif: v.actif ? "1" : "0", edition: v.edition || ""
   })) form.elements[k].value = val ?? "";
+  majBadge();
   majType();
   remplirKit(c?.kit || {});
   apercu();
@@ -393,16 +412,35 @@ form.addEventListener("submit", async (e) => {
   }catch(err){ toast(err.message, true); }
 });
 
+/* ----- booster affiché : filtre la liste, et les nouvelles cartes y vont ----- */
+let boosterVu = localStorage.getItem("grimoiresAdminBooster") ?? "tous";
+const NOM_B = { "": "Booster classique", "noel-2026": "❄ Noël 2026" };
+function majBadge(){
+  const e = $("f-edition").value;
+  $("badge-form").textContent = NOM_B[e];
+  $("badge-form").className = "badge-booster" + (e ? " noel" : "");
+}
+$("f-edition").addEventListener("change", majBadge);
+document.querySelectorAll("#booster-admin [data-b]").forEach(b => b.classList.toggle("actif", b.dataset.b === boosterVu));
+$("booster-admin").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-b]"); if(!b) return;
+  boosterVu = b.dataset.b; localStorage.setItem("grimoiresAdminBooster", boosterVu);
+  document.querySelectorAll("#booster-admin [data-b]").forEach(x => x.classList.toggle("actif", x === b));
+  chargerCartes().then(() => { if(!enEdition) remplir(null); });
+});
+
 async function chargerCartes(){
   cartes = await api("/api/cartes?tout=1");
+  const visibles = boosterVu === "tous" ? cartes : cartes.filter(c => (c.edition || "") === boosterVu);
+  $("booster-compte").textContent = `${visibles.length} carte${visibles.length > 1 ? "s" : ""}`;
   const rar = Object.fromEntries(R.RARETES.map(r => [r.id, r]));
   const fac = Object.fromEntries(R.FACTIONS.map(f => [f.id, f]));
-  $("liste").innerHTML = cartes.map(c => `<tr data-id="${c.id}" style="cursor:pointer">
+  $("liste").innerHTML = visibles.map(c => `<tr data-id="${c.id}" style="cursor:pointer">
     <td>${c.image ? `<img class="vignette" src="${echapper(c.image)}" alt="">` : `<div class="vignette"></div>`}</td>
     <td>${c.numero}</td><td><b>${echapper(c.nom)}</b><div class="pale" style="font-size:.85rem">${echapper(c.titre)}</div></td>
     <td>${fac[c.faction]?.embleme} ${fac[c.faction]?.nom}</td>
     <td><span class="etiquette" style="color:${rar[c.rarete].couleur}">${rar[c.rarete].nom}</span></td>
-    <td>${(c.type || "personnage") === "personnage" ? `${c.cout} · ⚔${c.attaque} · 🛡${c.defense}` : `${c.cout} · ${c.type === "magie" ? "Magie" : "Lieu"}`}</td><td>${c.actif ? "Oui" : "<span class='pale'>Cachée</span>"}</td></tr>`).join("");
+    <td>${(c.type || "personnage") === "personnage" ? `${c.cout} · ⚔${c.attaque} · 🛡${c.defense}` : `${c.cout} · ${c.type === "magie" ? "Magie" : "Lieu"}`}</td><td><span class="badge-booster${c.edition ? " noel" : ""}">${NOM_B[c.edition || ""]}</span>${c.actif ? "" : " <span class='pale'>· cachée</span>"}</td></tr>`).join("");
 }
 $("liste").addEventListener("click", (e) => {
   const tr = e.target.closest("tr[data-id]");

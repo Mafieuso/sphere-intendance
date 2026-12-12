@@ -2052,3 +2052,19 @@ html.reduit .fin-duel.fausse-fin.corrompue .fin-boite, html.reduit #plateau.xelo
 /* carte gelée */
 .table .pion.gele{ box-shadow: 0 0 0 .15em #9fdcff, 0 0 1.4em #7cc8ff; }
 .table .pion.gele .pion-art{ filter: saturate(.4) brightness(1.15) hue-rotate(170deg); }
+
+/* ---------- cadres de Noël 2026 (édition limitée) : mêmes zones, un peu plus bas ---------- */
+.ed-noel-2026.r-commune .c-cadre-img{ background-image: url(/assets/img/cadres/noel/commune.webp); }
+.ed-noel-2026.r-peu_commune .c-cadre-img{ background-image: url(/assets/img/cadres/noel/peu_commune.webp); }
+.ed-noel-2026.r-rare .c-cadre-img{ background-image: url(/assets/img/cadres/noel/rare.webp); }
+.ed-noel-2026.r-super_rare .c-cadre-img{ background-image: url(/assets/img/cadres/noel/super_rare.webp); }
+.ed-noel-2026.r-epique .c-cadre-img{ background-image: url(/assets/img/cadres/noel/epique.webp); }
+.ed-noel-2026.r-legendaire .c-cadre-img{ background-image: url(/assets/img/cadres/noel/legendaire.webp); }
+.ed-noel-2026.r-mythique .c-cadre-img{ background-image: url(/assets/img/cadres/noel/mythique.webp); }
+.ed-noel-2026.avec-cadre .c-art{ top: 12.4%; height: 45.4%; left: 8%; width: 84%; }
+.ed-noel-2026.avec-cadre .c-noms{ top: 5.4%; height: 6.8%; }
+.ed-noel-2026.avec-cadre .c-cout, .ed-noel-2026.avec-cadre .c-embleme{ top: 8.8%; }
+.ed-noel-2026.avec-cadre .c-bandeau{ top: 58.9%; height: 5.6%; }
+.ed-noel-2026.avec-cadre .c-texte{ top: 66.6%; height: 24.2%; }
+.ed-noel-2026.avec-cadre .c-stat, .ed-noel-2026.avec-cadre .c-rarete{ top: 95.7%; }
+.ed-noel-2026.avec-cadre .c-stat.atk{ left: 17%; } .ed-noel-2026.avec-cadre .c-stat.def{ left: 84%; }
