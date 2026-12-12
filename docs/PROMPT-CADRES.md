@@ -57,3 +57,29 @@ Ils montent en puissance d'une rareté à l'autre et reprennent les couleurs du 
 ## Après
 
 Envoie-moi les 9 images (dépose-les dans un dossier et donne-moi le chemin). Je les découpe, je rends la fenêtre noire transparente et je les branche sur les cartes, rareté par rareté.
+
+## Version Noël 2026 (cartes de l'édition limitée seulement)
+
+7 cadres : une par rareté présente dans le booster de Noël (Commune → Mythique).
+Pour chaque rareté, **joins le cadre actuel de cette rareté** (public/assets/img/cadres/<rareté>.webp) et colle le prompt ci-dessous en remplaçant `[NOËL]`.
+Partir du cadre existant garde exactement les mêmes zones : le site n'a rien à recaler.
+
+```
+Same card frame template as the attached image: keep EXACTLY the same layout, proportions, colors and the position and size of every zone (name banner, black illustration window, thin plaque, dark text box, the three plaques at the bottom). Keep the black window completely empty and flat pure black, and keep the panels plain and dark so text stays readable.
+Turn it into a limited WINTER HOLIDAY EDITION of the same rarity by adding decorations ONLY on the outer border and the corners: [NOËL]
+Add a thin layer of fresh snow on the top edge of the frame and on the top of the name banner, and a few small icicles hanging from the bottom of the name banner. Frost crystals in the corners. Festive but elegant and premium, dark fantasy, not cartoonish, no Santa Claus.
+STRICTLY NO: text, letters, numbers, logos, watermark, character, anything inside the black window, background around the card.
+Vertical portrait format, aspect ratio 5:7.
+```
+
+| Rareté | À coller à la place de `[NOËL]` |
+|---|---|
+| Commune | `a simple sprig of holly with red berries in the top left corner, a few pine needles, frosted iron` |
+| Peu commune | `holly sprigs and small pine branches in the four corners, a tiny red velvet bow at the top center, frosted bronze` |
+| Rare | `pine garlands along the sides with small silver and sapphire baubles, frosted silver filigree, a small glowing snowflake at the top center` |
+| Super Rare | `ice crystal garlands with turquoise baubles, snowflake ornaments in the corners, sparkling frost, a glowing crystal star at the top center` |
+| Épique | `pine garlands with violet and silver baubles, small glowing candles in the top corners, a purple velvet ribbon wrapped around the frame, magic snowflakes` |
+| Légendaire | `a thick golden pine garland with red ribbons and golden bells, glowing golden fairy lights along the border, a radiant golden Christmas star at the top center` |
+| Mythique | `holly and pine garlands with crimson baubles and gold bells, glowing warm fairy lights, a big crimson velvet bow at the top center, snow falling around the crest, embers mixed with snowflakes` |
+
+Envoie-moi les 7 cadres : je rends la fenêtre transparente et je les mets uniquement sur les cartes de Noël.
