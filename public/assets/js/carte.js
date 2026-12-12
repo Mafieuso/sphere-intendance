@@ -4,6 +4,8 @@ import { echapper } from "./api.js";
 
 /* Effet d'une carte : mots-clés en étiquette, nombres d'attaque, de défense et de dégâts colorés. */
 const MOTS_CLES = ["Entrée en jeu", "Passif", "Dernier souffle", "Une fois par tour", "Une fois par partie"];
+/* style du cadrage choisi dans l'Admin (position et zoom de l'illustration) */
+export const styleCadrage = (k) => k ? ` style="object-position:${+k.x}% ${+k.y}%;transform:scale(${+k.z});transform-origin:${+k.x}% ${+k.y}%"` : "";
 export function miseEnForme(texte){
   let h = echapper(texte);
   for(const m of MOTS_CLES) h = h.replaceAll(`${m} :`, `<i class="k-mot">${m}</i>`);
@@ -50,7 +52,7 @@ export function creerCarte(c, regles, { finition = "normale", compte = 0, absent
         <div class="c-embleme" title="${element ? element.nom : faction.nom}">${symbole}</div>
       </div>
       <div class="c-art">${c.image
-        ? `<img src="${echapper(c.image)}" alt="" loading="lazy" draggable="false">`
+        ? `<img src="${echapper(c.image)}" alt="" loading="lazy" draggable="false"${c.cadrage ? ` style="object-position:${+c.cadrage.x}% ${+c.cadrage.y}%;transform:scale(${+c.cadrage.z});transform-origin:${+c.cadrage.x}% ${+c.cadrage.y}%"` : ""}>`
         : `<div class="vide">${symbole}</div>`}</div>
       <div class="c-bandeau"><span>${type === "magie" ? `Magie · ${element?.nom || ""}` : type === "lieu" ? `Lieu · ${faction.nom}` : faction.nom + (c.magie && c.magie !== "—" ? " · " + echapper(c.magie) : "")}</span><span class="c-gemme" title="${rarete.nom}"></span></div>
       <div class="c-texte">

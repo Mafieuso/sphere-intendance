@@ -1,6 +1,6 @@
 /* Page de duel : salon (choix du deck et de l'adversaire) puis plateau. */
 import { initPage, obtenirRegles, api, toast, echapper, majCompte, afficherNotifs } from "/assets/js/api.js";
-import { creerCarte, agrandir, miseEnForme } from "/assets/js/carte.js";
+import { creerCarte, agrandir, miseEnForme, styleCadrage } from "/assets/js/carte.js";
 import { explosion, secousse } from "/assets/js/fx.js";
 import { ui, ambiance, jingle } from "/assets/js/audio.js";
 
@@ -300,7 +300,7 @@ function pion(c, cote){
   const etatAtk = c.attaque > c.base.attaque ? "monte" : c.attaque < c.base.attaque ? "baisse" : "";
   const etatDef = c.defense < c.defenseMax ? "touche" : c.defenseMax > c.base.defense ? "monte" : c.defenseMax < c.base.defense ? "baisse" : "";
   el.innerHTML = `
-    <div class="pion-art">${c.image ? `<img src="${echapper(c.image)}" alt="" draggable="false">` : `<span>${f.embleme}</span>`}</div>
+    <div class="pion-art">${c.image ? `<img src="${echapper(c.image)}" alt="" draggable="false"${styleCadrage(parId[c.id]?.cadrage || c.cadrage)}>` : `<span>${f.embleme}</span>`}</div>
     <b class="pion-nom">${echapper(c.nom)}</b>
     ${BONUS_FIN[c.finition] ? `<span class="pion-fin" title="${nomFin(c.finition)} : ${texteFin(c.finition)}">✦</span>` : ""}
     <span class="pion-atk ${etatAtk}">${c.attaque}</span>
@@ -331,7 +331,7 @@ function soutienEl(s, cote){
   el.title = `${s.nom}${s.effet ? " : " + s.effet : s.type === "lieu" ? " : renforce ta faction" : ""} (clic droit : voir la carte)`;
   const image = s.image || parId[s.id]?.image;
   if(image) el.classList.add("avec-image");
-  el.innerHTML = `${image ? `<img class="soutien-img" src="${echapper(image)}" alt="" draggable="false">` : ""}<span class="soutien-sym">${s.type === "lieu" ? "⌂" : elem?.symbole || "✦"}</span><b class="soutien-nom">${echapper(s.nom.replace(/^Magie (de l'|de |du |des )/i, ""))}</b>`;
+  el.innerHTML = `${image ? `<img class="soutien-img" src="${echapper(image)}" alt="" draggable="false"${styleCadrage(parId[s.id]?.cadrage)}>` : ""}<span class="soutien-sym">${s.type === "lieu" ? "⌂" : elem?.symbole || "✦"}</span><b class="soutien-nom">${echapper(s.nom.replace(/^Magie (de l'|de |du |des )/i, ""))}</b>`;
   return el;
 }
 

@@ -40,7 +40,7 @@
 </main>
 <script type="module">
 import { initPage, obtenirRegles, api, toast, echapper } from "/assets/js/api.js";
-import { creerCarte, agrandir } from "/assets/js/carte.js";
+import { creerCarte, agrandir, styleCadrage } from "/assets/js/carte.js";
 import { ui } from "/assets/js/audio.js";
 
 await initPage({ actif: "duel", exige: "joueur" });
@@ -159,7 +159,7 @@ function panneau(){
   $("liste").innerHTML = uniques.length ? uniques.map(c => `
     <li style="--rc:${rar(c.rarete).couleur}" data-id="${c.id}" title="Clic : retirer un exemplaire">
       <span class="cout">${c.cout}</span>
-      ${c.image ? `<img src="${echapper(c.image)}" alt="" loading="lazy">` : `<span class="vignette">${R.FACTIONS.find(f => f.id === c.faction)?.embleme || "✦"}</span>`}
+      ${c.image ? `<img src="${echapper(c.image)}" alt="" loading="lazy"${styleCadrage(c.cadrage)}>` : `<span class="vignette">${R.FACTIONS.find(f => f.id === c.faction)?.embleme || "✦"}</span>`}
       <span class="nom">${echapper(c.nom)}</span>
       ${k.n[c.id] > 1 ? `<b class="nb">×${k.n[c.id]}</b>` : ""}
     </li>`).join("") : `<li class="vide pale">Clique sur une carte pour l'ajouter.</li>`;

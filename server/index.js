@@ -350,6 +350,13 @@ app.put("/api/staff/commandes/:id", vendeur, asyncRoute(async (req, res) => {
 
 /* ---------- administration ---------- */
 /* Pouvoirs en duel choisis dans l'Admin : on ne garde que les effets que le moteur connaît, avec des bornes. */
+/* Cadrage de l'illustration : position (0-100 %) et zoom (1 à 3). null = cadrage par défaut. */
+function cadragePropre(c){
+  if(!c || typeof c !== "object") return null;
+  const borne = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, Math.round(n * 10) / 10)) : d; };
+  const r = { x: borne(c.x, 0, 100, 50), y: borne(c.y, 0, 100, 20), z: borne(c.z, 1, 3, 1) };
+  return r.x === 50 && r.y === 20 && r.z === 1 ? null : r;
+}
 function kitPropre(k){
   if(!k || typeof k !== "object") return null;
   const n = (v, max) => { const x = Math.round(Number(v)); return Number.isFinite(x) && x > 0 ? Math.min(x, max) : 0; };
@@ -400,7 +407,8 @@ function validerCarte(b, existante){
     actif: !!b.actif,
     /* booster d'origine : vide = booster classique, sinon l'édition limitée (ex. noel-2026) */
     ...(b.edition !== undefined ? { edition: b.edition === BOOSTER_NOEL.edition ? b.edition : null } : {}),
-    ...(b.kit !== undefined ? { kit: type === "personnage" ? kitPropre(b.kit) : null } : {})
+    ...(b.kit !== undefined ? { kit: type === "personnage" ? kitPropre(b.kit) : null } : {}),
+    ...(b.cadrage !== undefined ? { cadrage: cadragePropre(b.cadrage) } : {})
   }};
 }
 

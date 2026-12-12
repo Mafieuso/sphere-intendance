@@ -9,6 +9,12 @@
   .editeur{ display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
   .apercu{ position: sticky; top: 90px; display: grid; justify-items: center; gap: 12px; }
   .apercu .carte{ --w: 300px; }
+  .apercu .c-art{ cursor: grab; touch-action: none; }
+  .apercu.glisse .c-art{ cursor: grabbing; }
+  .cadrage{ margin-top: 12px; padding: 12px 14px; border: 1px solid #d8b25a33; border-radius: 10px; background: #0b0a0f99; }
+  .cadrage-tete{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .cadrage label{ display: flex; justify-content: space-between; font-size: .85rem; margin-top: 6px; }
+  .cadrage input[type=range]{ width: 100%; }
   .vignette{ width: 50px; height: 40px; object-fit: cover; border-radius: 4px; background: #0008; display: block; }
   .stats{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
   @media (max-width: 900px){ .editeur{ grid-template-columns: 1fr; } .apercu{ position: static; } }
@@ -124,6 +130,13 @@
         </div>
         <label>Illustration (image Gemini, format 5:4 conseillé)</label>
         <input type="file" id="image" accept="image/png,image/jpeg,image/webp">
+        <div class="cadrage" id="cadrage">
+          <div class="cadrage-tete"><b>Cadrage de l'image</b><button type="button" class="btn petit sec" id="cadrage-raz">Recentrer</button></div>
+          <p class="pale" style="margin:0 0 8px;font-size:.85rem">Glisse l'image dans l'aperçu pour la déplacer, molette pour zoomer. Ou utilise les curseurs.</p>
+          <label>Gauche ↔ droite <output id="cad-x-v"></output></label><input type="range" min="0" max="100" step="0.5" id="cad-x">
+          <label>Haut ↕ bas <output id="cad-y-v"></output></label><input type="range" min="0" max="100" step="0.5" id="cad-y">
+          <label>Zoom <output id="cad-z-v"></output></label><input type="range" min="1" max="3" step="0.02" id="cad-z">
+        </div>
         <p style="margin-top:18px;display:flex;gap:10px"><button class="btn">Enregistrer</button></p>
       </form>
       <div class="apercu">
@@ -339,12 +352,13 @@ const lireForm = () => {
     cout: f.cout, attaque: f.attaque, defense: f.defense,
     capacite: { nom: f.capNom, texte: f.capTexte }, citation: f.citation, serie: f.serie, actif: f.actif === "1",
     edition: f.edition || null,
-    kit: f.type === "personnage" ? lireKit() : null
+    kit: f.type === "personnage" ? lireKit() : null,
+    cadrage: lireCadrage()
   };
 };
 function apercu(){
   const c = { ...lireForm(), image: imageEnAttente || enEdition?.image };
-  $("apercu").replaceChildren(creerCarte(c, R, { finition: $("apercu-fin").value }));
+  $("apercu").replaceChildren(creerCarte(c, R, { finition: $("apercu-fin").value, inclinaison: false }));
   majJauge(c, c.kit || {});
   $("pouvoirs").classList.toggle("cache", c.type !== "personnage");
 }
@@ -369,6 +383,7 @@ function remplir(c){
   majBadge();
   majType();
   remplirKit(c?.kit || {});
+  remplirCadrage(c?.cadrage);
   apercu();
 }
 $("nouvelle").addEventListener("click", () => remplir(null));
@@ -386,6 +401,43 @@ document.querySelectorAll("[data-decor]").forEach(input => input.addEventListene
     toast("Image enregistrée.");
   }catch(e){ toast(e.message, true); }
 }));
+
+/* ----- cadrage de l'illustration : curseurs, glisser dans l'aperçu, molette pour zoomer ----- */
+const CAD = { x: $("cad-x"), y: $("cad-y"), z: $("cad-z") };
+function lireCadrage(){ const x = +CAD.x.value, y = +CAD.y.value, z = +CAD.z.value; return x === 50 && y === 20 && z === 1 ? null : { x, y, z }; }
+function majSorties(){ $("cad-x-v").textContent = Math.round(CAD.x.value) + " %"; $("cad-y-v").textContent = Math.round(CAD.y.value) + " %"; $("cad-z-v").textContent = "×" + (+CAD.z.value).toFixed(2); }
+function remplirCadrage(c){ CAD.x.value = c?.x ?? 50; CAD.y.value = c?.y ?? 20; CAD.z.value = c?.z ?? 1; majSorties(); }
+/* met à jour l'image de l'aperçu sans le redessiner (le glisser reste fluide) */
+function poserCadrage(){
+  majSorties();
+  const img = $("apercu").querySelector(".c-art img"); if(!img) return;
+  img.style.objectPosition = `${CAD.x.value}% ${CAD.y.value}%`;
+  img.style.transformOrigin = `${CAD.x.value}% ${CAD.y.value}%`;
+  img.style.transform = `scale(${CAD.z.value})`;
+}
+$("cadrage").addEventListener("input", (e) => { e.stopPropagation(); poserCadrage(); });
+$("cadrage-raz").addEventListener("click", () => { remplirCadrage(null); poserCadrage(); });
+let glisse = null;
+$("apercu").addEventListener("pointerdown", (e) => {
+  const art = e.target.closest(".c-art"); if(!art || !art.querySelector("img")) return;
+  e.preventDefault();
+  glisse = { x: e.clientX, y: e.clientY, cx: +CAD.x.value, cy: +CAD.y.value, l: art.clientWidth, h: art.clientHeight };
+  document.querySelector(".apercu").classList.add("glisse");
+});
+addEventListener("pointermove", (e) => {
+  if(!glisse) return;
+  const z = +CAD.z.value, k = 100 / Math.max(1, z * .6);
+  CAD.x.value = Math.min(100, Math.max(0, glisse.cx - (e.clientX - glisse.x) / glisse.l * k));
+  CAD.y.value = Math.min(100, Math.max(0, glisse.cy - (e.clientY - glisse.y) / glisse.h * k));
+  poserCadrage();
+});
+addEventListener("pointerup", () => { if(glisse){ glisse = null; document.querySelector(".apercu").classList.remove("glisse"); } });
+$("apercu").addEventListener("wheel", (e) => {
+  if(!e.target.closest(".c-art")) return;
+  e.preventDefault();
+  CAD.z.value = Math.min(3, Math.max(1, +CAD.z.value - Math.sign(e.deltaY) * .06));
+  poserCadrage();
+}, { passive: false });
 
 /* L'image est réduite dans le navigateur (1200 px de large max, WebP) avant l'envoi. */
 $("image").addEventListener("change", async () => {
