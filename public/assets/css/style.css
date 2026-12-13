@@ -2267,6 +2267,24 @@ html.reduit .hero::before{ animation: none; }
     font: 700 .72rem "Cinzel"; color: var(--or-vif); background: #0b0a0ff2; border: 1px solid #d8b25a55; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .nav .liens a:hover::before{ opacity: 1; }
 }
+/* joueurs en attente de combat */
+.nav .liens a .nav-attente{ position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; display: grid; place-items: center;
+  font: 800 .68rem system-ui, sans-serif; color: #1a1206; background: linear-gradient(#ffe08a, #e9a93a); box-shadow: 0 0 0 2px #08070c, 0 0 14px #ffcf5a; animation: pulse-attente 1.4s infinite; }
+.nav .liens a:has(.nav-attente) .ic{ filter: drop-shadow(0 0 6px #ffcf5a); }
+@keyframes pulse-attente{ 50%{ box-shadow: 0 0 0 2px #08070c, 0 0 22px #ffcf5a; transform: scale(1.12); } }
+.bulle-defi{ position: fixed; left: 18px; bottom: 18px; z-index: 900; display: flex; align-items: center; gap: 12px; max-width: min(460px, calc(100vw - 36px));
+  padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #1b1408f5, #0c0a10f5); border: 1px solid #e9b94a88;
+  box-shadow: 0 14px 40px #000c, 0 0 30px #e9b94a33; animation: bulle-entre .5s cubic-bezier(.2,1.4,.4,1); }
+.bulle-defi .pale{ font-size: .8rem; margin-top: 2px; }
+.bulle-defi-ic{ flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; background: #e9b94a22; border: 1px solid #e9b94a99; animation: pulse-anneau 1.6s infinite; }
+@keyframes pulse-anneau{ 0%{ box-shadow: 0 0 0 0 #e9b94a88; } 100%{ box-shadow: 0 0 0 14px #e9b94a00; } }
+@keyframes bulle-entre{ from{ opacity: 0; transform: translateY(30px) scale(.9); } }
+.bulle-defi .btn{ flex: none; }
+.bulle-defi-x{ flex: none; background: none; border: 0; color: #b8ad97; cursor: pointer; font-size: 1rem; padding: 4px; }
+.jcj-file.actif{ color: #ffe08a; font-weight: 600; }
+.jcj-file.actif i{ display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #6ff0a8; box-shadow: 0 0 10px #6ff0a8; animation: pulse-point 1.2s infinite; vertical-align: middle; }
+.jcj-mode:has(.jcj-file.actif){ border-color: #e9b94a !important; box-shadow: 0 0 28px #e9b94a44; }
+html.reduit .bulle-defi, html.reduit .nav-attente, html.reduit .bulle-defi-ic{ animation: none; }
 /* deck aléatoire */
 .deck-hasard{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid #c9a64633; }
 .deck-hasard select{ min-width: 0; font-size: .85rem; padding: 6px 8px; }

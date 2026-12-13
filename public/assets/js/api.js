@@ -82,6 +82,39 @@ export function toast(message, estErreur = false){
 
 export const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/* Joueurs qui attendent un adversaire : pastille sur « Duel » et bulle « Affronter » sur les autres pages. */
+function surveillerAttente(nav){
+  const lien = nav.querySelector('.liens a[href="/duel"]');
+  const surDuel = location.pathname.startsWith("/duel");
+  const vus = new Set(JSON.parse(sessionStorage.getItem("jcj-vus") || "[]"));
+  let bulle = null;
+  const fermer = () => { bulle?.remove(); bulle = null; };
+  const tour = async () => {
+    if(document.hidden) return;
+    let a; try{ a = await api("/api/jcj/attente"); }catch{ return; }
+    const n = a.amical + a.classe;
+    lien?.querySelector(".nav-attente")?.remove();
+    if(lien && n){
+      lien.insertAdjacentHTML("beforeend", `<b class="nav-attente" title="${n} joueur${n > 1 ? "s" : ""} attend${n > 1 ? "ent" : ""} un adversaire">${n}</b>`);
+      lien.dataset.nom = `Duel · ${n} en attente`;
+    }else if(lien) lien.dataset.nom = "Duel";
+    const j = a.joueurs[0];
+    if(!j || surDuel || a.moiEnFile){ fermer(); return; }
+    const cle = j.nom + "|" + j.depuis;
+    if(vus.has(cle)) return;
+    const secondes = Math.max(1, Math.round((Date.now() - j.depuis) / 1000));
+    if(!bulle){ bulle = document.createElement("div"); bulle.className = "bulle-defi"; document.body.append(bulle); }
+    bulle.innerHTML = `<span class="bulle-defi-ic">${j.mode === "classe" ? (j.rang?.icone || "♛") : "⚔"}</span>
+      <div><b>${echapper(j.nom)}</b> attend un adversaire
+        <div class="pale">${j.mode === "classe" ? `Partie classée${j.rang ? " · " + echapper(j.rang.nom) : ""}` : "Partie amicale"} · depuis ${secondes < 60 ? secondes + " s" : Math.round(secondes / 60) + " min"}${n > 1 ? ` · ${n} joueurs en attente` : ""}</div></div>
+      <a class="btn petit" href="/duel?jcj=${j.mode}">Affronter</a><button class="bulle-defi-x" title="Masquer">✕</button>`;
+    bulle.querySelector(".bulle-defi-x").onclick = () => { vus.add(cle); sessionStorage.setItem("jcj-vus", JSON.stringify([...vus].slice(-30))); fermer(); };
+  };
+  tour();
+  setInterval(tour, 12000);
+  document.addEventListener("visibilitychange", () => { if(!document.hidden) tour(); });
+}
+
 /* Barre de navigation + profil. Renvoie le profil du joueur connecté (ou null). */
 export async function initPage({ actif, exige } = {}){
   if(COQUILLE) return new Promise(() => {}); /* la vraie page s'affiche dans le cadre */
@@ -157,6 +190,7 @@ export async function initPage({ actif, exige } = {}){
   };
   ajusterNav();
   addEventListener("resize", ajusterNav);
+  if(moi) surveillerAttente(nav);
   document.fonts?.ready.then(ajusterNav);
   import("./audio.js").then(m => m.brancherSonsInterface());
 

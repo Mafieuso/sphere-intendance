@@ -1018,5 +1018,23 @@ else if(etatJcj.statut === "file"){ salon(); traiterEtat(etatJcj); }
 else if(enCours && !enCours.fini) ouvrirPlateau(enCours);
 else{
   if(enCours) await api("/api/duel/quitter", { methode: "POST", corps: {} });
-  salon();
+  await salon();
+  /* arrivée depuis la bulle « Affronter » : on rejoint directement la file */
+  const viaBulle = new URLSearchParams(location.search).get("jcj");
+  if(viaBulle){ history.replaceState(null, "", "/duel"); chercherJcj(viaBulle === "classe" ? "classe" : "amical"); }
 }
+
+/* Salon : la file d'attente se met à jour toute seule, avec le nom de ceux qui attendent. */
+async function majFile(){
+  if(document.hidden || recherche || $("salon").classList.contains("cache")) return;
+  let a; try{ a = await api("/api/jcj/attente"); }catch{ return; }
+  for(const m of ["amical", "classe"]){
+    const el = document.querySelector(`.m-${m} .jcj-file`);
+    if(!el) continue;
+    const qui = a.joueurs.filter(j => j.mode === m);
+    el.classList.toggle("actif", a[m] > 0);
+    el.innerHTML = a[m] ? `<i></i> ${a[m]} joueur${a[m] > 1 ? "s" : ""} en attente : <b>${qui.map(j => echapper(j.nom)).join(", ")}</b> · clique pour l'affronter` : "Personne en attente pour l'instant";
+  }
+}
+setInterval(majFile, 4000);
+setTimeout(majFile, 800);

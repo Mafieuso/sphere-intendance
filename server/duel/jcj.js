@@ -217,6 +217,18 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
       enFile: { amical: file.filter(x => x.mode === "amical").length, classe: file.filter(x => x.mode === "classe").length } });
   }));
 
+  /* Qui attend un adversaire en ce moment (sans soi-même) : sert à l'alerte de la barre du haut et au salon. */
+  app.get("/api/jcj/attente", asyncRoute(async (req, res) => {
+    const moi = req.session?.steamId;
+    const file = (await col("jcj_file").find()).filter(x => Date.now() - x.vu < PERIME);
+    const autres = file.filter(x => x._id !== moi).sort((a, b) => a.depuis - b.depuis);
+    res.json({
+      amical: autres.filter(x => x.mode === "amical").length, classe: autres.filter(x => x.mode === "classe").length,
+      moiEnFile: file.some(x => x._id === moi),
+      joueurs: autres.slice(0, 6).map(x => ({ nom: x.nom || "Joueur", mode: x.mode, depuis: x.depuis, rang: x.mode === "classe" ? rangDe(x.elo) : null }))
+    });
+  }));
+
   app.get("/api/jcj/classement", asyncRoute(async (req, res) => {
     const tous = (await col("joueurs").find()).filter(j => j.classe?.joues > 0);
     tous.sort((a, b) => b.classe.elo - a.classe.elo);
