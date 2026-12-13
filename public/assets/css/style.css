@@ -2286,6 +2286,8 @@ html.reduit .hero::before{ animation: none; }
 .lien-membres i{ font-style: normal; color: #b8ad97; }
 .lien-fiche p{ margin: 4px 0 0; font-size: .85rem; }
 .lien-fusion{ color: #ffe08a; }
+.voir-fusion{ margin-top: 8px; border-color: var(--lc) !important; }
+.voir-fusion:hover{ box-shadow: 0 0 14px var(--lc); }
 .pion.lie{ box-shadow: 0 0 0 2px var(--lc), 0 0 14px color-mix(in srgb, var(--lc) 60%, transparent); }
 .pion-etats .pion-lien{ font-style: normal; filter: drop-shadow(0 0 4px var(--lc)); }
 .pion-fusion{ position: absolute; top: -10px; left: 50%; translate: -50% 0; z-index: 4; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 99px;
@@ -2345,8 +2347,8 @@ body.fusion-active #calque-fx{ z-index: 2100; }
 .fz-ecran.charge .fz-carte.d{ transform: translate(calc(100% + 14vw), -50%) rotate(12deg) scale(1.05); animation: fz-trembler .08s infinite; filter: brightness(1.4) drop-shadow(0 0 30px var(--lc)); }
 @keyframes fz-trembler{ 50%{ translate: 3px -2px; } }
 /* impact : les cartes se percutent au centre */
-.fz-ecran.impact .fz-carte.g{ transition: transform .22s cubic-bezier(.7,0,1,.5); transform: translate(-58%, -50%) rotate(-4deg) scale(1.12); animation: none; }
-.fz-ecran.impact .fz-carte.d{ transition: transform .22s cubic-bezier(.7,0,1,.5); transform: translate(58%, -50%) rotate(4deg) scale(1.12); animation: none; }
+.fz-ecran.impact .fz-carte.g{ transition: transform .22s cubic-bezier(.7,0,1,.5); transform: translate(-82%, -50%) rotate(-7deg) scale(1.12); animation: none; }
+.fz-ecran.impact .fz-carte.d{ transition: transform .22s cubic-bezier(.7,0,1,.5); transform: translate(82%, -50%) rotate(7deg) scale(1.12); animation: none; }
 .fz-ecran.impact .fz-carte.h{ transform: translateY(-50%) scale(1.15); box-shadow: 0 0 60px var(--lc); }
 /* bulles */
 .fz-bulle{ position: absolute; max-width: min(30vw, 300px); padding: 12px 16px; border-radius: 16px; background: #0b0a0ff2; border: 1px solid var(--lc); color: #fff;

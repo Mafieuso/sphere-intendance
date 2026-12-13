@@ -76,9 +76,14 @@ async function salon(){
       <div class="lien-tete"><b>${echapper(L.nom)}</b>${complet ? '<span class="lien-ok">✔ dans ton deck</span>' : ""}</div>
       <div class="lien-membres">${L.membres.map((m, i) => `<span class="${ok[i] ? "a" : ""}">${echapper(m.nom)}</span>`).join('<i>+</i>')}</div>
       <p>${echapper(L.texte)}</p>
-      ${L.fusion ? `<p class="lien-fusion">⚡ <b>${echapper(L.fusion.nom)}</b> : ${echapper(L.fusion.texte)}</p>` : ""}
+      ${L.fusion ? `<p class="lien-fusion">⚡ <b>${echapper(L.fusion.nom)}</b> : ${echapper(L.fusion.texte)}</p><button class="btn petit sec voir-fusion" data-lien="${L.id}">▶ Voir la fusion</button>` : ""}
     </div>`;
   }).join("");
+  $("liste-liens").onclick = (ev) => {
+    const b = ev.target.closest(".voir-fusion");
+    const L = b && (infos.liens || []).find(x => x.id === b.dataset.lien);
+    if(L?.fusion) apercuFusion(L);
+  };
   dessinerColonnes();
 
   const s = infos.stats || {};
@@ -1032,6 +1037,14 @@ async function animerFusion(l){
   v.remove();
   document.body.classList.remove("fusion-active");
   for(const u of [l.uid, l.partenaire]) document.querySelector(`.pion[data-uid="${u}"]`)?.classList.add("lien-flash");
+}
+
+/* Aperçu d'une attaque fusion depuis le salon (aucun effet sur une partie) */
+function apercuFusion(L){
+  /* la version du personnage qui a une illustration */
+  const [a, b, c] = L.fusion.repliques.map(r => ({ ...r, id: r.ids.find(id => parId[id]?.image) || r.ids[0] }));
+  return animerFusion({ cote: "j", nom: L.fusion.nom, couleur: L.couleur, effet: L.fusion.effet, ids: [a.id, b.id],
+    repliques: [a, b], troisieme: c || null, apercu: true });
 }
 
 /* essai local de l'animation (uniquement en développement) */

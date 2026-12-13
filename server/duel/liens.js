@@ -196,5 +196,7 @@ export const liensPublics = (catalogue) => {
   const nom = (f) => NOMS[f] || catalogue.find(c => (c._id || c.id) === FAMILLES[f][0])?.nom || f;
   return LIENS.map(L => ({ id: L.id, nom: L.nom, faction: L.faction, couleur: L.couleur, texte: L.texte,
     membres: L.membres.map(m => ({ famille: m, nom: nom(m), ids: FAMILLES[m] })),
-    fusion: L.fusion ? { nom: L.fusion.nom, texte: L.fusion.texte } : null }));
+    fusion: L.fusion ? { nom: L.fusion.nom, texte: L.fusion.texte, effet: L.fusion.effet,
+      /* pour l'aperçu de l'animation : la carte et la réplique de chaque membre */
+      repliques: L.membres.map(m => ({ ids: FAMILLES[m], nom: nom(m), t: L.fusion.repliques?.[m] || "" })) } : null }));
 };
