@@ -192,7 +192,18 @@ CARTES_ORIGINE.push(
   noel(212, "noel-voxaris-roi-hiver", "Voxaris Zogratis", "Roi de l'Hiver éternel", "spade", "mythique", "Pacte démoniaque",
     10, 9, 9, "Hiver éternel", "Entrée en jeu : le blizzard inflige 1 dégât à chaque carte adverse et les gèle toutes. Froid : la carte d'en face perd 2 d'attaque.", "Cette année, l'hiver ne finira pas.", { entree: { degatsTous: 1, gelerTous: true }, froid: 2 }),
   noel(213, "noel-charles-noel-royal", "Charles Kira Clover", "Noël royal", "clover", "mythique", "Lumière",
-    10, 8, 10, "Festin royal", "Entrée en jeu : votre joueur récupère 5 PV et vous piochez 2 cartes. Au début de chacun de vos tours : le festin rend 2 de défense à vos cartes.", "Ce soir, tout le royaume mange à ma table.", { entree: { soinHeros: 5, pioche: 2 }, chaqueTour: { soinAllies: 2 } })
+    10, 8, 10, "Festin royal", "Entrée en jeu : votre joueur récupère 5 PV et vous piochez 2 cartes. Au début de chacun de vos tours : le festin rend 2 de défense à vos cartes.", "Ce soir, tout le royaume mange à ma table.", { entree: { soinHeros: 5, pioche: 2 }, chaqueTour: { soinAllies: 2 } }),
+  /* les créatures des bois fêtent Noël (décembre 2026) */
+  noel(216, "noel-champignon-festif", "Champignon festif", "Étoile des sous-bois", "neutre", "commune", "Spores",
+    1, 1, 2, "Spores de fête", "En renfort : l'avant de sa colonne gagne +1 d'attaque et +1 de défense.", "J'ai un cadeau pour toi ! C'est… moi.", { soutien: { atk: 1, def: 1 } }),
+  noel(217, "noel-escargot-illumine", "Escargot illuminé", "Guirlande vivante", "neutre", "commune", "—",
+    2, 1, 5, "Guirlande électrique", "Épines : la carte qui le frappe se blesse sur ses guirlandes (1 dégât).", "Lent, mais il brille jusqu'au bout.", { epines: 1 }),
+  noel(218, "noel-serpent-aile", "Serpent ailé", "Livreur des toits enneigés", "neutre", "peu_commune", "Vent",
+    3, 3, 2, "Souffle de givre", "Frappe dès le tour où il est posé. Froid : la carte d'en face perd 1 d'attaque.", "Les cheminées, c'est pour les amateurs.", { charge: true, froid: 1 }),
+  noel(219, "noel-requin-des-neiges", "Requin des neiges", "La hotte des abysses", "neutre", "rare", "Eau",
+    5, 5, 4, "Hotte des abysses", "Entrée en jeu : il sort un cadeau de sa hotte, piochez 1 carte. Percée : les dégâts en trop passent au joueur adverse.", "Ho ho ho… et j'ai des dents.", { entree: { pioche: 1 }, percee: true }),
+  noel(220, "noel-golem-des-fetes", "Golem des fêtes", "Gardien de l'Avent", "neutre", "super_rare", "Terre",
+    6, 5, 8, "Couronne de l'Avent", "Épines : la carte qui le frappe perd 2 de défense. Au début de chacun de vos tours : ses guirlandes réchauffent vos cartes (1 de défense).", "Il a promis de garder les cadeaux. Personne n'a osé vérifier.", { epines: 2, chaqueTour: { soinAllies: 1 } })
 );
 
 /* Catalogue de départ avec les textes à jour. */
