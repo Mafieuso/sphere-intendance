@@ -29,6 +29,11 @@
       <div class="deck-limites" id="limites"></div>
       <ol class="deck-liste" id="liste"></ol>
       <div class="deck-erreurs" id="erreurs"></div>
+      <div class="deck-hasard">
+        <select id="h-faction" title="Faction du deck"><option value="">Faction au hasard</option><option value="spade">♠ Spade</option><option value="clover">♣ Clover</option></select>
+        <select id="h-style" title="Style de jeu"><option value="">Style au hasard</option><option value="agressif">Agressif (petits coûts)</option><option value="equilibre">Équilibré</option><option value="controle">Contrôle (grosses cartes)</option></select>
+        <button class="btn petit" id="hasard">🎲 Deck aléatoire</button>
+      </div>
       <div class="deck-actions">
         <button class="btn petit sec" id="auto">✦ Compléter</button>
         <button class="btn petit sec" id="vider">Vider</button>
@@ -191,6 +196,15 @@ $("auto").onclick = () => {
   }
   if(deck.length > avant){ modifie = true; tout(); toast(`${deck.length - avant} carte${deck.length - avant > 1 ? "s" : ""} ajoutée${deck.length - avant > 1 ? "s" : ""}.`); }
   else toast(deck.length >= D.taille ? "Ton deck est déjà complet." : "Tu n'as pas d'autre carte utilisable.", deck.length < D.taille);
+};
+$("hasard").onclick = async () => {
+  if(deck.length && modifie && !confirm("Remplacer ton deck en cours par un deck aléatoire ?")) return;
+  try{
+    const r = await api("/api/duel/deck/aleatoire", { methode: "POST", corps: { faction: $("h-faction").value, style: $("h-style").value } });
+    deck = r.deck; modifie = true; ui.clic?.(); tout();
+    const manque = D.taille - deck.length;
+    toast(manque > 0 ? `Deck ${r.nom} : il te manque ${manque} carte${manque > 1 ? "s" : ""}, ouvre des boosters pour le compléter.` : `Deck ${r.nom} prêt ! Enregistre-le pour le garder, ou relance le dé.`, manque > 0);
+  }catch(err){ toast(err.message, true); }
 };
 $("sauver").onclick = async () => {
   try{

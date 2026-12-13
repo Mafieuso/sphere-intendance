@@ -2267,6 +2267,10 @@ html.reduit .hero::before{ animation: none; }
     font: 700 .72rem "Cinzel"; color: var(--or-vif); background: #0b0a0ff2; border: 1px solid #d8b25a55; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .nav .liens a:hover::before{ opacity: 1; }
 }
+/* deck aléatoire */
+.deck-hasard{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid #c9a64633; }
+.deck-hasard select{ min-width: 0; font-size: .85rem; padding: 6px 8px; }
+.deck-hasard .btn{ grid-column: 1 / -1; }
 /* nav adaptative (classes posées par api.js quand la barre déborde) */
 .nav.serre .liens a{ padding: 6px 8px 6px 6px; font-size: .74rem; gap: 5px; }
 .nav.serre .liens a .ic{ width: 21px; height: 21px; }

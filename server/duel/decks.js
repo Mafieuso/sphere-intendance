@@ -137,3 +137,88 @@ export function colonnesIA(deck, catalogue, faction){
   if(!neutres) return [faction, faction, faction];
   return neutres >= 7 ? ["neutre", "neutre", faction] : [faction, "neutre", faction];
 }
+
+/* ---------- Deck aléatoire équilibré ----------
+   Un deck « logique » : une faction principale (ses colonnes donnent la bannière +1/+1) avec des neutres,
+   une courbe de mana qui suit un style de jeu, quelques Magies et le Lieu de la faction.
+   Chaque appel donne un deck différent (bruit aléatoire sur les choix), toujours dans les règles. */
+export const STYLES_DECK = {
+  agressif:  { nom: "Agressif",  persos: 15, magies: 3, courbe: { bas: 8, milieu: 5, haut: 2 } },
+  equilibre: { nom: "Équilibré", persos: 14, magies: 4, courbe: { bas: 5, milieu: 6, haut: 3 } },
+  controle:  { nom: "Contrôle",  persos: 13, magies: 5, courbe: { bas: 4, milieu: 5, haut: 4 } }
+};
+const tranche = (c) => c.cout <= 2 ? "bas" : c.cout <= 4 ? "milieu" : "haut";
+const typeC = (c) => c.type || "personnage";
+
+export function deckAleatoire(catalogue, possedes, { faction = null, style = null } = {}){
+  const dispo = catalogue.filter(c => (possedes[c._id] || 0) > 0);
+  const persosDe = (f) => dispo.filter(c => typeC(c) === "personnage" && (c.faction === f || c.faction === "neutre"));
+  /* faction : tirée au hasard parmi celles qui permettent au moins 10 personnages, pondérée par ce qu'on possède */
+  if(!["spade", "clover"].includes(faction)){
+    const choix = ["spade", "clover"].map(f => ({ f, n: persosDe(f).reduce((s, c) => s + Math.min(possedes[c._id], LIMITES_RARETE[c.rarete].copies), 0) }));
+    const ok = choix.filter(x => x.n >= 10);
+    const liste = ok.length ? ok : choix;
+    const total = liste.reduce((s, x) => s + x.n, 0) || 1;
+    let r = Math.random() * total;
+    faction = (liste.find(x => (r -= x.n) < 0) || liste[0]).f;
+  }
+  const st = STYLES_DECK[style] ? style : Object.keys(STYLES_DECK)[Math.floor(Math.random() * 3)];
+  const S = STYLES_DECK[st];
+
+  /* note d'une carte : puissance pour son coût, rareté, pouvoir, affinité avec la faction, et une part de hasard */
+  const note = (c) => {
+    let n = ordre[c.rarete] * 1.2 + ((c.attaque || 0) + (c.defense || 0)) / Math.max(1, c.cout) * 1.5;
+    if(c.kit && Object.keys(c.kit).length) n += 1.5;
+    if(c.faction === faction) n += 2.5;
+    if(c.kit?.aura?.faction === faction) n += 2;
+    if(st === "agressif" && (c.kit?.charge || c.kit?.percee)) n += 1.5;
+    if(st === "controle" && (c.kit?.epines || c.kit?.froid || c.kit?.volVie)) n += 1.5;
+    return n + Math.random() * 4;
+  };
+
+  const deck = [], compte = {}, parRarete = {};
+  let lieux = 0;
+  const peut = (c) => {
+    const lim = LIMITES_RARETE[c.rarete];
+    if((compte[c._id] || 0) >= Math.min(lim.copies, possedes[c._id] || 0)) return false;
+    if(lim.total != null && (parRarete[c.rarete] || 0) >= lim.total) return false;
+    if(c.type === "lieu" && lieux >= MAX_LIEUX) return false;
+    return deck.length < TAILLE_DECK;
+  };
+  const prendre = (c) => { deck.push(c._id); compte[c._id] = (compte[c._id] || 0) + 1; parRarete[c.rarete] = (parRarete[c.rarete] || 0) + 1; if(c.type === "lieu") lieux++; };
+  /* une 2ᵉ copie n'est prise qu'une fois sur deux au premier passage : plus de variété */
+  const remplirAvec = (liste, combien, test = () => true, doublons = .5) => {
+    let pris = 0;
+    for(const passe of [0, 1]) for(const c of liste){
+      if(pris >= combien) return pris;
+      if(!test(c) || !peut(c)) continue;
+      if(passe === 0 && compte[c._id] && Math.random() > doublons) continue;
+      prendre(c); pris++;
+    }
+    return pris;
+  };
+
+  /* le Champion garde toujours Xelor : il doit le poser 10 fois par jour */
+  const xelor = dispo.find(c => c._id === "xelor-mordriss");
+  if(xelor) prendre(xelor);
+  const persos = persosDe(faction).filter(c => c !== xelor).map(c => [c, note(c)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  /* 1. personnages, tranche de coût par tranche de coût, selon la courbe du style */
+  for(const [t, n] of Object.entries(S.courbe)) remplirAvec(persos, n, c => tranche(c) === t);
+  remplirAvec(persos, S.persos - deck.length);
+  /* 2. le Lieu de la faction */
+  remplirAvec(dispo.filter(c => c.type === "lieu" && c.faction === faction), 1);
+  /* 3. les Magies */
+  const magies = dispo.filter(c => c.type === "magie").map(c => [c, note(c)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  remplirAvec(magies, S.magies, () => true, .3);
+  /* 4. compléter : d'abord la faction, puis n'importe quel personnage, puis tout le reste */
+  remplirAvec(persos, TAILLE_DECK - deck.length, () => true, 1);
+  remplirAvec(magies, TAILLE_DECK - deck.length, () => true, 1);
+  const autres = dispo.filter(c => typeC(c) === "personnage" && !persos.includes(c)).sort((a, b) => a.cout - b.cout);
+  remplirAvec(autres, TAILLE_DECK - deck.length, () => true, 1);
+  remplirAvec(dispo, TAILLE_DECK - deck.length, () => true, 1);
+
+  /* trié par coût pour la lecture */
+  const parId = Object.fromEntries(catalogue.map(c => [c._id, c]));
+  deck.sort((a, b) => parId[a].cout - parId[b].cout);
+  return { deck, faction, style: st, nom: `${faction === "spade" ? "♠ Spade" : "♣ Clover"} · ${S.nom}` };
+}

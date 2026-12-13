@@ -2,7 +2,7 @@
    (collection « duels ») pour survivre à un redémarrage du serveur. */
 import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides, avecFinitions, finitionsDeck, finitionsIA, armerXelor } from "./moteur.js";
 import { jouerTourIA, tourXelor } from "./ia.js";
-import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA } from "./decks.js";
+import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA, deckAleatoire } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { gagnerXP, XP_GAINS } from "../passe.js";
 
@@ -23,6 +23,12 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       initiation: deckInitiation(cat), suggestion: deckAuto(cat, possedes),
       stats: j.duels || { joues: 0, gagnes: 0, serie: 0 }
     });
+  }));
+
+  /* Deck aléatoire équilibré, construit avec la collection du joueur. Il n'est pas enregistré : le joueur le garde ou en tire un autre. */
+  app.post("/api/duel/deck/aleatoire", connecte, asyncRoute(async (req, res) => {
+    const [j, cat] = await Promise.all([obtenirJoueur(req.session.steamId), catalogue()]);
+    res.json(deckAleatoire(cat, exemplaires(j.collection), { faction: req.body?.faction, style: req.body?.style }));
   }));
 
   app.put("/api/duel/deck", connecte, asyncRoute(async (req, res) => {
