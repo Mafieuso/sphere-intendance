@@ -28,7 +28,12 @@ export const FAMILLES = {
   servant: ["servant-sombre", "noel-servant-des-fetes"],
   fidele3: ["fidele-sombre-3"],
   fidele2: ["fidele-sombre-2"],
-  rosalie: ["rosalie-silva", "rosalie-silva-2"]
+  rosalie: ["rosalie-silva", "rosalie-silva-2"],
+  nhyrkassel: ["nhyr-kassel"],
+  ozmarvhel: ["ozmar-vhel"],
+  karthuun: ["karthuun"],
+  sylvareth: ["sylvareth"],
+  dorgathul: ["dorgathul"]
 };
 
 export const LIENS = [
@@ -93,6 +98,29 @@ export const LIENS = [
     id: "culte", nom: "Le Culte de Spade", faction: "spade", couleur: "#8b5cf6", membres: ["servant", "fidele3", "fidele2"],
     texte: "Servant, Fidèle de troisième et de deuxième classe ensemble : chacun gagne +1 ⚔.",
     bonus: { servant: { atk: 1 }, fidele3: { atk: 1 }, fidele2: { atk: 1 } }
+  },
+  /* Les Démons du Royaume */
+  {
+    id: "dette", nom: "La Dette révélée", faction: "spade", couleur: "#d4a72c", membres: ["voxaris", "ozmarvhel"],
+    texte: "Ozmar'Vhel est le seul à connaître le montant de la Dette de Voxaris : il gagne +2 ⚔ et +2 🛡.",
+    bonus: { ozmarvhel: { atk: 2, def: 2 } }
+  },
+  {
+    id: "superieurs", nom: "Les Démons Supérieurs", faction: "spade", couleur: "#9fb36b", membres: ["nhyrkassel", "ozmarvhel"],
+    texte: "La Reine des Sept Fléaux et le Juge des Pactes Brisés : chacun gagne +1 ⚔ et +1 🛡.",
+    bonus: { nhyrkassel: { atk: 1, def: 1 }, ozmarvhel: { atk: 1, def: 1 } },
+    fusion: { nom: "Sentence des Fléaux", recharge: null,
+      texte: "Ils frappent ensemble (attaques additionnées), puis toutes les cartes adverses sont empoisonnées. Une fois par partie." }
+  },
+  {
+    id: "intermediaires", nom: "Les Démons Intermédiaires", faction: "spade", couleur: "#c86bff", membres: ["karthuun", "sylvareth", "dorgathul"],
+    texte: "La Lame, l'Ensorceleuse et le Gardien ensemble : chacun gagne +1 ⚔ et +1 🛡.",
+    bonus: { karthuun: { atk: 1, def: 1 }, sylvareth: { atk: 1, def: 1 }, dorgathul: { atk: 1, def: 1 } }
+  },
+  {
+    id: "gouffres", nom: "La Porte des Gouffres", faction: "spade", couleur: "#ff7a1a", membres: ["malzahareth", "dorgathul"],
+    texte: "Dorgathul a laissé passer Mal'Zahareth en silence et garde désormais sa porte : il gagne +3 🛡.",
+    bonus: { dorgathul: { def: 3 } }
   }
 ];
 
@@ -142,7 +170,8 @@ export function fusionDe(J, c, tour){
 /* Liste publique, pour le salon de duel et la page deck. */
 const NOMS = { voxaris: "Voxaris Zogratis", merydvia: "Merydvia Zogratis", malzahareth: "Mal'Zahareth", xonnoth: "Xonnoth", shigi: "Shigi Akawa", shinta: "Shinta Akawa",
   charles: "Charles Kira Clover", lancelot: "Lancelot", rowan: "Rowan Vengeance", illyasviel: "Illyasviel", novice: "Chevalier Mage Novice", chevalierMage: "Chevalier Mage",
-  jester: "Jester Grixford", asdrael: "Asdrael", dechu: "Chevalier déchu", servant: "Servant Sombre", fidele3: "Fidèle Sombre (3ᵉ classe)", fidele2: "Fidèle Sombre (2ᵉ classe)", rosalie: "Rosalie Silva" };
+  jester: "Jester Grixford", asdrael: "Asdrael", dechu: "Chevalier déchu", servant: "Servant Sombre", fidele3: "Fidèle Sombre (3ᵉ classe)", fidele2: "Fidèle Sombre (2ᵉ classe)", rosalie: "Rosalie Silva",
+  nhyrkassel: "Nhyr'Kassel", ozmarvhel: "Ozmar'Vhel", karthuun: "Karthuun", sylvareth: "Sylvareth", dorgathul: "Dorgathul" };
 export const liensPublics = (catalogue) => {
   const nom = (f) => NOMS[f] || catalogue.find(c => (c._id || c.id) === FAMILLES[f][0])?.nom || f;
   return LIENS.map(L => ({ id: L.id, nom: L.nom, faction: L.faction, couleur: L.couleur, texte: L.texte,

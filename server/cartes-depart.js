@@ -206,6 +206,31 @@ CARTES_ORIGINE.push(
     6, 5, 8, "Couronne de l'Avent", "Épines : la carte qui le frappe perd 2 de défense. Au début de chacun de vos tours : ses guirlandes réchauffent vos cartes (1 de défense).", "Il a promis de garder les cadeaux. Personne n'a osé vérifier.", { epines: 2, chaqueTour: { soinAllies: 1 } })
 );
 
+/* Les Démons du Royaume (décembre 2026) : rareté Interdite, booster classique.
+   Lore : docs du Royaume de Spade (Mal'Zahareth a déjà sa carte, n° 2). */
+const demon = (numero, id, nom, titre, cout, attaque, defense, capacite, texte, citation, kit) =>
+  ({ ...c(numero, id, nom, titre, "spade", "interdite", "Démoniaque", cout, attaque, defense, capacite, texte, citation), serie: "Les Démons du Royaume", kit });
+CARTES_ORIGINE.push(
+  demon(301, "nhyr-kassel", "Nhyr'Kassel", "La Reine des Sept Fléaux", 9, 7, 9, "Les Sept Fléaux",
+    "Entrée en jeu : les fléaux empoisonnent toutes les cartes adverses (elles perdent 1 🛡 à chaque tour). Au début de chacun de vos tours : la ruine inflige 1 dégât à chaque carte adverse.",
+    "Je n'ai pas détruit les royaumes. J'ai seulement laissé le temps faire ce qu'il fait de mieux.", { entree: { empoisonnerTous: true }, chaqueTour: { degatsTous: 1 } }),
+  demon(302, "ozmar-vhel", "Ozmar'Vhel", "Le Juge des Pactes Brisés", 8, 6, 9, "La Sentence",
+    "Entrée en jeu : rend sa sentence, la carte d'en face est bannie pour de bon. Épines : la carte qui le frappe paie sa dette (2 dégâts).",
+    "Tout serment a un prix. Moi, je me contente de le faire payer.", { entree: { bannir: true }, epines: 2 }),
+  demon(303, "karthuun", "Karthuun", "La Lame sans Fourreau", 8, 9, 6, "Duel Absolu",
+    "Frappe dès le tour où il est posé. Percée : les dégâts en trop passent au joueur adverse. Épines : ses lames qui repoussent blessent qui le frappe (2 dégâts).",
+    "Une lame qu'on ne range jamais finit par devenir son propre maître.", { charge: true, percee: true, epines: 2 }),
+  demon(304, "sylvareth", "Sylvareth", "L'Ensorceleuse des Miroirs", 7, 6, 5, "Miroir Brisé",
+    "Esquive : une attaque sur deux ne frappe qu'un reflet. Entrée en jeu : gèle la carte d'en face dans un labyrinthe de glace et vous piochez 2 cartes.",
+    "Tu crois me voir ? Alors tu regardes déjà le mauvais reflet.", { esquive: .5, entree: { geler: true, pioche: 2 } }),
+  demon(305, "dorgathul", "Dorgathul", "Le Gardien des Gouffres", 8, 5, 13, "Garde Éternelle",
+    "Entrée en jeu : séisme infernal, 2 dégâts à chaque carte adverse. Passif : vos autres cartes Spade gagnent +2 🛡. Épines : 2 dégâts à qui frappe sa peau de roche.",
+    "Les portes que je garde ne s'ouvrent qu'à ceux qui n'en reviendront pas.", { entree: { degatsTous: 2 }, aura: { faction: "spade", def: 2 }, epines: 2 }),
+  demon(306, "grizzak", "Grizzak", "Le Rongeur d'Ossements", 3, 2, 3, "Marché des Secrets",
+    "Esquive : une attaque sur deux le rate (fuite rapide). Entrée en jeu : il vend ses secrets, piochez 2 cartes. Dernier souffle : piochez 1 carte.",
+    "Moi ? Je n'ai rien vu, rien entendu. Mais si tu as un os à me donner…", { esquive: .5, entree: { pioche: 2 }, dernierSouffle: { pioche: 1 } })
+);
+
 /* Catalogue de départ avec les textes à jour. */
 /* La carte du tricheur : rareté Hacker, introuvable (ou presque) en booster. */
 CARTES_ORIGINE.push(c(0, "xelor-mordriss", "Xelor Mordriss", "Le Code derrière le jeu", "neutre", "hacker", "Code source",

@@ -194,6 +194,7 @@ function effetKit(e, cote, c, ef, quoi){
   const geler = (x) => { if(x && !(est(x, "xelor-mordriss") && x.eveille)){ x.gel = 1; return true; } return false; };
   if(ef.geler){ const f = avant(A, c.ligne); if(geler(f)) faits.push(`${f.nom} est gelé`); }
   if(ef.gelerTous && A.terrain.length){ A.terrain.forEach(geler); faits.push("toutes les cartes adverses sont gelées"); }
+  if(ef.empoisonnerTous && A.terrain.length){ for(const x of A.terrain) if(!x.glitch) x.poison = cote; faits.push("toutes les cartes adverses sont empoisonnées"); }
   if(ef.degatsFront){ const f = avant(A, c.ligne); if(f){ infliger(e, ad, f, ef.degatsFront, { source: c, coteSource: cote }); faits.push(`${ef.degatsFront} dégâts à ${f.nom}`); } }
   if(ef.degatsTous && A.terrain.length){ for(const x of [...A.terrain]) infliger(e, ad, x, ef.degatsTous, { source: c, coteSource: cote }); faits.push(`${ef.degatsTous} dégât${ef.degatsTous > 1 ? "s" : ""} à chaque carte adverse`); }
   if(ef.heros){ blesserHeros(e, ad, ef.heros); faits.push(`${ef.heros} dégâts à ${A.nom}`); }
@@ -592,6 +593,11 @@ function executerFusion(e, cote, c, { lien, partenaire }){
       for(const x of [...A.terrain]) infliger(e, ad, x, 3, { source: c, coteSource: cote });
       piocher(e, cote); piocher(e, cote);
       noter(e, `La tempête du Conseil frappe chaque carte de ${A.nom} (3 dégâts) ; 2 cartes piochées.`, { cote, type: "effet" });
+      break;
+    case "superieurs":
+      toucher(t, force);
+      for(const x of A.terrain) if(!x.glitch) x.poison = cote;
+      noter(e, `Les Sept Fléaux s'abattent : toutes les cartes de ${A.nom} sont empoisonnées.`, { cote, type: "effet" });
       break;
     case "renegats":
       toucher(t, force + (t?.faction === "clover" ? 2 : 0));
