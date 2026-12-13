@@ -65,7 +65,7 @@ export async function obtenirRegles(){
 /* Le Champion (détenteur de Xelor Mordriss) : demandé une fois par page */
 let champ = null;
 export const obtenirChampion = () => champ ||= api("/api/champion").catch(() => null);
-export const marqueChampion = (steamId, ch) => ch && steamId && ch.steamId === steamId ? `<span class="titre-champion" title="Détient Xelor Mordriss">♛ Champion</span>` : "";
+export const marqueChampion = (steamId, ch) => ch && steamId && ch.steamId === steamId ? `<a href="/champion" class="titre-champion" title="Détient Xelor Mordriss">♛ Champion</a>` : "";
 
 export const yulles = (n) => `${Number(n || 0).toLocaleString("fr-FR")} Yulles`;
 
@@ -103,7 +103,8 @@ export async function initPage({ actif, exige } = {}){
       ["/duel", "Duel", "duel", "duel"],
       ["/echanges", "Échanges", "echanges", "echanges", moi.echangesRecus > 0]
     ] : [["/demo", "Démo", "demo", "booster"]]),
-    ["/classement", "Classement", "classement", "classement"]
+    ["/classement", "Classement", "classement", "classement"],
+    ["/champion", "Champion", "champion", "badge"]
   ];
   const nb = moi?.infini ? "∞" : (moi?.boosters || 0);
   const menuCompte = moi ? [
@@ -150,7 +151,7 @@ export async function initPage({ actif, exige } = {}){
   pied.className = "pied";
   pied.innerHTML = `<div><b>${echapper(regl.JEU.site)}</b> — ${echapper(regl.JEU.nom)}, ${echapper(regl.JEU.sousTitre.toLowerCase())}</div>
     <div class="pale">Boosters et commandes payés uniquement en jeu, en ${echapper(regl.JEU.monnaie)}, auprès d'un vendeur.</div>
-    <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/passe">Passe de combat</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
+    <div class="pied-liens"><a href="/codex">Codex</a><a href="/demo">Démo</a><a href="/classement">Classement</a><a href="/champion">Champion</a>${moi ? `<a href="/collection">Ma collection</a><a href="/quotidien">Quotidien</a><a href="/passe">Passe de combat</a><a href="/atelier">Atelier</a>` : `<a href="/auth/steam">Connexion</a>`}</div>`;
   document.body.append(pied);
   document.body.classList.add("avec-fond");
   /* l'icône peinte de la page, au-dessus de son titre */

@@ -128,7 +128,11 @@ export function badgesDe(j, actives){
     ["fidele", "🗓", "Pilier de la bibliothèque", "Se connecter 30 jours de suite", (j.quotidien?.meilleure || 0) >= 30],
     ["destin", "🔮", "Favori du destin", "Tenter 10 Pioches du destin", (s.pioches || 0) >= 10],
     /* badge exclusif : n'apparaît que chez ceux qui l'ont */
-    ["debogueur", "⌬", "Débogueur", "A vaincu Xelor Mordriss dans sa phase 2", (s.xelorVaincu || 0) >= 1, true]
+    ["debogueur", "⌬", "Débogueur", "A vaincu Xelor Mordriss dans sa phase 2", (s.xelorVaincu || 0) >= 1, true],
+    /* badges du Champion : exclusifs eux aussi */
+    ["champion", "♛", "Champion", "A porté le titre de Champion et Xelor Mordriss", (s.championRegnes || 0) >= 1, true],
+    ["rempart", "🛡", "Rempart du trône", "A défendu son titre 10 fois", (s.championDefenses || 0) >= 10, true],
+    ["regne-absolu", "👑", "Règne absolu", "A gardé le titre de Champion 10 jours", (s.regneAbsolu || 0) >= 1, true]
   ];
   return liste.filter(([, , , , obtenu, secret]) => !secret || obtenu)
     .map(([id, icone, nom, description, obtenu, secret]) => ({ id, icone, nom, description, obtenu: !!obtenu, ...(secret ? { exclusif: true } : {}) }));

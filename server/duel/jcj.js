@@ -9,7 +9,7 @@ import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
 import { gagnerXP, XP_GAINS } from "../passe.js";
-import { volerXelor, defenseReussie, xelorJoue, noterVol, XELOR } from "../champion.js";
+import { volerXelor, defenseReussie, xelorJoue, noterVol, compterPartieChampion, championActuel, XELOR } from "../champion.js";
 
 export const RANGS_CLASSE = [
   { min: 0, nom: "Bronze", icone: "🜃", couleur: "#c0814a" },
@@ -45,11 +45,12 @@ const factionDe = (cartes) => {
 export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic }){
   const catalogue = async () => (await col("cartes").find({ actif: true }));
   const lancerChrono = (e, etapes = 0, extra = 0) => { e.limiteTour = Date.now() + DUREE_TOUR + MARGE + etapes * PAR_ETAPE + extra; };
-  const vueJcj = (m, cote) => ({ ...vue(m.e, cote), mode: m.mode, seq: m.e.seq || 0,
+  const vueJcj = (m, cote) => ({ ...vue(m.e, cote), id: m._id, mode: m.mode, seq: m.e.seq || 0,
     resteMs: m.e.actif === cote && !m.e.fini && m.e.limiteTour ? Math.max(0, Math.min(DUREE_TOUR, m.e.limiteTour - MARGE - Date.now())) : null,
     coteAdv: m.cotes?.[autre(cote)] ?? null,
     /* le Champion joue Xelor : son adversaire le sait, et sait ce qu'il risque de gagner */
-    championAdv: !!m.xelor?.[autre(cote)], championMoi: !!m.xelor?.[cote] });
+    championAdv: m.champion?.cote === autre(cote), championMoi: m.champion?.cote === cote,
+    champion: m.champion ? { ...m.champion, xelorDeck: !!m.xelor?.[m.champion.cote] } : null });
   const coteDe = (m, steamId) => m.a === steamId ? "j" : m.b === steamId ? "ia" : null;
   const classeDe = (j) => j.classe || { elo: COTE_DEPART, joues: 0, gagnes: 0, serie: 0, pic: COTE_DEPART };
 
@@ -141,14 +142,18 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     /* Le Champion battu (même par abandon) après avoir posé Xelor sur le plateau : la carte change de main.
        Xelor resté dans le deck ou dans la main ne compte pas. */
     const perdant = e.gagnant ? autre(e.gagnant) : null;
-    if(perdant && m.xelor?.[perdant] && xelorJoue(e, perdant)){
+    /* seul le Champion en titre est concerné (pas le propriétaire qui garde la carte quand le trône est vacant) */
+    const ch = await championActuel(col);
+    const estChampion = (cote) => !!ch && ids[cote] === ch.steamId;
+    for(const cote of ["j", "ia"]) if(estChampion(cote) && xelorJoue(e, cote)) await compterPartieChampion(col, ids[cote]);
+    if(perdant && estChampion(perdant) && xelorJoue(e, perdant)){
       const vol = await volerXelor({ col, obtenirJoueur, sousVerrou }, ids[perdant], ids[e.gagnant]);
       if(vol){
         await noterVol(col, { le: Date.now(), gagnantId: ids[e.gagnant], gagnant: vol.nomG, perdantId: ids[perdant], perdant: vol.nomP, valide: true, partie: m._id });
         e.recompenses[e.gagnant].vol = { gagne: true, finition: vol.finition, de: vol.nomP };
         e.recompenses[perdant].vol = { perdu: true, par: vol.nomG };
       }
-    }else if(e.gagnant && m.xelor?.[e.gagnant] && xelorJoue(e, e.gagnant)) await defenseReussie(col, ids[e.gagnant]);
+    }else if(e.gagnant && estChampion(e.gagnant) && xelorJoue(e, e.gagnant)) await defenseReussie(col, ids[e.gagnant]);
   }
 
   /* Deux joueurs compatibles dans la file : la partie commence. */
@@ -188,7 +193,10 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     e.seq = 1;
     lancerChrono(e, 0, LECTURE_REGLES);
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const ch = await championActuel(col);
+    const coteChampion = ch?.steamId === premier._id ? "j" : ch?.steamId === second._id ? "ia" : null;
     const m = { _id: id, e, a: premier._id, b: second._id, mode: A.mode, cree: Date.now(),
+      champion: coteChampion ? { cote: coteChampion, nom: ch.nom, defenses: ch.defenses, joursRegne: ch.joursRegne } : null,
       xelor: { j: (premier.ids || []).includes(XELOR), ia: (second.ids || []).includes(XELOR) },
       initiation: { j: premier.initiation, ia: second.initiation },
       cotes: A.mode === "classe" ? { j: premier.elo, ia: second.elo } : null };

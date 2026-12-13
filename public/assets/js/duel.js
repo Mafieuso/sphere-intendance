@@ -279,8 +279,34 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   dessiner();
   scrollTo({ top: 0 });
   if(nouvelle) montrerRegles();
-  if(nouvelle && partie.championAdv) setTimeout(() => banniere("♛ Tu affrontes le Champion : s'il pose Xelor Mordriss et que tu gagnes, la carte est à toi", "adv", "#ffd47a"), 400);
-  if(nouvelle && partie.championMoi) setTimeout(() => banniere("♛ Tu es le Champion : si tu poses Xelor Mordriss et que tu perds, il change de main", "moi", "#ffd47a"), 400);
+  if(nouvelle && (partie.championAdv || partie.championMoi)) entreeChampion(partie);
+}
+
+/* Entrée en scène du Champion : plein écran, une fois par partie */
+function entreeChampion(p){
+  const cle = "champion-vu-" + (p.id || p.adversaire?.nom);
+  if(sessionStorage.getItem(cle)) return;
+  sessionStorage.setItem(cle, "1");
+  const ch = p.champion || {};
+  const nom = p.championAdv ? p.adversaire?.nom : p.moi?.nom;
+  const el = document.createElement("div");
+  el.className = "entree-champion " + (p.championAdv ? "contre" : "defense");
+  el.innerHTML = `<div class="ec-rayons"></div><div class="ec-voile"></div>
+    <div class="ec-centre">
+      <div class="ec-couronne">♛</div>
+      <div class="ec-sur">${p.championAdv ? "Tu affrontes" : "Tu défends ton titre"}</div>
+      <div class="ec-titre">${"LE CHAMPION".split("").map((l, i) => `<span style="--i:${i}">${l === " " ? "&nbsp;" : l}</span>`).join("")}</div>
+      <div class="ec-nom">${echapper(nom || "")}</div>
+      <div class="ec-stats">${ch.joursRegne ? `<span>${ch.joursRegne} jour${ch.joursRegne > 1 ? "s" : ""} de règne</span>` : ""}<span>${ch.defenses || 0} défense${(ch.defenses || 0) > 1 ? "s" : ""}</span><span class="vert">Porteur de Xelor Mordriss</span></div>
+      <div class="ec-enjeu">${p.championAdv
+        ? (ch.xelorDeck ? "Si le Champion pose <b>Xelor Mordriss</b> et que tu gagnes, la carte et le titre sont à toi." : "Xelor n'est pas dans son deck cette fois : la carte n'est pas en jeu cette fois, mais la gloire l'est.")
+        : (ch.xelorDeck ? "Pose <b>Xelor Mordriss</b> pour que la partie compte dans ton obligation du jour. Si tu perds ensuite, il change de main." : "Xelor n'est pas dans ton deck : cette partie ne compte pas pour ton obligation du jour.")}</div>
+      <div class="ec-passer">Clique pour commencer</div>
+    </div>`;
+  document.body.append(el);
+  const fermer = () => { el.classList.add("sortie"); setTimeout(() => el.remove(), 600); };
+  el.addEventListener("click", fermer);
+  setTimeout(fermer, 6500);
 }
 
 /* bonus de duel des finitions (identique au serveur) */
@@ -345,6 +371,7 @@ function dessinerCamp(cote){
   const s = cote === "moi" ? "moi" : "adv";
   const faction = cote === "moi" ? (P.factionMoi || "clover") : (P.factionAdv || "spade");
   $(`nom-${s}`).innerHTML = `${(s === "adv" ? P.championAdv : P.championMoi) ? '<span class="couronne-champion" title="Champion : joue Xelor Mordriss">♛</span> ' : ""}${echapper(J.nom)}`;
+  $(`heros-${s}`).classList.toggle("heros-champion", !!(s === "adv" ? P.championAdv : P.championMoi));
   $(`pv-${s}`).innerHTML = `<i>♥</i>${Math.max(0, J.pv)}`;
   $(`pv-${s}`).classList.toggle("bas", J.pv <= 8);
   $(`heros-${s}`).style.setProperty("--fc", fac(faction).couleur);

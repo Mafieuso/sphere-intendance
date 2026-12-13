@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Champion</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<style>
+  .trone{ position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 40px; align-items: center;
+    padding: 44px 48px; border-radius: 24px; isolation: isolate;
+    background: radial-gradient(120% 90% at 22% 45%, #4a3510 0%, #1a1208 45%, #08070b 100%); border: 1px solid #e9c46a55;
+    box-shadow: 0 0 0 1px #000 inset, 0 30px 80px #000a, 0 0 60px #e9c46a22; }
+  .trone::before{ content: ""; position: absolute; inset: -40%; z-index: -1; opacity: .55;
+    background: conic-gradient(from 0deg, transparent 0 8%, #ffd47a22 10%, transparent 12% 33%, #ffd47a1a 35%, transparent 37% 58%, #ffd47a22 60%, transparent 62% 83%, #ffd47a1a 85%, transparent 87%);
+    animation: rayons 40s linear infinite; }
+  .trone::after{ content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(circle at 50% 120%, #39ff6a18, transparent 55%), repeating-linear-gradient(0deg, #ffffff03 0 2px, transparent 2px 4px); }
+  @keyframes rayons{ to{ transform: rotate(360deg); } }
+
+  .trone-carte{ position: relative; justify-self: center; width: 100%; max-width: 280px; }
+  .trone-carte .halo{ position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, #ffd47a55, #e9c46a11 45%, transparent 70%); filter: blur(8px); animation: pulse 3.2s ease-in-out infinite; }
+  .trone-carte .anneau{ position: absolute; inset: -10%; border-radius: 50%; border: 1px dashed #ffd47a66; animation: rayons 30s linear infinite reverse; }
+  .trone-carte .carte{ position: relative; animation: flotte 5s ease-in-out infinite; filter: drop-shadow(0 18px 30px #000) drop-shadow(0 0 22px #ffd47a66); }
+  @keyframes flotte{ 50%{ transform: translateY(-10px); } }
+  @keyframes pulse{ 50%{ opacity: .55; transform: scale(.95); } }
+
+  .trone-info .sur{ font: 700 .8rem "Cinzel"; letter-spacing: .38em; color: #ffd47a; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+  .trone-info .sur::after{ content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #ffd47a88, transparent); }
+  .trone-info h1{ margin: 10px 0 4px; font-size: clamp(2.2rem, 5.4vw, 4.2rem); line-height: 1.02;
+    background: linear-gradient(180deg, #fff6d6 0%, #ffd47a 45%, #b07b1c 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 #0009) drop-shadow(0 0 24px #ffd47a44); }
+  .trone-info h1 .couronne{ -webkit-text-fill-color: #ffd47a; display: inline-block; animation: couronne 2.6s ease-in-out infinite; margin-right: .2em; }
+  @keyframes couronne{ 50%{ transform: translateY(-4px) rotate(-6deg); } }
+  .trone-info .titre-xelor{ color: #39ff6a; font-family: "Cinzel"; letter-spacing: .08em; text-shadow: 0 0 12px #39ff6a88; }
+  .chips{ display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+  .chip{ padding: 10px 16px; border-radius: 14px; background: #0007; border: 1px solid #ffd47a33; min-width: 110px; }
+  .chip b{ display: block; font: 700 1.6rem "Cinzel"; color: #ffe7a3; } .chip small{ color: #b8ad97; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+
+  .quota{ margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #0009; border: 1px solid #ffffff14; }
+  .quota-tete{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-family: "Cinzel"; }
+  .quota-tete b{ color: #ffe7a3; font-size: 1.05rem; } .quota-tete span{ color: #b8ad97; font-size: .85rem; }
+  .pips{ display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin: 12px 0 8px; }
+  .pip{ height: 14px; border-radius: 4px; background: #ffffff10; border: 1px solid #ffffff14; transform: skewX(-18deg); }
+  .pip.ok{ background: linear-gradient(90deg, #b07b1c, #ffd47a); border-color: #ffd47a; box-shadow: 0 0 10px #ffd47a88; }
+  .quota.danger .pip:not(.ok){ border-color: #ff6b6b55; animation: alerte 1.4s ease-in-out infinite; }
+  @keyframes alerte{ 50%{ background: #ff6b6b22; } }
+  .quota p{ margin: 0; font-size: .88rem; color: #d9cfbb; } .quota.fait p{ color: #8ff0a4; } .quota.danger p{ color: #ff9b9b; }
+
+  .vacant{ text-align: center; display: block; padding: 70px 30px; }
+  .vacant .siege{ font-size: 5rem; filter: grayscale(.6) drop-shadow(0 0 30px #ffd47a33); opacity: .8; animation: flotte 5s ease-in-out infinite; }
+  .vacant h1{ font-size: clamp(2rem, 5vw, 3.6rem); margin: 14px 0 8px; color: #e9dcc0; }
+
+  .regne{ margin-top: 34px; }
+  .regne-tete{ display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .regne-tete h2{ margin: 0; } .regne-tete p{ margin: 4px 0 0; }
+  .marches{ display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; align-items: end; }
+  .marche{ --h: 0; position: relative; display: grid; align-content: start; justify-items: center; gap: 6px; text-align: center;
+    padding: 14px 6px 12px; min-height: calc(150px + var(--h) * 7px); border-radius: 14px 14px 8px 8px;
+    background: linear-gradient(180deg, #1b1610, #0b0a0f); border: 1px solid #ffffff14; font: inherit; color: inherit; }
+  .marches .marche{ min-width: 0; width: auto; margin: 0; overflow: hidden; transform: none; }
+  .marche .j{ font: 700 .72rem "Cinzel"; letter-spacing: .12em; color: #8f8574; text-transform: uppercase; }
+  .marche .ic{ font-size: 1.9rem; line-height: 1; height: 44px; display: grid; place-items: center; }
+  .marche .ic img{ max-height: 44px; max-width: 44px; }
+  .marche .t{ font: 700 .78rem "Cinzel"; color: #e9dcc0; } .marche .d{ font-size: .74rem; color: #b8ad97; line-height: 1.3; }
+  .marche.pris{ opacity: .55; } .marche.pris::after{ content: "✔"; position: absolute; top: 8px; right: 9px; color: #8ff0a4; font-size: .85rem; }
+  .marche.dispo{ border-color: #ffd47a; background: linear-gradient(180deg, #4a3510, #120d06); cursor: pointer; box-shadow: 0 0 22px #ffd47a55; animation: appel 1.8s ease-in-out infinite; }
+  .marche.dispo .j{ color: #ffd47a; }
+  @keyframes appel{ 50%{ box-shadow: 0 0 34px #ffd47a99; transform: translateY(-3px); } }
+  .marche.futur .ic{ filter: grayscale(1) brightness(.6); }
+  .marche.final{ border-color: #39ff6a66; background: linear-gradient(180deg, #0f2a17, #08070b); }
+  .marche.final .t{ color: #8ff0a4; }
+  .orbe-rune.petite{ width: 34px; height: 34px; }
+
+  .regles-champion{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 34px; }
+  .regles-champion > div{ padding: 18px 20px; border-radius: 16px; background: #0b0a0f; border: 1px solid #c9a64633; }
+  .regles-champion h3{ margin: 0 0 6px; font-size: 1.05rem; color: #ffe7a3; } .regles-champion p{ margin: 0; color: #d9cfbb; font-size: .92rem; line-height: 1.5; }
+  .regles-champion .num{ font: 700 2rem "Cinzel"; color: #ffd47a55; float: right; line-height: 1; }
+
+  .chronique{ margin-top: 34px; }
+  .chronique ol{ list-style: none; margin: 12px 0 0; padding: 0 0 0 22px; border-left: 2px solid #ffd47a33; display: grid; gap: 12px; }
+  .chronique li{ position: relative; padding: 10px 14px; border-radius: 12px; background: #0b0a0f; border: 1px solid #ffffff10; }
+  .chronique li::before{ content: "♛"; position: absolute; left: -33px; top: 9px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #1a1208; color: #ffd47a; font-size: .7rem; border: 1px solid #ffd47a66; }
+  .chronique li.retour::before{ content: "↺"; color: #ff9b9b; border-color: #ff9b9b66; }
+  .chronique li.sacre::before{ content: "✦"; color: #8ff0a4; border-color: #8ff0a466; }
+  .chronique time{ float: right; color: #8f8574; font-size: .8rem; }
+
+  .admin-champion{ margin-top: 34px; border-color: #ff9b9b44; }
+  .admin-champion form{ display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .admin-champion input{ flex: 1; min-width: 220px; }
+
+  @media (max-width: 1180px){ .marches{ grid-template-columns: repeat(5, minmax(0, 1fr)); } .marche{ min-height: calc(150px + (var(--h) - 1) % 5 * 8px); } }
+  @media (max-width: 1000px){ .regles-champion{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px){ .regles-champion{ grid-template-columns: 1fr; } .marches{ grid-template-columns: repeat(2, minmax(0, 1fr)); } .marche{ min-height: 150px; } }
+  @media (max-width: 900px){
+    .trone{ grid-template-columns: 1fr; padding: 30px 22px; text-align: center; }
+    .trone-info .sur::after{ display: none; } .trone-info .sur{ justify-content: center; } .chips{ justify-content: center; }
+    .trone-carte{ max-width: 210px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="trone" id="trone"><p class="pale">Chargement…</p></section>
+
+  <section class="regne panneau" id="regne"></section>
+
+  <section class="regles-champion">
+    <div><span class="num">I</span><h3>♛ Le titre</h3><p>Le Champion est le joueur qui détient <b>Xelor Mordriss</b>. Son nom est couronné partout sur le site, et chaque adversaire sait qui il affronte.</p></div>
+    <div><span class="num">II</span><h3>⚔ Le vol</h3><p>Bats le Champion en duel contre un joueur, en amical ou en classé, <b>après qu'il a posé Xelor sur le plateau</b> : la carte et le titre sont à toi.</p></div>
+    <div><span class="num">III</span><h3>⏳ L'obligation</h3><p>Le Champion doit poser Xelor dans <b id="r-quota">10</b> duels contre des joueurs <b>chaque jour</b> (le jour du sacre est offert). Sinon, Xelor retourne au trône et le titre reste vacant jusqu'à sa remise en jeu.</p></div>
+    <div><span class="num">IV</span><h3>👑 Le règne</h3><p>Chaque jour passé sur le trône débloque une récompense : <b>10 jours, 10 récompenses</b>, jusqu'au badge <b>Règne absolu</b>.</p></div>
+  </section>
+
+  <section class="chronique panneau" id="chronique"></section>
+  <section class="admin-champion panneau cache" id="admin"></section>
+</main>
+<script type="module">
+import { initPage, api, toast, echapper, majCompte, obtenirRegles } from "/assets/js/api.js";
+import { creerCarte } from "/assets/js/carte.js";
+import { explosion } from "/assets/js/fx.js";
+
+const moi = await initPage({ actif: "champion" });
+const $ = (id) => document.getElementById(id);
+const [regles, cartes, regneInfo] = await Promise.all([obtenirRegles(), api("/api/cartes"), api("/api/champion/regne")]);
+const xelor = cartes.find(c => c.id === "xelor-mordriss") || regneInfo.carte;
+if(regneInfo.rarete && !regles.RARETES.some(r => r.id === regneInfo.rarete.id)) regles.RARETES = [...regles.RARETES, regneInfo.rarete];
+$("r-quota").textContent = regneInfo.quota;
+
+const date = (t) => new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+const heure = (t) => new Date(t).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const NOMS_RAR = Object.fromEntries(regles.RARETES.map(r => [r.id, r.nom]));
+const NOMS_FIN = Object.fromEntries((regles.FINITIONS || []).map(f => [f.id, f.nom]));
+
+function don(d){
+  if(d.type === "booster") return { ic: `<img src="/assets/img/icones/booster.webp" alt="">`, txt: `${d.n} booster${d.n > 1 ? "s" : ""}` };
+  if(d.type === "noel") return { ic: `<img src="/assets/img/booster-noel.webp" alt="">`, txt: `${d.n} booster${d.n > 1 ? "s" : ""} de Noël` };
+  if(d.type === "poussiere") return { ic: `<img src="/assets/img/icones/poussiere.webp" alt="">`, txt: `${d.n} poussière` };
+  if(d.type === "orbe") return { ic: `<span class="orbe-rune petite"></span>`, txt: `${d.n} orbe de runes` };
+  if(d.type === "carte") return { ic: d.rarete === "mythique" ? "👑" : d.rarete === "legendaire" ? "🌈" : "✦", txt: `Carte ${NOMS_RAR[d.rarete] || d.rarete} ${NOMS_FIN[d.finition] || d.finition}` };
+  if(d.type === "badge") return { ic: "", txt: "Badge Règne absolu" };
+  return { ic: "", txt: "" };
+}
+
+let C = null;
+async function charger(){
+  C = await api("/api/champion");
+  dessinerTrone(); dessinerRegne();
+}
+
+function dessinerTrone(){
+  const el = $("trone");
+  if(!C || C.vacant){
+    el.className = "trone vacant";
+    el.innerHTML = `<div class="siege">🜲</div>
+      <div class="trone-info"><div class="sur" style="justify-content:center">Le trône</div>
+      <h1>Le trône est vacant</h1>
+      <p class="pale">${C?.precedent ? `${echapper(C.precedent.nom)} a perdu le titre : ${echapper(C.precedent.raison || "")}.` : "Personne ne détient Xelor Mordriss pour l'instant."}<br>Xelor Mordriss sera bientôt remis en jeu : surveille l'accueil.</p></div>`;
+    return;
+  }
+  const moiChampion = moi?.steamId === C.steamId;
+  const q = C.quota, fait = q.n >= q.objectif;
+  const danger = !fait && !q.offert && new Date().getHours() >= 18;
+  el.className = "trone";
+  el.innerHTML = `<div class="trone-carte"><div class="halo"></div><div class="anneau"></div><div id="carte-x"></div></div>
+    <div class="trone-info">
+      <div class="sur">${moiChampion ? "Tu es le Champion" : "Champion en titre"}</div>
+      <h1><span class="couronne">♛</span>${echapper(C.nom)}</h1>
+      <div class="titre-xelor">Porteur de Xelor Mordriss</div>
+      <div class="chips">
+        <div class="chip"><b>${C.joursRegne}</b><small>jour${C.joursRegne > 1 ? "s" : ""} de règne</small></div>
+        <div class="chip"><b>${C.defenses}</b><small>défense${C.defenses > 1 ? "s" : ""}</small></div>
+        <div class="chip"><b>${date(C.depuis)}</b><small>couronné le</small></div>
+      </div>
+      <div class="quota${fait ? " fait" : ""}${danger ? " danger" : ""}">
+        <div class="quota-tete"><b>Obligation du jour</b><span>${q.n} / ${q.objectif} duels avec Xelor posé</span></div>
+        <div class="pips">${Array.from({ length: q.objectif }, (_, i) => `<i class="pip${i < q.n ? " ok" : ""}"></i>`).join("")}</div>
+        <p>${fait ? "✔ Obligation remplie pour aujourd'hui." : q.offert ? "Jour du sacre : l'obligation commence demain, mais chaque partie compte déjà."
+          : moiChampion ? `Encore ${q.objectif - q.n} duel${q.objectif - q.n > 1 ? "s" : ""} contre des joueurs avec Xelor posé avant minuit, sinon Xelor retourne au trône.`
+          : `Il lui reste ${q.objectif - q.n} duel${q.objectif - q.n > 1 ? "s" : ""} à jouer avec Xelor aujourd'hui : c'est le moment de le défier.`}</p>
+      </div>
+      ${moiChampion ? "" : `<p style="margin-top:18px"><a class="btn grand" href="/duel">⚔ Défier le Champion</a></p>`}
+    </div>`;
+  if(xelor){
+    const c = creerCarte(xelor, regles, { finition: "obsidienne" });
+    $("carte-x").append(c);
+  }
+}
+
+function dessinerRegne(){
+  const el = $("regne");
+  const regne = regneInfo.recompenses;
+  const actif = C && !C.vacant;
+  const moiChampion = actif && moi?.steamId === C.steamId;
+  const dus = moiChampion ? regne.filter(x => x.jour <= C.joursRegne && !C.recompenses.includes(x.jour)).length : 0;
+  el.innerHTML = `<div class="regne-tete"><div><h2>Les dix jours du règne</h2>
+      <p class="pale">${moiChampion ? "Chaque jour sur le trône débloque une récompense. Elles t'attendent même si tu reviens plus tard, tant que tu gardes le titre." : "Ce que gagne le Champion pour chaque jour passé sur le trône."}</p></div>
+      ${moiChampion ? `<button class="btn grand" id="reclamer" ${dus ? "" : "disabled"}>${dus ? `Récupérer (${dus})` : "Reviens demain"}</button>` : ""}</div>
+    <div class="marches">${regne.map(x => {
+      const etat = !actif ? "futur" : C.recompenses.includes(x.jour) ? "pris" : x.jour <= C.joursRegne ? (moiChampion ? "dispo" : "pris") : "futur";
+      const d = x.dons.map(don);
+      return `<button class="marche ${etat}${x.jour === 10 ? " final" : ""}" style="--h:${x.jour}" ${etat === "dispo" ? "" : "disabled"} data-j="${x.jour}">
+        <span class="j">Jour ${x.jour}</span><span class="ic">${x.jour === 10 ? "👑" : d[0].ic}</span>
+        <span class="t">${echapper(x.titre)}</span><span class="d">${d.map(y => y.txt).filter(Boolean).join(" + ")}</span></button>`;
+    }).join("")}</div>`;
+  const go = async () => {
+    try{
+      const r = await api("/api/champion/reclamer", { methode: "POST" });
+      const g = r.gains, l = [];
+      if(g.boosters) l.push(`${g.boosters} booster${g.boosters > 1 ? "s" : ""}`);
+      if(g.noel) l.push(`${g.noel} booster${g.noel > 1 ? "s" : ""} de Noël`);
+      if(g.poussiere) l.push(`${g.poussiere} poussière`);
+      if(g.orbes) l.push(`${g.orbes} orbe${g.orbes > 1 ? "s" : ""} de runes (à récupérer en jeu auprès d'un vendeur)`);
+      for(const c of g.cartes) l.push(`${c.nom} (${NOMS_FIN[c.finition] || c.finition})`);
+      if(g.badge) l.push("le badge Règne absolu");
+      toast(`♛ Récompenses du règne : ${l.join(", ")}`);
+      explosion?.(innerWidth / 2, innerHeight / 2);
+      majCompte?.(r.joueur);
+      C = r.champion; dessinerTrone(); dessinerRegne();
+    }catch(e){ toast(e.message, true); }
+  };
+  $("reclamer")?.addEventListener("click", go);
+  el.querySelectorAll(".marche.dispo").forEach(b => b.addEventListener("click", go));
+}
+
+async function chronique(){
+  const h = await api("/api/champion/historique").catch(() => []);
+  const lignes = h.filter(x => x.valide !== false).slice(0, 15).map(x => {
+    if(x.type === "retour") return `<li class="retour"><time>${heure(x.le)}</time>Xelor retourne au trône : <b>${echapper(x.perdant)}</b> perd le titre (${echapper(x.raison || "")}).</li>`;
+    if(x.type === "sacre") return `<li class="sacre"><time>${heure(x.le)}</time>Xelor est remis en jeu : <b>${echapper(x.gagnant)}</b> est sacré Champion.</li>`;
+    return `<li><time>${heure(x.le)}</time><b>${echapper(x.gagnant)}</b> bat <b>${echapper(x.perdant)}</b> et s'empare de Xelor Mordriss.</li>`;
+  });
+  $("chronique").innerHTML = `<h2>Chronique du trône</h2>${lignes.length ? `<ol>${lignes.join("")}</ol>` : `<p class="pale">Aucun changement de Champion pour l'instant.</p>`}`;
+}
+
+function admin(){
+  if(moi?.role !== "admin") return;
+  const el = $("admin");
+  el.classList.remove("cache");
+  el.innerHTML = `<h2>Administration du trône</h2>
+    <p class="pale">Remettre Xelor en jeu : la carte est reprise à son détenteur (toi, si le trône est vacant) et donnée au joueur choisi, qui devient Champion avec un nouveau règne.</p>
+    <form id="f-sacre"><input id="sacre-id" placeholder="SteamID64 du nouveau Champion (17 chiffres)" required><button class="btn grand">✦ Sacrer Champion</button></form>
+    ${C && !C.vacant ? `<form id="f-retirer"><button class="btn sec">↺ Retirer le titre (Xelor revient chez toi)</button></form>` : ""}`;
+  $("f-sacre").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try{ await api("/api/admin/champion/couronner", { methode: "POST", corps: { steamId: $("sacre-id").value.trim() } }); toast("Nouveau Champion sacré."); await tout(); }
+    catch(err){ toast(err.message, true); }
+  });
+  $("f-retirer")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if(!confirm("Retirer le titre ? Xelor Mordriss reviendra dans ta collection.")) return;
+    try{ await api("/api/admin/champion/retirer", { methode: "POST" }); toast("Titre retiré : le trône est vacant."); await tout(); }
+    catch(err){ toast(err.message, true); }
+  });
+}
+
+async function tout(){ await charger(); await chronique(); admin(); }
+await tout();
+</script>
+</body>
+</html>

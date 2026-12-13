@@ -14,7 +14,7 @@ import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
-import { championActuel, verifierVols, historiqueChampion } from "./champion.js";
+import { championActuel, verifierVols, historiqueChampion, routesChampion } from "./champion.js";
 import { routesPasse, etatPasse, reclamables, gagnerXP, XP_GAINS, PRIX_PASSE } from "./passe.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
@@ -89,6 +89,7 @@ routesSteam(app);
 app.use("/api", session);
 const prog = routesProgression(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, texte, joueurPublic });
 routesPasse(app, { col, obtenirJoueur, sousVerrou, connecte, vendeur, erreur, asyncRoute, texte, joueurPublic, prix });
+routesChampion(app, { col, obtenirJoueur, sousVerrou }, { connecte, admin, erreur, asyncRoute, texte, joueurPublic });
 routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, joueurPublic });
 
@@ -158,7 +159,6 @@ app.get("/img/site/:nom", asyncRoute(async (req, res) => {
 }));
 
 /* Le Champion (détenteur de Xelor Mordriss), affiché à tous. */
-app.get("/api/champion", asyncRoute(async (req, res) => { res.json(await championActuel(col)); }));
 app.get("/api/champion/historique", asyncRoute(async (req, res) => { res.json(await historiqueChampion(col)); }));
 
 /* Booster de démonstration : même tirage que les vrais, rien n'est enregistré. */
@@ -781,6 +781,14 @@ export async function demarrer(){
     const r = await verifierVols({ col, obtenirJoueur, sousVerrou });
     await col("reglages").put({ _id: "xelor-verif-1", le: Date.now(), resultat: r ? { detenteur: r.detenteur, rendu: r.rendu } : null });
     if(r) console.log(`Xelor : vols revérifiés, détenteur légitime ${r.detenteur}${r.rendu ? " (carte rendue)" : ""}.`);
+  }
+  /* une seule fois : badge Champion pour ceux qui ont déjà porté le titre légitimement */
+  if(!(await col("reglages").get("champion-badges-1"))){
+    const h = (await col("reglages").get("champion-historique"))?.liste || [];
+    const ids = new Set([...proprietaires(), ...h.filter(x => x.valide && x.gagnantId).map(x => x.gagnantId)]);
+    const ch = await championActuel(col); if(ch) ids.add(ch.steamId);
+    for(const id of ids){ const j = await col("joueurs").get(id); if(!j) continue; j.stats ||= {}; j.stats.championRegnes = Math.max(1, j.stats.championRegnes || 0); await col("joueurs").put(j); }
+    await col("reglages").put({ _id: "champion-badges-1", le: Date.now() });
   }
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
