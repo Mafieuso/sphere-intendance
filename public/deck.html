@@ -27,6 +27,7 @@
       </div>
       <div class="deck-courbe" id="courbe" title="Courbe de mana : nombre de cartes par coût"></div>
       <div class="deck-limites" id="limites"></div>
+      <div class="deck-liens" id="deck-liens"></div>
       <ol class="deck-liste" id="liste"></ol>
       <div class="deck-erreurs" id="erreurs"></div>
       <div class="deck-hasard">
@@ -157,6 +158,16 @@ function panneau(){
   lignes.push(`<span class="limite ${k.lieux >= D.maxLieux ? "atteinte" : ""}" style="--rc:#c9b27c">Lieux <b>${k.lieux}/${D.maxLieux}</b></span>`);
   lignes.push(`<span class="limite ${k.persos >= 10 ? "" : "manque"}" style="--rc:#e9e3d6" title="Au moins 10 personnages">Personnages <b>${k.persos}</b></span>`);
   $("limites").innerHTML = lignes.join("");
+
+  /* liens : complets dans le deck, ou à une carte près (si tu la possèdes) */
+  const dans = new Set(deck);
+  const possede = (m) => m.ids.some(id => (D.possedes[id] || 0) > 0);
+  const etats = (D.liens || []).map(L => ({ L, manque: L.membres.filter(m => !m.ids.some(id => dans.has(id))) }));
+  const complets = etats.filter(x => !x.manque.length);
+  const proches = etats.filter(x => x.manque.length === 1 && x.L.membres.length > 1 && possede(x.manque[0]) && x.manque.length < x.L.membres.length);
+  $("deck-liens").innerHTML = complets.length || proches.length ? `<b class="deck-liens-titre">🔗 Combos</b>` +
+    complets.map(({ L }) => `<span class="deck-lien ok" style="--lc:${L.couleur}" title="${echapper(L.texte + (L.fusion ? " — Fusion : " + L.fusion.nom : ""))}">${L.fusion ? "⚡" : "🔗"} ${echapper(L.nom)}</span>`).join("") +
+    proches.map(({ L, manque }) => `<span class="deck-lien" style="--lc:${L.couleur}" title="${echapper(L.texte)}">+ ${echapper(manque[0].nom)} → ${echapper(L.nom)}</span>`).join("") : "";
 
   /* liste */
   const uniques = [...new Set(deck)].map(id => parId[id]).filter(Boolean)

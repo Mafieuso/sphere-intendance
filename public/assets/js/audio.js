@@ -198,6 +198,7 @@ export const ui = {
   echange(){ [392, 523, 659].forEach((f, i) => ton(f, i * .1, .4, { vol: .06, type: "triangle" })); souffle(.4, { vol: .05, filtre: 1800, debut: .1 }); },
   forge(){ souffle(.15, { vol: .25, filtre: 900, q: 3 }); ton(1568, .02, .9, { vol: .05, type: "triangle" }); ton(2349, .02, .7, { vol: .03 }); },
   melange(){ for(let i = 0; i < 8; i++) souffle(.08, { vol: .06, filtre: 2500 + i * 200, debut: i * .07 }); },
+  fusion(){ ton(140, 0, .95, { vol: .06, type: "sawtooth", glisse: 620 }); souffle(.9, { vol: .06, filtre: 1400 }); ton(90, .95, .9, { vol: .12, type: "square", glisse: 45 }); souffle(.7, { vol: .22, filtre: 700, debut: .95 }); [523, 659, 784, 1047].forEach((f, i) => ton(f, 1.05 + i * .06, .7, { vol: .05, type: "triangle" })); },
   mystere(){ ton(220, 0, 1.4, { vol: .05, type: "sine", glisse: 330 }); ton(277, .2, 1.2, { vol: .04 }); }
 };
 

@@ -68,6 +68,17 @@ async function salon(){
       <span class="pale">Prêté à tous : cartes Commune et Peu commune. Gains de victoire divisés par deux.</span>
     </label>`;
   $("choix-deck").onchange = (e) => { dernierChoix.deck = e.target.value; dessinerColonnes(); };
+  const dansDeck = new Set(infos.deck || []);
+  $("liste-liens").innerHTML = (infos.liens || []).map(L => {
+    const ok = L.membres.map(m => m.ids.some(id => dansDeck.has(id)));
+    const complet = ok.every(Boolean);
+    return `<div class="lien-fiche ${complet ? "complet" : ""}" style="--lc:${L.couleur}">
+      <div class="lien-tete"><b>${echapper(L.nom)}</b>${complet ? '<span class="lien-ok">✔ dans ton deck</span>' : ""}</div>
+      <div class="lien-membres">${L.membres.map((m, i) => `<span class="${ok[i] ? "a" : ""}">${echapper(m.nom)}</span>`).join('<i>+</i>')}</div>
+      <p>${echapper(L.texte)}</p>
+      ${L.fusion ? `<p class="lien-fusion">⚡ <b>${echapper(L.fusion.nom)}</b> : ${echapper(L.fusion.texte)}</p>` : ""}
+    </div>`;
+  }).join("");
   dessinerColonnes();
 
   const s = infos.stats || {};
@@ -341,6 +352,22 @@ function pion(c, cote){
   if(c.glitch) el.classList.add("glitch");
   if(c.gel) el.classList.add("gele");
   if(c.eveille) el.classList.add("xelor-eveil");
+  /* liens et fusions */
+  if(c.liens?.length){
+    el.classList.add("lie");
+    el.style.setProperty("--lc", c.liens[0].couleur);
+    el.querySelector(".pion-etats").insertAdjacentHTML("beforeend", `<i class="pion-lien" title="${echapper(c.liens.map(l => "Lien : " + l.nom).join(" · "))}">🔗</i>`);
+  }
+  if(c.fusion && !c.fusion.utilisee){
+    el.style.setProperty("--lc", c.fusion.couleur);
+    el.insertAdjacentHTML("beforeend", c.fusion.prete
+      ? `<span class="pion-fusion prete" title="Attaque fusion prête : ${echapper(c.fusion.nom)}">⚡</span>`
+      : `<span class="pion-fusion" title="Attaque fusion ${echapper(c.fusion.nom)} : prête dans ${c.fusion.dans} tour${c.fusion.dans > 1 ? "s" : ""}">⚡<small>${c.fusion.dans}</small></span>`);
+    if(c.fusion.prete) el.classList.add("fusion-prete");
+  }
+  const camp = cote === "moi" ? P.moi : P.adversaire;
+  const avantFusion = camp.terrain.find(x => x.fusion?.prete && x.fusion.partenaire === c.uid);
+  if(avantFusion){ el.classList.add("fusion-partenaire"); el.style.setProperty("--lc", avantFusion.fusion.couleur); }
   return el;
 }
 
@@ -634,6 +661,8 @@ function fichePion(c, cote){
   for(const so of J.soutiens.filter(x => x.ligne === c.ligne && x.effet && !/d'en face/.test(x.effet)) ) if(c.rang === 0) lignes.push(ligneFiche("✦", `${echapper(so.nom)} : ${so.effet}`, "ok"));
   for(const so of A.soutiens.filter(x => x.ligne === c.ligne && x.effet && /d'en face/.test(x.effet)) ) if(c.rang === 0) lignes.push(ligneFiche("✦", `${echapper(so.nom)} (adverse) : ${so.effet}`, "ko"));
   if(c.poison) lignes.push(ligneFiche("☠", "Empoisonné : perd 1 🛡 à chaque tour adverse", "ko"));
+  for(const l of c.liens || []) lignes.push(ligneFiche("🔗", `<b>${echapper(l.nom)}</b> : ${echapper(l.texte)}`, "ok"));
+  if(c.fusion) lignes.push(ligneFiche("⚡", `Attaque fusion <b>${echapper(c.fusion.nom)}</b> : ${c.fusion.prete ? '<b class="vert">prête, elle partira à la fin du tour</b>' : c.fusion.utilisee ? "déjà utilisée" : `prête dans ${c.fusion.dans} tour${c.fusion.dans > 1 ? "s" : ""}`}. ${echapper(c.fusion.texte)}`, c.fusion.prete ? "ok" : ""));
   const da = c.attaque - c.base.attaque, dd = c.defenseMax - c.base.defense;
   return { titre: c.nom, sous: `${cote === "moi" ? "Ta carte" : "Carte adverse"} · ${fac(c.faction).nom}`,
     stats: [["Attaque", `${c.attaque}${da ? ` <small class="${da > 0 ? "vert" : "rouge"}">(${da > 0 ? "+" : ""}${da})</small>` : ""}`, "atk"],
@@ -839,6 +868,32 @@ function flotter(el, texte, classe){
   setTimeout(() => f.remove(), 1200);
 }
 
+/* Attaque fusion : écran plein, les deux cartes se rejoignent et explosent ensemble. */
+async function animerFusion(l){
+  const reduit = document.documentElement.classList.contains("reduit");
+  const img = (id) => parId[id]?.image ? `<img src="${echapper(parId[id].image)}" alt=""${styleCadrage(parId[id]?.cadrage)}>` : `<span>${fac(parId[id]?.faction).embleme}</span>`;
+  const v = document.createElement("div");
+  v.className = `fusion-ecran ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+  v.style.setProperty("--lc", l.couleur || "#ffd47a");
+  v.innerHTML = `<div class="fusion-rayons"></div>
+    <div class="fusion-carte g">${img(l.ids?.[0])}<b>${echapper(parId[l.ids?.[0]]?.nom || "")}</b></div>
+    <div class="fusion-carte d">${img(l.ids?.[1])}<b>${echapper(parId[l.ids?.[1]]?.nom || "")}</b></div>
+    <div class="fusion-onde"></div>
+    <div class="fusion-titre"><small>${l.cote === "j" ? "Attaque fusion" : "Attaque fusion adverse"}</small><b>${echapper(l.nom || "")}</b>${l.n ? `<span>${l.n} ⚔</span>` : ""}</div>`;
+  document.body.append(v);
+  ui.fusion?.();
+  await pause(reduit ? 300 : 950);
+  const [x, y] = [innerWidth / 2, innerHeight / 2];
+  explosion(x, y, { couleurs: [l.couleur || "#ffd47a", "#fff", "#ffd47a"], nombre: 120, force: 14, taille: 3 });
+  secousse?.(1.2);
+  v.classList.add("impact");
+  await pause(reduit ? 700 : 1500);
+  v.classList.add("sort");
+  await pause(350);
+  v.remove();
+  for(const u of [l.uid, l.partenaire]) document.querySelector(`.pion[data-uid="${u}"]`)?.classList.add("lien-flash");
+}
+
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
   b.className = `banniere-duel b-${cote}`;
@@ -854,6 +909,7 @@ async function transition(suivant){
 
   /* frappes : le personnage s'élance vers sa cible */
   for(const l of nouvellesLignes){
+    if(l.type === "fusion"){ await animerFusion(l); continue; }
     if(!["combat", "frappe"].includes(l.type)) continue;
     const a = document.querySelector(`.pion[data-uid="${l.uid}"]`);
     const c = l.cible === "heros" ? (l.cote === "j" ? $("heros-adv").querySelector(".portrait") : $("heros-moi").querySelector(".portrait")) : document.querySelector(`.pion[data-uid="${l.cible}"]`);
@@ -894,6 +950,10 @@ async function transition(suivant){
     }
     if(l.type === "xelor-vol"){ banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(900); }
     if(l.type === "piege"){ banniere("⛓ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0435a"); await pause(700); }
+    if(l.type === "lien"){
+      for(const u of l.uids || []) document.querySelector(`.pion[data-uid="${u}"]`)?.classList.add("lien-flash");
+      banniere("🔗 " + l.t, l.cote === "j" ? "moi" : "adv", l.couleur); await pause(1100);
+    }
   }
 
   const vivants = new Set([...suivant.moi.terrain, ...suivant.adversaire.terrain].map(c => c.uid));

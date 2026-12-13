@@ -12,6 +12,7 @@
      une Magie renforce l'avant de sa colonne ou affaiblit l'avant d'en face, un Lieu renforce sa faction.
    - 25 points de vie, deck de 20, mana +1 par tour (10 au plus), fatigue quand la pioche est vide. */
 import { RARETES } from "../regles.js";
+import { liensActifs, bonusLien, fusionDe } from "./liens.js";
 
 export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
 export const COLONNES = 3, RANGS = 3;
@@ -214,7 +215,7 @@ export function attaqueDe(e, cote, c){
   if(est(J.lieu, "royaume-de-spade") && c.faction === "spade") a += 1;
   if(c.faction === "spade") a += 2 * J.terrain.filter(x => x !== c && est(x, "voxaris-zogratis")).length;
   if(c.faction === "clover") a += J.terrain.filter(x => est(x, "charles-kira-clover")).length;
-  a += bonusKit(J, c, "atk");
+  a += bonusKit(J, c, "atk") + bonusLien(J, c).atk;
   /* Froid : les cartes adverses de la même colonne refroidissent celle-ci */
   for(const x of e.joueurs[autre(cote)].terrain) if(x.ligne === c.ligne && !x.glitch) a -= kit(x).froid || 0;
   return Math.max(0, a);
@@ -229,7 +230,7 @@ export function defenseMaxDe(e, cote, c){
   if(est(c, "habitant-de-clover")) d += J.terrain.filter(x => x !== c && est(x, "habitant-de-clover")).length;
   if(commence(c, "chevalier-mage-novice")) d += J.terrain.filter(x => est(x, "chevalier-mage-2")).length;
   if(est(J.lieu, "royaume-de-clover") && c.faction === "clover") d += 1;
-  d += bonusKit(J, c, "def");
+  d += bonusKit(J, c, "def") + bonusLien(J, c).def;
   return d;
 }
 export const defenseDe = (e, cote, c) => defenseMaxDe(e, cote, c) - c.blessures;
@@ -392,6 +393,14 @@ const plusFaibleAvant = (e, cote) => {
 
 function poserPersonnage(e, cote, carte, ligne, rang){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
+  const liensAvant = new Set(liensActifs(J).map(x => x.lien.id));
+  poserPersonnageSansLien(e, cote, carte, ligne, rang);
+  /* liens qui viennent de s'activer avec cette carte */
+  for(const { lien, cartes } of liensActifs(J)) if(!liensAvant.has(lien.id))
+    noter(e, `Lien activé : ${lien.nom}. ${lien.texte}`, { cote, type: "lien", lien: lien.id, couleur: lien.couleur, uids: cartes.map(x => x.uid) });
+}
+function poserPersonnageSansLien(e, cote, carte, ligne, rang){
+  const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
   const c = { ...carte, atk: carte.attaque, def: carte.defense, blessures: 0, temp: [], attaques: est(carte, "lancelot") || kit(carte).charge ? 1 : 0, poison: null, ligne, rang };
   J.terrain.push(c);
   noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
@@ -537,12 +546,69 @@ function frapper(e, cote, c){
   return true;
 }
 
+/* Attaque fusion : l'avant et son partenaire de lien placé derrière lui frappent ensemble. Imparable (ni piège, ni esquive). */
+function executerFusion(e, cote, c, { lien, partenaire }){
+  const J = e.joueurs[cote], ad = autre(cote), A = e.joueurs[ad];
+  J.fusions = { ...(J.fusions || {}), [lien.id]: e.tour };
+  const force = attaqueDe(e, cote, c) + attaqueDe(e, cote, partenaire);
+  noter(e, `Attaque fusion — ${lien.fusion.nom} ! ${c.nom} et ${partenaire.nom} unissent leurs forces.`,
+    { cote, type: "fusion", uid: c.uid, partenaire: partenaire.uid, fusion: lien.id, nom: lien.fusion.nom, couleur: lien.couleur, ids: [c.id, partenaire.id], n: force });
+  const toucher = (t, n, percee = false) => {
+    if(!t){
+      blesserHeros(e, ad, n);
+      noter(e, `${lien.fusion.nom} frappe ${A.nom} : ${n} dégât${n > 1 ? "s" : ""}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n });
+      return;
+    }
+    const fait = infliger(e, ad, t, n, { source: c, coteSource: cote, combat: true });
+    noter(e, `${lien.fusion.nom} frappe ${t.nom} : ${fait} dégât${fait > 1 ? "s" : ""}.`, { cote, type: "combat", uid: c.uid, cible: t.uid, n: fait });
+    const reste = -defenseDe(e, ad, t);
+    if(percee && reste > 0){ blesserHeros(e, ad, reste); noter(e, `Percée : ${reste} dégât${reste > 1 ? "s" : ""} passent jusqu'à ${A.nom}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n: reste }); }
+  };
+  const t = enFace(e, cote, c);
+  switch(lien.id){
+    case "akawa":
+      toucher(t, force);
+      for(const x of [c, partenaire]){ x.atk += 1; x.def += 1; }
+      noter(e, "Les frères Akawa gagnent chacun +1 ⚔ et +1 🛡.", { cote, type: "effet" });
+      break;
+    case "zogratis":
+      toucher(t, force);
+      for(const x of [...A.terrain]) if(x !== t) infliger(e, ad, x, 3, { source: c, coteSource: cote });
+      blesserHeros(e, ad, 3);
+      noter(e, `Le brasier impérial embrase tout : 3 dégâts à chaque autre carte et à ${A.nom}.`, { cote, type: "effet" });
+      break;
+    case "pacte": {
+      const front = A.terrain.filter(x => x.rang === 0);
+      if(!front.length) toucher(null, force);
+      for(const x of front) toucher(x, force);
+      break;
+    }
+    case "couronne":
+      toucher(t, force, true);
+      for(const x of J.terrain) if(x.faction === "clover"){ x.blessures = 0; x.poison = null; }
+      noter(e, "Vos cartes Clover retrouvent toute leur défense.", { cote, type: "effet" });
+      break;
+    case "conseil":
+      for(const x of [...A.terrain]) infliger(e, ad, x, 3, { source: c, coteSource: cote });
+      piocher(e, cote); piocher(e, cote);
+      noter(e, `La tempête du Conseil frappe chaque carte de ${A.nom} (3 dégâts) ; 2 cartes piochées.`, { cote, type: "effet" });
+      break;
+    case "renegats":
+      toucher(t, force + (t?.faction === "clover" ? 2 : 0));
+      break;
+    default: toucher(t, force);
+  }
+  resoudreMorts(e);
+}
+
 /* Fin de tour : l'avant de chaque colonne frappe, de gauche à droite. */
 export function phaseAttaque(e, cote){
   const J = e.joueurs[cote];
   for(let col = 0; col < COLONNES && !e.fini; col++){
     const c = avant(J, col);
     if(!c || c.attaques <= 0 || c.glitch || kit(c).pacifiste) continue;
+    const fu = fusionDe(J, c, e.tour);
+    if(fu?.prete){ executerFusion(e, cote, c, fu); etape(e); c.attaques = 0; continue; }
     let coups = c.attaques;
     const sablier = magiesDe(J, col, "magie-temps")[0];
     if(sablier){
@@ -846,7 +912,9 @@ export function vue(e, pour = "j"){
     ligne: c.ligne, rang: c.rang, base: { attaque: c.attaque, defense: c.defense },
     attaque: attaqueDe(e, cote, c), defense: defenseDe(e, cote, c), defenseMax: defenseMaxDe(e, cote, c),
     blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques, gel: c.gel || 0, glitch: c.glitch || 0, eveille: !!c.eveille,
-    sacrifice: cote === pour ? ciblesSacrifice(e, cote, c) : []
+    sacrifice: cote === pour ? ciblesSacrifice(e, cote, c) : [],
+    liens: liensActifs(e.joueurs[cote]).filter(x => x.cartes.includes(c)).map(x => ({ nom: x.lien.nom, couleur: x.lien.couleur, texte: x.lien.texte })),
+    fusion: (() => { const f = fusionDe(e.joueurs[cote], c, e.tour); return f ? { nom: f.lien.fusion.nom, texte: f.lien.fusion.texte, couleur: f.lien.couleur, prete: f.prete, utilisee: f.utilisee, dans: f.dans, partenaire: f.partenaire.uid } : null; })()
   });
   const soutien = (visible) => (s) => s.cache && !visible
     ? { cache: true, ligne: s.ligne, rang: s.rang, type: "magie" }

@@ -3,6 +3,7 @@
 import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides, avecFinitions, finitionsDeck, finitionsIA, armerXelor } from "./moteur.js";
 import { jouerTourIA, tourXelor } from "./ia.js";
 import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA, deckAleatoire } from "./decks.js";
+import { liensPublics } from "./liens.js";
 import { progresser, jourDe } from "../progression.js";
 import { gagnerXP, XP_GAINS } from "../passe.js";
 
@@ -21,7 +22,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       taille: TAILLE_DECK, limites: LIMITES_RARETE, maxLieux: MAX_LIEUX, niveaux: NIVEAUX,
       possedes, deck, erreurs: deck.length ? verifierDeck(deck, cat, possedes) : [],
       initiation: deckInitiation(cat), suggestion: deckAuto(cat, possedes),
-      stats: j.duels || { joues: 0, gagnes: 0, serie: 0 }
+      stats: j.duels || { joues: 0, gagnes: 0, serie: 0 }, liens: liensPublics(cat)
     });
   }));
 

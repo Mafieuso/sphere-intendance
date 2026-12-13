@@ -1,5 +1,6 @@
 /* Decks de duel : limites par rareté, deck d'initiation, decks de l'IA. */
 import { RARETES } from "../regles.js";
+import { LIENS, famille } from "./liens.js";
 
 export const TAILLE_DECK = 20;
 
@@ -173,6 +174,9 @@ export function deckAleatoire(catalogue, possedes, { faction = null, style = nul
     if(c.kit?.aura?.faction === faction) n += 2;
     if(st === "agressif" && (c.kit?.charge || c.kit?.percee)) n += 1.5;
     if(st === "controle" && (c.kit?.epines || c.kit?.froid || c.kit?.volVie)) n += 1.5;
+    /* une carte dont un partenaire de lien est possédé pèse plus lourd : les combos sortent plus souvent */
+    const fa = famille(c._id);
+    if(fa && LIENS.some(L => L.membres.includes(fa) && L.membres.every(m => dispo.some(x => famille(x._id) === m)))) n += 3;
     return n + Math.random() * 4;
   };
 
