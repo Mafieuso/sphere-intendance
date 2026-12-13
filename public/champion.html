@@ -174,7 +174,7 @@ function dessinerTrone(){
       <div class="quota${fait ? " fait" : ""}${danger ? " danger" : ""}">
         <div class="quota-tete"><b>Obligation du jour</b><span>${q.n} / ${q.objectif} duels avec Xelor posé</span></div>
         <div class="pips">${Array.from({ length: q.objectif }, (_, i) => `<i class="pip${i < q.n ? " ok" : ""}"></i>`).join("")}</div>
-        <p>${fait ? "✔ Obligation remplie pour aujourd'hui." : q.offert ? "Jour du sacre : l'obligation commence demain, mais chaque partie compte déjà."
+        <p>${fait ? "✔ Obligation remplie pour aujourd'hui." : q.offert ? "Journée offerte : l'obligation commence demain, mais chaque partie compte déjà."
           : moiChampion ? `Encore ${q.objectif - q.n} duel${q.objectif - q.n > 1 ? "s" : ""} contre des joueurs avec Xelor posé avant minuit, sinon Xelor retourne au trône.`
           : `Il lui reste ${q.objectif - q.n} duel${q.objectif - q.n > 1 ? "s" : ""} à jouer avec Xelor aujourd'hui : c'est le moment de le défier.`}</p>
       </div>

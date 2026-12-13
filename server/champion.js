@@ -48,7 +48,7 @@ export async function championActuel(col){
   if(c){
     const auj = jourDe();
     c.joursRegne = ecartJours(jourDe(doc.depuis), auj) + 1;
-    c.quota = { n: doc.quotas?.[auj] || 0, objectif: QUOTA, offert: jourDe(doc.depuis) === auj };
+    c.quota = { n: doc.quotas?.[auj] || 0, objectif: QUOTA, offert: jourDe(doc.depuis) === auj || doc.offertJusqua >= auj };
     c.recompenses = doc.recompenses || [];
   }
   cache = { le: Date.now(), c };

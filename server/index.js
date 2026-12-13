@@ -782,6 +782,12 @@ export async function demarrer(){
     await col("reglages").put({ _id: "xelor-verif-1", le: Date.now(), resultat: r ? { detenteur: r.detenteur, rendu: r.rendu } : null });
     if(r) console.log(`Xelor : vols revérifiés, détenteur légitime ${r.detenteur}${r.rendu ? " (carte rendue)" : ""}.`);
   }
+  /* une seule fois : le 13/12/2026 est offert au Champion en place (la règle des 10 parties date de ce jour-là) */
+  if(!(await col("reglages").get("champion-grace-1"))){
+    const r = await col("reglages").get("champion");
+    if(r?.steamId && !r.vacant && (!r.verifie || r.verifie < "2026-12-13")) await col("reglages").put({ ...r, verifie: "2026-12-13", offertJusqua: "2026-12-13" });
+    await col("reglages").put({ _id: "champion-grace-1", le: Date.now() });
+  }
   /* une seule fois : badge Champion pour ceux qui ont déjà porté le titre légitimement */
   if(!(await col("reglages").get("champion-badges-1"))){
     const h = (await col("reglages").get("champion-historique"))?.liste || [];
