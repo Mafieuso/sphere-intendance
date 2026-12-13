@@ -308,24 +308,29 @@ app.get("/api/staff/joueurs", vendeur, asyncRoute(async (req, res) => {
 app.post("/api/staff/crediter", vendeur, asyncRoute(async (req, res) => {
   const steamId = texte(req.body.steamId, 20);
   if(!/^7656\d{13}$/.test(steamId)) return erreur(res, 400, "SteamID64 invalide (17 chiffres, commence par 7656).");
-  const boosters = entier(req.body.boosters, 1, 100);
-  if(!boosters) return erreur(res, 400, "Nombre de boosters invalide (1 à 100).");
-  const noel = req.body.type === "noel";
-  if(noel && !noelEnVente()) return erreur(res, 400, "Le booster de Noël 2026 n'est plus en vente.");
+  /* Une vente peut mêler boosters classiques et boosters de Noël, chacun avec sa quantité.
+     (L'ancien formulaire envoyait « type » + « boosters » : toujours accepté.) */
+  let nbB = entier(req.body.boosters || 0, 0, 100), nbN = entier(req.body.noel || 0, 0, 100);
+  if(req.body.type === "noel" && req.body.noel === undefined){ nbN = nbB; nbB = 0; }
+  if(nbB + nbN < 1) return erreur(res, 400, "Indique au moins 1 booster (100 maximum par sorte).");
+  if(nbN && !noelEnVente()) return erreur(res, 400, "Le booster de Noël 2026 n'est plus en vente.");
   const p = await prix();
-  const yulles = entier(req.body.yulles ?? boosters * (noel ? p.boosterNoel : p.booster), 0, 1e12);
+  const prixListe = nbB * p.booster + nbN * p.boosterNoel;
+  const yulles = entier(req.body.yulles === undefined || req.body.yulles === "" ? prixListe : req.body.yulles, 0, 1e12);
+  /* part de chaque sorte dans le montant reçu (au prorata du prix affiché), pour des totaux justes par sorte */
+  const yN = prixListe ? Math.round(yulles * nbN * p.boosterNoel / prixListe) : 0;
 
   const j = await sousVerrou(steamId, async () => {
     const j = await obtenirJoueur(steamId);
     if(!j.nom && req.body.nom) j.nom = texte(req.body.nom, 40);
-    if(noel) j.boostersNoel = (j.boostersNoel || 0) + boosters;
-    else j.boosters = (j.boosters || 0) + boosters;
+    if(nbN) j.boostersNoel = (j.boostersNoel || 0) + nbN;
+    if(nbB) j.boosters = (j.boosters || 0) + nbB;
     await col("joueurs").put(j);
     return j;
   });
   const staff = await col("staff").get(req.session.steamId);
   await col("ventes").put({
-    _id: randomUUID(), steamId, joueurNom: j.nom || "", boosters, yulles, ...(noel ? { type: "noel" } : {}),
+    _id: randomUUID(), steamId, joueurNom: j.nom || "", boosters: nbB, boostersNoel: nbN, yulles, parts: { booster: yulles - yN, noel: yN },
     note: texte(req.body.note, 200), vendeurId: req.session.steamId,
     vendeurNom: staff?.nom || req.session.steamId, le: Date.now()
   });
@@ -491,16 +496,30 @@ app.delete("/api/admin/staff/:steamId", admin, asyncRoute(async (req, res) => {
   res.json({ ok: true });
 }));
 
+/* Ce que contient une vente (quantités et Yulles par sorte), anciennes ventes comprises. */
+function detailVente(v){
+  const y = v.yulles || 0;
+  if(v.type === "passe") return { nb: { booster: 0, noel: 0, commande: 0, passe: 1 }, parts: { booster: 0, noel: 0, commande: 0, passe: y }, yulles: y };
+  if(v.type === "noel") return { nb: { booster: 0, noel: v.boosters || 0, commande: 0, passe: 0 }, parts: { booster: 0, noel: y, commande: 0, passe: 0 }, yulles: y };
+  const nb = { booster: v.boosters || 0, noel: v.boostersNoel || 0, commande: 0, passe: 0 };
+  const parts = v.parts ? { booster: v.parts.booster || 0, noel: v.parts.noel || 0, commande: 0, passe: 0 } : { booster: y, noel: 0, commande: 0, passe: 0 };
+  return { nb, parts, yulles: y };
+}
+
 /* Tous les paiements : boosters crédités par les vendeurs, et commandes de cartes payées. */
 app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
   let [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
   ventes = ventes.filter(v => !tresorerie(v.steamId)); commandes = commandes.filter(c => !tresorerie(c.steamId));
   const noms = Object.fromEntries(joueurs.map(j => [j._id, j.nom || ""]));
   const lignes = [
-    ...ventes.map(v => ({ id: v._id, le: v.le, steamId: v.steamId, joueur: noms[v.steamId] || v.joueurNom || "", quoi: v.type === "noel" ? "noel" : v.type === "passe" ? "passe" : "booster",
-      nombre: v.type === "passe" ? 1 : v.boosters || 0, yulles: v.yulles || 0, vendeur: v.vendeurNom || v.vendeurId || "", vendeurId: v.vendeurId || "", note: v.note || "" })),
+    ...ventes.map(v => {
+      const d = detailVente(v);
+      return { id: v._id, le: v.le, steamId: v.steamId, joueur: noms[v.steamId] || v.joueurNom || "", ...d,
+        vendeur: v.vendeurNom || v.vendeurId || "", vendeurId: v.vendeurId || "", note: v.note || "" };
+    }),
     ...commandes.filter(c => ["payee", "en_creation", "livree"].includes(c.statut)).map(c => ({ id: c._id, le: c.le, steamId: c.steamId, joueur: noms[c.steamId] || c.joueurNom || "",
-      quoi: "commande", nombre: 1, yulles: c.prix || 0, vendeur: "", vendeurId: "", note: `Carte personnalisée : ${c.personnage}`, statut: c.statut }))
+      nb: { booster: 0, noel: 0, commande: 1, passe: 0 }, parts: { booster: 0, noel: 0, commande: c.prix || 0, passe: 0 }, yulles: c.prix || 0,
+      vendeur: "", vendeurId: "", note: `Carte personnalisée : ${c.personnage}`, statut: c.statut }))
   ].sort((a, b) => b.le - a.le);
   res.json(lignes);
 }));
@@ -510,7 +529,7 @@ app.get("/api/admin/stats", admin, asyncRoute(async (req, res) => {
   const ventes = toutes.filter(v => !tresorerie(v.steamId));
   res.json({
     joueurs: joueurs.length,
-    boostersVendus: ventes.reduce((s, v) => s + v.boosters, 0),
+    boostersVendus: ventes.reduce((s, v) => s + (v.boosters || 0) + (v.boostersNoel || 0), 0),
     yulles: ventes.reduce((s, v) => s + (v.yulles || 0), 0),
     boostersOuverts: joueurs.reduce((s, j) => s + (j.ouverts || 0), 0),
     boostersEnAttente: joueurs.reduce((s, j) => s + (j.boosters || 0), 0),

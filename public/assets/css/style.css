@@ -2267,6 +2267,17 @@ html.reduit .hero::before{ animation: none; }
     font: 700 .72rem "Cinzel"; color: var(--or-vif); background: #0b0a0ff2; border: 1px solid #d8b25a55; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .nav .liens a:hover::before{ opacity: 1; }
 }
+/* nav adaptative (classes posées par api.js quand la barre déborde) */
+.nav.serre .liens a{ padding: 6px 8px 6px 6px; font-size: .74rem; gap: 5px; }
+.nav.serre .liens a .ic{ width: 21px; height: 21px; }
+.nav.serre .nom-joueur, .nav.serre .avatar-bouton .chevron{ display: none; }
+.nav.icones .logo-texte small{ display: none; }
+.nav.icones .liens a{ font-size: 0; gap: 0; padding: 7px; }
+.nav.icones .liens a .ic{ width: 26px; height: 26px; }
+.nav.icones .liens a::before{ content: attr(data-nom); position: absolute; top: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 4px 9px; border-radius: 6px; white-space: nowrap;
+  font: 700 .72rem "Cinzel"; color: var(--or-vif); background: #0b0a0ff2; border: 1px solid #d8b25a55; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; }
+.nav.icones .liens a:hover::before{ opacity: 1; }
+.nav .logo, .nav .compte{ flex-shrink: 0; }
 /* paquet classique : halo émeraude et or (le Noël garde son rouge) */
 .pack-corps{ filter: drop-shadow(0 0 26px #2fbf7a77) drop-shadow(0 0 60px #d8b25a33) drop-shadow(0 30px 40px #000); }
 .pack-noel .pack-corps{ filter: drop-shadow(0 0 30px #b3122e88) drop-shadow(0 30px 40px #000); }
@@ -2356,6 +2367,32 @@ html.reduit .table .case.pose-magie::before, html.reduit .table .case.pose-magie
 .pay-detail td{ background: #0b0a0f99; padding: 10px 16px 14px; }
 .pay-detail td > div{ display: grid; grid-template-columns: 150px 170px 1fr auto; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #ffffff14; }
 .pay-detail .btn{ margin-top: 10px; }
+.pay-detail td > div > span:nth-child(2){ display: flex; flex-wrap: wrap; gap: 4px; }
+.pay-detail td > div{ grid-template-columns: 150px minmax(220px, auto) 1fr auto; }
+/* vente depuis l'admin */
+.pay-vente-grille{ display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1.4fr; gap: 12px; align-items: start; }
+.pay-qui{ position: relative; }
+.pay-vente-grille label{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-liste{ position: absolute; z-index: 20; left: 0; right: 0; top: 100%; display: grid; background: #0e0c13f7; border: 1px solid #c9a64644; border-radius: 10px; overflow: hidden; }
+.pv-liste:empty{ display: none; }
+.pv-liste button{ display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; background: none; border: 0; border-bottom: 1px solid #ffffff10; color: var(--texte); cursor: pointer; text-align: left; }
+.pv-liste button:hover{ background: #c9a6461f; }
+.pay-vente-bas{ display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+/* bilan */
+.pay-total{ display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 14px; }
+.pay-gros{ font: 900 2.4rem "Cinzel"; color: var(--or-vif); line-height: 1.1; margin: 4px 0; }
+.pay-phrase{ margin: 4px 0 0; max-width: 640px; }
+.pay-periodes{ display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 8px; }
+.pay-periodes > div{ display: grid; gap: 2px; padding: 8px 12px; border: 1px solid #c9a64633; border-radius: 10px; background: #ffffff06; }
+.pay-periodes span{ font-size: .78rem; }
+.pay-barre{ display: inline-block; width: 110px; height: 8px; border-radius: 99px; background: #ffffff14; overflow: hidden; vertical-align: middle; margin-right: 8px; }
+.pay-barre i{ display: block; height: 100%; background: linear-gradient(90deg, #a8832e, #ffd97a); }
+.pay-somme td{ border-top: 1px solid #c9a64666; border-bottom: 0; }
+.pay-puce{ display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .82rem; white-space: nowrap; background: #ffffff0d; border: 1px solid #ffffff1a; }
+.pay-puce.pay-noel{ border-color: #d9435a66; background: #b3122e22; }
+.pay-puce.pay-booster{ border-color: #2fbf7a55; background: #2fbf7a14; }
+.pay-puce.pay-passe{ border-color: #c9a64666; background: #c9a64618; }
+@media (max-width: 900px){ .pay-vente-grille{ grid-template-columns: 1fr 1fr; } .pay-qui{ grid-column: 1 / -1; } .pay-detail td > div{ grid-template-columns: 1fr; gap: 4px; } }
 .pay-filtres > select, .pay-filtres > .btn{ width: auto; flex: 0 0 auto; }
 .pay-filtres > input{ width: auto; }
 @media (max-width: 700px){ .pay-table{ font-size: .82rem; } .pay-detail td > div{ grid-template-columns: 1fr auto; } }

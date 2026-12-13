@@ -145,6 +145,19 @@ export async function initPage({ actif, exige } = {}){
   document.addEventListener("click", (e) => { if(menu && !menu.contains(e.target)) menu.classList.remove("ouvert"); });
   nav.querySelector("#btn-reglages").addEventListener("click", (e) => { e.stopPropagation(); ouvrirReglages(e.currentTarget); });
   addEventListener("scroll", () => nav.classList.toggle("defile", scrollY > 10), { passive: true });
+  /* La barre se resserre d'elle-même quand tout ne tient plus sur une ligne : d'abord des liens plus petits,
+     puis des icônes seules (le nom apparaît au survol). Le profil reste toujours visible. */
+  const liensNav = nav.querySelector(".liens"), compteNav = nav.querySelector(".compte");
+  const deborde = () => liensNav.scrollWidth > liensNav.clientWidth + 1 || compteNav.getBoundingClientRect().right > innerWidth - 4;
+  const ajusterNav = () => {
+    nav.classList.remove("serre", "icones");
+    if(matchMedia("(max-width: 1100px)").matches) return;
+    if(deborde()) nav.classList.add("serre");
+    if(deborde()) nav.classList.add("icones");
+  };
+  ajusterNav();
+  addEventListener("resize", ajusterNav);
+  document.fonts?.ready.then(ajusterNav);
   import("./audio.js").then(m => m.brancherSonsInterface());
 
   const pied = document.createElement("footer");
