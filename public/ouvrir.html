@@ -44,7 +44,7 @@ async function afficher(){
   document.getElementById("sceau").classList.toggle("cache", noel);
   const info = document.getElementById("info-noel");
   info.classList.toggle("cache", !noel);
-  if(noel) info.innerHTML = `4 cartes classiques + <b>3 cartes de Noël exclusives</b> introuvables ailleurs. ${RN.enVente ? `En vente jusqu'au <b>${new Date(RN.fin - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</b>.` : "Plus en vente : tes boosters restants s'ouvrent toujours."}`;
+  if(noel) info.innerHTML = `<b>7 cartes de Noël exclusives</b>, introuvables ailleurs. ${RN.enVente ? `En vente jusqu'au <b>${new Date(RN.fin - 1).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</b>.` : "Plus en vente : tes boosters restants s'ouvrent toujours."}`;
 await pageOuverture({
   racine: document.getElementById("racine"),
   variante: noel ? "noel" : "",

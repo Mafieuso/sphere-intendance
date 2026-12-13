@@ -81,7 +81,7 @@ export const BOOSTER = {
 };
 export const GRANDES = ["legendaire", "mythique", "divine", "interdite"];
 
-/* Booster limité de Noël 2026 : 4 cartes normales (chances améliorées) + 3 cartes de Noël exclusives.
+/* Booster limité de Noël 2026 : 7 cartes de Noël exclusives (décembre 2026 : plus aucune carte classique dedans).
    Les cartes d'une édition limitée (champ « edition ») ne sortent jamais des boosters normaux. */
 const NOEL_BASE    = { commune: 40, peu_commune: 35, rare: 20, super_rare: 5 };
 const NOEL_VEDETTE = { rare: 38, super_rare: 28, epique: 20, legendaire: 10, mythique: 4 };
@@ -89,8 +89,8 @@ export const BOOSTER_NOEL = {
   id: "noel-2026", edition: "noel-2026", nom: "Booster de Noël 2026",
   /* vendu jusqu'au 6 janvier 2027 inclus (heure de Paris) ; ceux déjà achetés s'ouvrent toujours */
   fin: Date.parse("2027-01-07T00:00:00+01:00"),
-  emplacements: [AVANCE, AVANCE, AVANCE, AVANCE, NOEL_BASE, NOEL_BASE, NOEL_VEDETTE],
-  noel: [false, false, false, false, true, true, true]
+  emplacements: [NOEL_BASE, NOEL_BASE, NOEL_BASE, NOEL_BASE, NOEL_BASE, NOEL_BASE, NOEL_VEDETTE],
+  noel: [true, true, true, true, true, true, true]
 };
 export const noelEnVente = (t = Date.now()) => t < BOOSTER_NOEL.fin;
 
