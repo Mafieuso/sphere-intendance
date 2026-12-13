@@ -290,7 +290,58 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   dessiner();
   scrollTo({ top: 0 });
   if(nouvelle) montrerRegles();
-  if(nouvelle && (partie.championAdv || partie.championMoi)) entreeChampion(partie);
+  if(nouvelle) (partie.championAdv || partie.championMoi ? entreeChampion : entreeVS)(partie);
+}
+
+/* Face-à-face au début de chaque duel (le Champion a sa version à lui, plus bas).
+   Toi à gauche, ton adversaire à droite, dans la couleur de sa faction ; en bas, ce qui est en jeu. */
+const lettresVS = (t) => { let i = 0; return (t || "").split(" ").map(mot => `<span class="mot">${[...mot].map(l => `<span style="--i:${i++}">${echapper(l)}</span>`).join("")}</span>`).join(" "); };
+function entreeVS(p){
+  const cle = "vs-vu-" + (p.id || (p.adversaire?.nom + "|" + p.moi?.pioche + "|" + p.tour));
+  if(sessionStorage.getItem(cle)) return;
+  sessionStorage.setItem(cle, "1");
+  const jcj = jeu === "jcj";
+  const couleurs = { spade: "#d0435a", clover: "#3fbf7f" };
+  const cc = couleurs[p.factionAdv] || (jcj ? "#7fb8ff" : "#b057ff");
+  const niveau = infos?.niveaux?.[p.niveau];
+  const sousAdv = jcj ? (p.mode === "classe" ? "Partie classée" : "Partie amicale") : "Adversaire · IA";
+  const puces = [
+    p.factionAdv && couleurs[p.factionAdv] ? `<span>${p.factionAdv === "spade" ? "♠ Spade" : "♣ Clover"}</span>` : "",
+    jcj && p.coteAdv != null ? `<span>Cote ${p.coteAdv}</span>` : "",
+    !jcj && niveau?.nom ? `<span>${echapper(niveau.nom)}</span>` : ""
+  ].join("");
+  const [icone, enjeu] = jcj
+    ? (p.mode === "classe" ? ["♛", "Partie classée : <b>ta cote est en jeu</b>. Gagne pour grimper au classement."] : ["⚔", "Partie amicale : la victoire rapporte de la <b>poussière de grimoire</b> et de l'XP de passe."])
+    : ["✦", `Entraînement contre l'IA${niveau?.nom ? ` · <b>${echapper(niveau.nom)}</b>` : ""}. Fais tomber ses <b>25 points de vie</b>.`];
+  const el = document.createElement("div");
+  el.className = "ch-ecran duel-vs";
+  el.style.setProperty("--cc", cc);
+  el.innerHTML = `<div class="ch-fond"></div><div class="ch-grain"></div>
+    <div class="ch-moitie g"><div class="ch-plaque">
+      <small>Toi${p.factionMoi && couleurs[p.factionMoi] ? (p.factionMoi === "spade" ? " · ♠ Spade" : " · ♣ Clover") : ""}</small>
+      <b>${lettresVS(p.moi?.nom)}</b>
+      <em>Que ton grimoire parle pour toi.</em>
+    </div></div>
+    <div class="ch-moitie d"><div class="ch-plaque">
+      <small>${sousAdv}</small>
+      <b>${lettresVS(p.adversaire?.nom)}</b>
+      ${puces ? `<div class="ch-stats">${puces}</div>` : ""}
+    </div></div>
+    <div class="ch-fente"></div>
+    <div class="ch-vs"><span>V</span><span>S</span></div>
+    <div class="ch-enjeu"><div class="ch-xelor vs-icone"><span>${icone}</span></div><div><small>Le duel</small><p>${enjeu}</p></div></div>
+    <div class="ch-barre"><i></i></div>
+    <div class="ch-passer">Clique pour commencer</div>`;
+  document.body.append(el);
+  ui.fusion?.();
+  setTimeout(() => {
+    el.classList.add("choc");
+    explosion(innerWidth / 2, innerHeight * .44, { couleurs: [cc, "#ffd47a", "#ffffff"], nombre: 110, force: 12, taille: 3 });
+    secousse?.(1.1);
+  }, 1150);
+  const fermer = () => { if(el.classList.contains("sortie")) return; el.classList.add("sortie"); setTimeout(() => el.remove(), 650); };
+  el.addEventListener("click", fermer);
+  setTimeout(fermer, 5500);
 }
 
 /* Entrée en scène du Champion : un face-à-face plein écran, une fois par partie.
@@ -984,7 +1035,7 @@ async function animerFusion(l){
 }
 
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");

@@ -2808,6 +2808,10 @@ a.titre-champion{ text-decoration: none; }
 .ch-barre i{ display: block; height: 100%; background: var(--cc); box-shadow: 0 0 10px var(--cc); transform-origin: left; animation: ch-barre 8s linear forwards; }
 @keyframes ch-barre{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
 .ch-passer{ position: absolute; right: 2.5%; bottom: 2.4%; font: .75rem system-ui; color: #fff8; }
+.duel-vs .ch-barre i{ animation-duration: 5.5s; }
+.duel-vs .ch-enjeu small{ color: var(--cc); }
+.ch-xelor.vs-icone{ background: #0b0a0f; border-color: var(--cc); box-shadow: 0 0 20px color-mix(in srgb, var(--cc) 55%, transparent); }
+.ch-xelor.vs-icone span{ color: var(--cc); text-shadow: 0 0 12px var(--cc); }
 @media (max-width: 700px){
   .ch-moitie{ width: 100%; height: 50%; } .ch-moitie.g{ top: 0; bottom: auto; clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); }
   .ch-moitie.d{ top: auto; bottom: 0; clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 100%); }
