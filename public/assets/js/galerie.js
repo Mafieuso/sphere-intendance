@@ -1,7 +1,7 @@
 /* Grille de cartes filtrable, utilisée par le Codex et par Ma collection. */
 import { creerCarte, agrandir } from "./carte.js";
 
-export function galerie({ conteneur, filtres, cartes, regles, collection = null }){
+export function galerie({ conteneur, filtres, cartes, regles, collection = null, triDefaut = "numero" }){
   const ordreFin = ["obsidienne", "or", "arcenciel", "inversee", "holo", "normale"];
   const possession = (id) => {
     if(!collection) return null;
@@ -12,7 +12,7 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
   };
 
   const params = new URLSearchParams(location.search);
-  const etat = { booster: params.get("booster") || "", type: params.get("type") || "", faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: "numero" };
+  const etat = { booster: params.get("booster") || "", type: params.get("type") || "", faction: params.get("faction") || "", rarete: params.get("rarete") || "", possede: "", texte: "", tri: params.get("tri") || triDefaut };
   const compte = (f) => cartes.filter(f).length;
   const puce = (groupe, val, texte, couleur = "", n = null) =>
     `<button class="puce ${etat[groupe] === val ? "actif" : ""}" data-g="${groupe}" data-v="${val}" ${couleur ? `style="--pc:${couleur}"` : ""}>${texte}${n !== null ? `<small>${n}</small>` : ""}</button>`;
@@ -74,8 +74,8 @@ export function galerie({ conteneur, filtres, cartes, regles, collection = null 
     const cr = filtres.querySelector("#compte-resultats");
     if(cr) cr.textContent = `${liste.length} carte${liste.length > 1 ? "s" : ""} affichée${liste.length > 1 ? "s" : ""}`;
     if(!liste.length) conteneur.innerHTML = `<p class="pale">Aucune carte ne correspond.</p>`;
-    /* rangement : une section par booster, puis par type de carte (au tri par numéro) */
-    const groupes = v.tri === "numero" && !v.texte;
+    /* rangement : une section par booster, puis par type de carte (au tri par numéro ou par rareté) */
+    const groupes = ["numero", "rarete-desc"].includes(v.tri) && !v.texte;
     const titre = (html, cls) => { const h = document.createElement("div"); h.className = cls; h.innerHTML = html; conteneur.append(h); };
     const sections = groupes
       ? BOOSTERS.flatMap(b => TYPES.map(t => ({ b, t, cartes: liste.filter(c => boosterDe(c) === b.id && (c.type || "personnage") === t.id) })).filter(s => s.cartes.length))

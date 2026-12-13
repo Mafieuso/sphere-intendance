@@ -118,6 +118,13 @@ export const LIENS = [
     bonus: { karthuun: { atk: 1, def: 1 }, sylvareth: { atk: 1, def: 1 }, dorgathul: { atk: 1, def: 1 } }
   },
   {
+    id: "miroirs", nom: "Le Brasier des Miroirs", faction: "spade", couleur: "#e0529c", membres: ["merydvia", "sylvareth"],
+    texte: "Merydvia et Sylvareth sont liées : Merydvia gagne +2 ⚔ et Sylvareth +2 🛡.",
+    bonus: { merydvia: { atk: 2 }, sylvareth: { def: 2 } },
+    fusion: { nom: "Brasier des Miroirs", recharge: 4,
+      texte: "Elles frappent ensemble (attaques additionnées), puis les reflets du brasier infligent 2 dégâts à chaque autre carte adverse et gèlent la carte frappée. Se recharge en 4 tours." }
+  },
+  {
     id: "gouffres", nom: "La Porte des Gouffres", faction: "spade", couleur: "#ff7a1a", membres: ["malzahareth", "dorgathul"],
     texte: "Dorgathul a laissé passer Mal'Zahareth en silence et garde désormais sa porte : il gagne +3 🛡.",
     bonus: { dorgathul: { def: 3 } }

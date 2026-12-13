@@ -594,6 +594,12 @@ function executerFusion(e, cote, c, { lien, partenaire }){
       piocher(e, cote); piocher(e, cote);
       noter(e, `La tempête du Conseil frappe chaque carte de ${A.nom} (3 dégâts) ; 2 cartes piochées.`, { cote, type: "effet" });
       break;
+    case "miroirs":
+      toucher(t, force);
+      for(const x of [...A.terrain]) if(x !== t) infliger(e, ad, x, 2, { source: c, coteSource: cote });
+      if(t && A.terrain.includes(t) && !(est(t, "xelor-mordriss") && t.eveille)) t.gel = 1;
+      noter(e, `Les reflets du brasier frappent chaque autre carte de ${A.nom} (2 dégâts)${t && A.terrain.includes(t) ? `, ${t.nom} est gelé` : ""}.`, { cote, type: "effet" });
+      break;
     case "superieurs":
       toucher(t, force);
       for(const x of A.terrain) if(!x.glitch) x.poison = cote;
