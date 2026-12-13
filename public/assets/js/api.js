@@ -98,6 +98,7 @@ function surveillerAttente(nav){
       lien.insertAdjacentHTML("beforeend", `<b class="nav-attente" title="${n} joueur${n > 1 ? "s" : ""} attend${n > 1 ? "ent" : ""} un adversaire">${n}</b>`);
       lien.dataset.nom = `Duel · ${n} en attente`;
     }else if(lien) lien.dataset.nom = "Duel";
+    spectacle(a.spectacle);
     const j = a.joueurs[0];
     if(!j || surDuel || a.moiEnFile){ fermer(); return; }
     const cle = j.nom + "|" + j.depuis;
@@ -109,6 +110,19 @@ function surveillerAttente(nav){
         <div class="pale">${j.mode === "classe" ? `Partie classée${j.rang ? " · " + echapper(j.rang.nom) : ""}` : "Partie amicale"} · depuis ${secondes < 60 ? secondes + " s" : Math.round(secondes / 60) + " min"}${n > 1 ? ` · ${n} joueurs en attente` : ""}</div></div>
       <a class="btn petit" href="/duel?jcj=${j.mode}">Affronter</a><button class="bulle-defi-x" title="Masquer">✕</button>`;
     bulle.querySelector(".bulle-defi-x").onclick = () => { vus.add(cle); sessionStorage.setItem("jcj-vus", JSON.stringify([...vus].slice(-30))); fermer(); };
+  };
+  /* la partie du Champion avec Voxaris sur le terrain : tout le monde peut la regarder */
+  let bulleSp = null;
+  const spectacle = (sp) => {
+    const regarde = new URLSearchParams(location.search).get("regarder");
+    if(!sp || regarde || vus.has("sp|" + sp.id)){ bulleSp?.remove(); bulleSp = null; return; }
+    if(!bulleSp){ bulleSp = document.createElement("div"); bulleSp.className = "bulle-defi spectacle"; document.body.append(bulleSp); }
+    bulleSp.innerHTML = `<span class="bulle-defi-ic">👁</span>
+      <div><b>Partie du Champion en direct</b><div class="pale">${echapper(sp.titre)} · Voxaris est sur le terrain</div></div>
+      <a class="btn petit" href="/duel?regarder=${encodeURIComponent(sp.id)}">Regarder</a><button class="bulle-defi-x" title="Masquer">✕</button>`;
+    bulleSp.querySelector(".bulle-defi-x").onclick = () => { vus.add("sp|" + sp.id); sessionStorage.setItem("jcj-vus", JSON.stringify([...vus].slice(-30))); bulleSp.remove(); bulleSp = null; };
+    lien?.querySelector(".nav-direct")?.remove();
+    lien?.insertAdjacentHTML("beforeend", '<b class="nav-direct" title="Partie du Champion en direct">●</b>');
   };
   tour();
   setInterval(tour, 12000);

@@ -293,31 +293,56 @@ function ouvrirPlateau(partie, { nouvelle = false } = {}){
   if(nouvelle && (partie.championAdv || partie.championMoi)) entreeChampion(partie);
 }
 
-/* Entrée en scène du Champion : plein écran, une fois par partie */
+/* Entrée en scène du Champion : un face-à-face plein écran, une fois par partie.
+   Le Champion est toujours à droite, son adversaire à gauche ; au centre le VS, en bas l'enjeu (Xelor). */
 function entreeChampion(p){
   const cle = "champion-vu-" + (p.id || p.adversaire?.nom);
   if(sessionStorage.getItem(cle)) return;
   sessionStorage.setItem(cle, "1");
   const ch = p.champion || {};
-  const nom = p.championAdv ? p.adversaire?.nom : p.moi?.nom;
+  const contre = !!p.championAdv;
+  const champion = contre ? p.adversaire?.nom : p.moi?.nom;
+  const challenger = contre ? p.moi?.nom : p.adversaire?.nom;
+  const x = parId["xelor-mordriss"];
+  const xelorArt = x?.image ? `<img src="${echapper(x.image)}" alt="">` : `<span>⌬</span>`;
+  /* lettre par lettre, mais un mot ne se coupe jamais */
+  const lettres = (t) => { let i = 0; return (t || "").split(" ").map(mot => `<span class="mot">${[...mot].map(l => `<span style="--i:${i++}">${echapper(l)}</span>`).join("")}</span>`).join(" "); };
   const el = document.createElement("div");
-  el.className = "entree-champion " + (p.championAdv ? "contre" : "defense");
-  el.innerHTML = `<div class="ec-rayons"></div><div class="ec-voile"></div>
-    <div class="ec-centre">
-      <div class="ec-couronne">♛</div>
-      <div class="ec-sur">${p.championAdv ? "Tu affrontes" : "Tu défends ton titre"}</div>
-      <div class="ec-titre">${"LE CHAMPION".split("").map((l, i) => `<span style="--i:${i}">${l === " " ? "&nbsp;" : l}</span>`).join("")}</div>
-      <div class="ec-nom">${echapper(nom || "")}</div>
-      <div class="ec-stats">${ch.joursRegne ? `<span>${ch.joursRegne} jour${ch.joursRegne > 1 ? "s" : ""} de règne</span>` : ""}<span>${ch.defenses || 0} défense${(ch.defenses || 0) > 1 ? "s" : ""}</span><span class="vert">Porteur de Xelor Mordriss</span></div>
-      <div class="ec-enjeu">${p.championAdv
-        ? (ch.xelorDeck ? "Si le Champion pose <b>Xelor Mordriss</b> et que tu gagnes, la carte et le titre sont à toi." : "Xelor n'est pas dans son deck cette fois : la carte n'est pas en jeu cette fois, mais la gloire l'est.")
-        : (ch.xelorDeck ? "Pose <b>Xelor Mordriss</b> pour que la partie compte dans ton obligation du jour. Si tu perds ensuite, il change de main." : "Xelor n'est pas dans ton deck : cette partie ne compte pas pour ton obligation du jour.")}</div>
-      <div class="ec-passer">Clique pour commencer</div>
-    </div>`;
+  el.className = "ch-ecran " + (contre ? "contre" : "defense");
+  el.innerHTML = `<div class="ch-fond"></div><div class="ch-grain"></div>
+    <div class="ch-moitie g"><div class="ch-plaque">
+      <small>${contre ? "Le challenger · toi" : "Le challenger"}</small>
+      <b>${lettres(challenger)}</b>
+      <em>${contre ? "Arrache-lui la couronne." : "Il vient te prendre ta couronne."}</em>
+    </div></div>
+    <div class="ch-moitie d"><div class="ch-plaque">
+      <div class="ch-couronne">♛</div>
+      <small>${contre ? "Le Champion" : "Le Champion · toi"}</small>
+      <b class="glitch" data-t="${echapper(champion || "")}">${lettres(champion)}</b>
+      <div class="ch-stats">${ch.joursRegne ? `<span>${ch.joursRegne} jour${ch.joursRegne > 1 ? "s" : ""} de règne</span>` : ""}<span>${ch.defenses || 0} défense${(ch.defenses || 0) > 1 ? "s" : ""}</span></div>
+    </div></div>
+    <div class="ch-fente"></div>
+    <div class="ch-vs"><span>V</span><span>S</span></div>
+    <div class="ch-enjeu">
+      <div class="ch-xelor">${xelorArt}</div>
+      <div><small>Enjeu</small>
+        <p>${contre
+          ? (ch.xelorDeck ? "S'il pose <b>Xelor Mordriss</b> et que tu gagnes, <b>la carte et le titre sont à toi</b>." : "Xelor n'est pas dans son deck cette fois : seule la gloire est en jeu.")
+          : (ch.xelorDeck ? "Pose <b>Xelor Mordriss</b> pour que la partie compte dans ton obligation du jour. Si tu perds ensuite, <b>il change de main</b>." : "Xelor n'est pas dans ton deck : cette partie ne compte pas pour ton obligation du jour.")}</p></div>
+    </div>
+    <div class="ch-barre"><i></i></div>
+    <div class="ch-passer">Clique pour commencer</div>`;
   document.body.append(el);
-  const fermer = () => { el.classList.add("sortie"); setTimeout(() => el.remove(), 600); };
+  ui.fusion?.();
+  /* le VS s'écrase au centre */
+  setTimeout(() => {
+    el.classList.add("choc");
+    explosion(innerWidth / 2, innerHeight * .44, { couleurs: [contre ? "#ff2d55" : "#3fbf7f", "#ffd47a", "#ffffff"], nombre: 140, force: 14, taille: 3 });
+    secousse?.(1.3);
+  }, 1150);
+  const fermer = () => { if(el.classList.contains("sortie")) return; el.classList.add("sortie"); setTimeout(() => el.remove(), 650); };
   el.addEventListener("click", fermer);
-  setTimeout(fermer, 6500);
+  setTimeout(fermer, 8000);
 }
 
 /* bonus de duel des finitions (identique au serveur) */
@@ -520,6 +545,7 @@ function dessiner(){
   $("plateau").classList.toggle("pilote", P.xelor === "moi" && !P.fini);
   $("plateau").classList.toggle("xelor-p2", P.xelorPhase === 2 && !P.fini);
   if(!P.fini) ambiance(P.xelorPhase === 2 ? "boss" : "duel");
+  if(jeu === "spectateur"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = `👁 Spectateur<small>${P.fini ? "partie terminée" : P.actif === "moi" ? "tour du Champion" : "tour du challenger"}</small>`; }
   if(P.xelor === "moi"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = monTour ? "Xelor joue…<small>tu n'as plus rien à faire</small>" : P.fini ? "Terminé" : "Tour adverse…"; }
   pilotage();
 }
@@ -829,6 +855,7 @@ $("abandon").onclick = (e) => { e.stopPropagation(); if(!occupe && !P.fini && co
 
 /* ---------- envoi et animation ---------- */
 async function envoyer(a){
+  if(jeu === "spectateur") return;
   occupe = true;
   $("fin-tour").disabled = true;
   try{
@@ -868,31 +895,96 @@ function flotter(el, texte, classe){
   setTimeout(() => f.remove(), 1200);
 }
 
-/* Attaque fusion : écran plein, les deux cartes se rejoignent et explosent ensemble. */
+/* ================= Attaque fusion =================
+   1. les deux cartes entrent par les côtés ; 2. elles se parlent (bulles) ; 3. elles chargent ;
+   4. impact : flash, ondes, décor propre à chaque fusion, nom de l'attaque et dégâts. Un clic accélère. */
+const FX_FUSION = {
+  lame:    { c2: "#ffd0a0", glyphes: ["⟋", "⟍", "✦"], sens: "vole",   impact: "entailles" },
+  feu:     { c2: "#ff7a1a", glyphes: ["✹", "✺", "❋"], sens: "monte",  impact: "flammes" },
+  ombre:   { c2: "#120008", glyphes: ["●", "◉", "✶"], sens: "tourne", impact: "vide" },
+  tombe:   { c2: "#4b3a63", glyphes: ["✝", "☩", "⚰"], sens: "tombe",  impact: "vide" },
+  lumiere: { c2: "#ffd47a", glyphes: ["✦", "✧", "☀"], sens: "tombe",  impact: "rayons" },
+  foudre:  { c2: "#ffffff", glyphes: ["⚡", "ϟ", "✦"], sens: "tombe",  impact: "eclairs" },
+  mana:    { c2: "#9dffc8", glyphes: ["✧", "✦", "♣"], sens: "monte",  impact: "rayons" },
+  or:      { c2: "#fff1b0", glyphes: ["◆", "✦", "❖"], sens: "tombe",  impact: "rayons" },
+  sang:    { c2: "#5a0010", glyphes: ["♦", "✶", "⟋"], sens: "tombe",  impact: "entailles" },
+  rituel:  { c2: "#2a0f4a", glyphes: ["♠", "⛧", "✶"], sens: "monte",  impact: "vide" },
+  chaine:  { c2: "#7a5a12", glyphes: ["⛓", "⚖", "✦"], sens: "tourne", impact: "eclats" },
+  fleau:   { c2: "#3d4a1e", glyphes: ["☠", "♛", "✶"], sens: "monte",  impact: "vide" },
+  acier:   { c2: "#cfd6e0", glyphes: ["⚔", "⟋", "⟍"], sens: "vole",   impact: "entailles" },
+  miroir:  { c2: "#d8e6ff", glyphes: ["◇", "◈", "✧"], sens: "tourne", impact: "eclats" },
+  lave:    { c2: "#ff3b00", glyphes: ["▲", "✹", "◆"], sens: "monte",  impact: "flammes" }
+};
 async function animerFusion(l){
   const reduit = document.documentElement.classList.contains("reduit");
-  const img = (id) => parId[id]?.image ? `<img src="${echapper(parId[id].image)}" alt=""${styleCadrage(parId[id]?.cadrage)}>` : `<span>${fac(parId[id]?.faction).embleme}</span>`;
+  const fx = FX_FUSION[l.effet] || FX_FUSION.lumiere;
+  const lc = l.couleur || "#ffd47a";
+  let vite = false;
+  const attendre = (ms) => pause(vite ? Math.min(ms, 120) : reduit ? ms * .5 : ms);
+  const carteHtml = (id, nom, cls) => { const c = parId[id] || {};
+    return `<div class="fz-carte ${cls}"><div class="fz-art">${c.image ? `<img src="${echapper(c.image)}" alt=""${styleCadrage(c.cadrage)}>` : `<span>${fac(c.faction).embleme}</span>`}</div><b>${echapper(nom || c.nom || "")}</b></div>`; };
+  const [r1, r2] = l.repliques || [];
   const v = document.createElement("div");
-  v.className = `fusion-ecran ${l.cote === "j" ? "f-moi" : "f-adv"}`;
-  v.style.setProperty("--lc", l.couleur || "#ffd47a");
-  v.innerHTML = `<div class="fusion-rayons"></div>
-    <div class="fusion-carte g">${img(l.ids?.[0])}<b>${echapper(parId[l.ids?.[0]]?.nom || "")}</b></div>
-    <div class="fusion-carte d">${img(l.ids?.[1])}<b>${echapper(parId[l.ids?.[1]]?.nom || "")}</b></div>
-    <div class="fusion-onde"></div>
-    <div class="fusion-titre"><small>${l.cote === "j" ? "Attaque fusion" : "Attaque fusion adverse"}</small><b>${echapper(l.nom || "")}</b>${l.n ? `<span>${l.n} ⚔</span>` : ""}</div>`;
+  v.className = `fz-ecran fx-${l.effet || "lumiere"} ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+  v.style.setProperty("--lc", lc); v.style.setProperty("--lc2", fx.c2);
+  v.innerHTML = `<div class="fz-fond"></div><div class="fz-rayons"></div><div class="fz-particules"></div>
+    <div class="fz-annonce">${l.cote === "j" ? "Attaque fusion" : "Attaque fusion adverse"}</div>
+    ${carteHtml(l.ids?.[0], r1?.nom, "g")}${carteHtml(l.ids?.[1], r2?.nom, "d")}
+    ${l.troisieme ? carteHtml(l.troisieme.id, l.troisieme.nom, "h") : ""}
+    <div class="fz-bulle g"></div><div class="fz-bulle d"></div>${l.troisieme ? '<div class="fz-bulle h"></div>' : ""}
+    <div class="fz-impact ${fx.impact}"></div><div class="fz-onde"></div><div class="fz-onde o2"></div><div class="fz-onde o3"></div><div class="fz-flash"></div>
+    <div class="fz-titre"><b>${echapper(l.nom || "").split("").map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</b>${l.n ? `<em>${l.n} ⚔</em>` : ""}</div>
+    <div class="fz-passer">Clique pour accélérer</div>`;
+  v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
   document.body.append(v);
+  document.body.classList.add("fusion-active");
+  /* particules du décor */
+  const part = v.querySelector(".fz-particules");
+  for(let i = 0; i < (reduit ? 12 : 34); i++){
+    const p = document.createElement("i");
+    p.textContent = fx.glyphes[i % fx.glyphes.length];
+    p.className = "fz-p " + fx.sens;
+    p.style.cssText = `--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${3 + Math.random() * 4}s;--r:${Math.random() * 360}deg;--t:${.7 + Math.random() * 1.6}rem;animation-delay:-${Math.random() * 6}s`;
+    part.append(p);
+  }
   ui.fusion?.();
-  await pause(reduit ? 300 : 950);
-  const [x, y] = [innerWidth / 2, innerHeight / 2];
-  explosion(x, y, { couleurs: [l.couleur || "#ffd47a", "#fff", "#ffd47a"], nombre: 120, force: 14, taille: 3 });
-  secousse?.(1.2);
+  /* 1. entrée des cartes */
+  requestAnimationFrame(() => v.classList.add("entree"));
+  await attendre(800);
+  /* 2. dialogue : chacun parle à l'autre, lettre par lettre */
+  const parler = async (cls, r) => {
+    if(!r?.t) return;
+    const bulle = v.querySelector(".fz-bulle." + cls);
+    v.querySelector(".fz-carte." + cls)?.classList.add("parle");
+    bulle.classList.add("visible");
+    for(let i = 1; i <= r.t.length; i++){ bulle.textContent = r.t.slice(0, i); if(!vite && !reduit) await pause(26); }
+    bulle.textContent = r.t;
+    await attendre(900);
+    v.querySelector(".fz-carte." + cls)?.classList.remove("parle");
+  };
+  await parler("g", r1);
+  await parler("d", r2);
+  if(l.troisieme) await parler("h", l.troisieme);
+  /* 3. charge */
+  v.classList.add("charge");
+  await attendre(650);
+  /* 4. impact */
   v.classList.add("impact");
-  await pause(reduit ? 700 : 1500);
+  const [x, y] = [innerWidth / 2, innerHeight * .46];
+  explosion(x, y, { couleurs: [lc, fx.c2, "#ffffff", lc], nombre: reduit ? 60 : 170, force: 16, taille: 3.5 });
+  setTimeout(() => explosion(x, y, { couleurs: [fx.c2, lc, "#ffffff"], nombre: reduit ? 30 : 90, force: 10 }), 220);
+  secousse?.(1.6);
+  ui.coup?.();
+  await attendre(1900);
   v.classList.add("sort");
-  await pause(350);
+  await pause(450);
   v.remove();
+  document.body.classList.remove("fusion-active");
   for(const u of [l.uid, l.partenaire]) document.querySelector(`.pion[data-uid="${u}"]`)?.classList.add("lien-flash");
 }
+
+/* essai local de l'animation (uniquement en développement) */
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1070,7 +1162,41 @@ function finDuel(partie, rec){
   v.querySelector("#retour").onclick = async () => { v.remove(); await quitter(); jeu = "ia"; salon(); };
 }
 
+/* ================= spectateur : la partie du Champion ================= */
+async function regarder(id){
+  jeu = "spectateur";
+  let r;
+  try{ r = await api("/api/jcj/regarder?id=" + encodeURIComponent(id)); }
+  catch(err){ toast(err.message, true); history.replaceState(null, "", "/duel"); jeu = "ia"; return false; }
+  ouvrirPlateau(r.partie);
+  $("plateau").classList.add("spectateur");
+  const bandeau = document.createElement("div");
+  bandeau.className = "bandeau-spectateur";
+  bandeau.innerHTML = `<span class="direct">● EN DIRECT</span><b>${echapper(r.partie.titreSpectacle || "Partie du Champion")}</b><span class="pale">Tu regardes la partie : les mains restent cachées.</span><a class="btn petit sec" href="/duel">Quitter</a>`;
+  $("plateau").prepend(bandeau);
+  let fin = false, attente = false;
+  const suivre = async () => {
+    if(attente || occupe || fin) return;
+    attente = true;
+    try{
+      const p = (await api("/api/jcj/regarder?id=" + encodeURIComponent(id))).partie;
+      if(p.seq !== P.seq){ occupe = true; try{ await transition(p); }catch{} P = p; occupe = false; dessiner(); }
+      if(p.fini && !fin){
+        fin = true;
+        const g = p.gagnant === "moi" ? P.moi.nom : p.gagnant === "adversaire" ? P.adversaire.nom : null;
+        banniere(g ? `🏆 ${g} remporte le duel !` : "Égalité", p.gagnant === "moi" ? "moi" : "adv");
+        bandeau.querySelector(".direct").textContent = "■ TERMINÉ";
+      }
+    }catch{}
+    attente = false;
+  };
+  setInterval(suivre, 1500);
+  return true;
+}
+
 /* ================= démarrage ================= */
+const aRegarder = new URLSearchParams(location.search).get("regarder");
+if(aRegarder && await regarder(aRegarder)) await new Promise(() => {}); /* le spectateur ne joue pas : on s'arrête là */
 const etatJcj = await api("/api/jcj/etat").catch(() => ({ statut: "aucun" }));
 const enCours = (await api("/api/duel")).partie;
 if(etatJcj.statut === "partie"){ salon(); traiterEtat(etatJcj); }

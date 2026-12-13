@@ -9,6 +9,7 @@ import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
 import { gagnerXP, XP_GAINS } from "../passe.js";
+import { famille } from "./liens.js";
 import { volerXelor, defenseReussie, xelorJoue, noterVol, compterPartieChampion, championActuel, XELOR } from "../champion.js";
 
 export const RANGS_CLASSE = [
@@ -52,6 +53,37 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     championAdv: m.champion?.cote === autre(cote), championMoi: m.champion?.cote === cote,
     champion: m.champion ? { ...m.champion, xelorDeck: !!m.xelor?.[m.champion.cote] } : null });
   const coteDe = (m, steamId) => m.a === steamId ? "j" : m.b === steamId ? "ia" : null;
+
+  /* ---------- Spectateurs ----------
+     Une partie du Champion devient publique dès qu'une carte Voxaris (n'importe quelle version) est sur le plateau :
+     tout le monde peut alors la regarder, sans voir les mains. */
+  const SPECTACLE_FIN = 90_000;   /* la partie reste visible 90 s après la fin */
+  async function ouvrirSpectacle(m){
+    if(m.public || !m.champion || m.e.fini) return;
+    const voxaris = ["j", "ia"].some(c => m.e.joueurs[c].terrain.some(x => famille(x.id) === "voxaris"));
+    if(!voxaris) return;
+    m.public = Date.now();
+    await col("reglages").put({ _id: "spectacle", match: m._id, depuis: m.public });
+  }
+  async function spectacleActuel(){
+    const s = await col("reglages").get("spectacle");
+    if(!s?.match) return null;
+    const m = await col("jcj").get(s.match);
+    if(!m?.public) return null;
+    if(m.e.fini && Date.now() - (m.finLe || m.public) > SPECTACLE_FIN) return null;
+    return m;
+  }
+  const vueSpectateur = (m) => {
+    const cote = m.champion?.cote || "j";
+    const v = vueJcj(m, cote);
+    v.mainCachee = v.moi.main.length;
+    v.moi = { ...v.moi, main: [] };
+    /* les lignes privées (cartes piochées, espionnage) restent secrètes pour les spectateurs */
+    v.journal = v.journal.filter(l => !l.prive);
+    v.spectateur = true;
+    v.titreSpectacle = `${m.e.joueurs[cote].nom} (Champion) contre ${m.e.joueurs[autre(cote)].nom}`;
+    return v;
+  };
   const classeDe = (j) => j.classe || { elo: COTE_DEPART, joues: 0, gagnes: 0, serie: 0, pic: COTE_DEPART };
 
   async function partieDe(steamId){
@@ -220,13 +252,29 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
   /* Qui attend un adversaire en ce moment (sans soi-même) : sert à l'alerte de la barre du haut et au salon. */
   app.get("/api/jcj/attente", asyncRoute(async (req, res) => {
     const moi = req.session?.steamId;
+    const sp = await spectacleActuel().catch(() => null);
     const file = (await col("jcj_file").find()).filter(x => Date.now() - x.vu < PERIME);
     const autres = file.filter(x => x._id !== moi).sort((a, b) => a.depuis - b.depuis);
     res.json({
       amical: autres.filter(x => x.mode === "amical").length, classe: autres.filter(x => x.mode === "classe").length,
       moiEnFile: file.some(x => x._id === moi),
+      spectacle: sp && !sp.e.fini && sp.a !== moi && sp.b !== moi ? { id: sp._id, titre: vueSpectateur(sp).titreSpectacle } : null,
       joueurs: autres.slice(0, 6).map(x => ({ nom: x.nom || "Joueur", mode: x.mode, depuis: x.depuis, rang: x.mode === "classe" ? rangDe(x.elo) : null }))
     });
+  }));
+
+  /* La partie du Champion en cours, si elle est ouverte aux spectateurs. */
+  app.get("/api/jcj/spectacle", asyncRoute(async (req, res) => {
+    const m = await spectacleActuel();
+    if(!m) return res.json({ partie: null });
+    const moi = req.session?.steamId;
+    res.json({ partie: { id: m._id, titre: vueSpectateur(m).titreSpectacle, fini: !!m.e.fini, joueur: moi === m.a || moi === m.b } });
+  }));
+
+  app.get("/api/jcj/regarder", asyncRoute(async (req, res) => {
+    const m = await col("jcj").get(String(req.query.id || ""));
+    if(!m?.public) return erreur(res, 404, "Cette partie n'est pas ouverte aux spectateurs.");
+    res.json({ partie: vueSpectateur(m) });
   }));
 
   app.get("/api/jcj/classement", asyncRoute(async (req, res) => {
@@ -269,7 +317,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     if(m){
       return sousVerrou("jcj:" + m._id, async () => {
         const k = await col("jcj").get(m._id);
-        if(verifierTemps(k)){ await finaliser(k); await col("jcj").put(k); }
+        if(verifierTemps(k)){ await finaliser(k); if(k.e.fini) k.finLe ||= Date.now(); await col("jcj").put(k); }
         const cote = coteDe(k, id);
         return { statut: "partie", partie: vueJcj(k, cote), recompense: k.e.fini ? k.e.recompenses?.[cote] || null : null };
       });
@@ -317,6 +365,8 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
       }
       e.seq = (e.seq || 0) + 1;
       await finaliser(m);
+      await ouvrirSpectacle(m);
+      if(e.fini) m.finLe ||= Date.now();
       await col("jcj").put(m);
       return { partie: vueJcj(m, cote), etapes, recompense: e.fini ? e.recompenses?.[cote] : null };
     });

@@ -12,7 +12,7 @@
      une Magie renforce l'avant de sa colonne ou affaiblit l'avant d'en face, un Lieu renforce sa faction.
    - 25 points de vie, deck de 20, mana +1 par tour (10 au plus), fatigue quand la pioche est vide. */
 import { RARETES } from "../regles.js";
-import { liensActifs, bonusLien, fusionDe } from "./liens.js";
+import { liensActifs, bonusLien, fusionDe, kitLien, famille } from "./liens.js";
 
 export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
 export const COLONNES = 3, RANGS = 3;
@@ -71,7 +71,16 @@ const commence = (c, debut) => !!c && c.id.startsWith(debut);
    entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche, bannir, geler, gelerTous }
    froid: n (passif) → les cartes adverses de sa colonne perdent n d'attaque.
    Une carte gelée saute sa prochaine attaque. */
-const kit = (c) => c?.kit || {};
+/* le passif d'un lien actif (c.kitLien) s'ajoute au kit de la carte */
+const kit = (c) => {
+  if(!c?.kitLien) return c?.kit || {};
+  const k = { ...(c.kit || {}) };
+  for(const [cle, v] of Object.entries(c.kitLien)) k[cle] = typeof v === "number" ? (k[cle] || 0) + v : v;
+  return k;
+};
+function rafraichirLiens(e){
+  for(const cote of ["j", "ia"]){ const J = e.joueurs[cote]; for(const x of J.terrain) x.kitLien = kitLien(J, x); }
+}
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
 
@@ -355,6 +364,7 @@ export function resoudreMorts(e){
     retirerDuTerrain(e, mort.cote, mort.c);
   }
   avancer(e);
+  rafraichirLiens(e);
   verifierFin(e);
 }
 
@@ -396,6 +406,7 @@ function poserPersonnage(e, cote, carte, ligne, rang){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
   const liensAvant = new Set(liensActifs(J).map(x => x.lien.id));
   poserPersonnageSansLien(e, cote, carte, ligne, rang);
+  rafraichirLiens(e);
   /* liens qui viennent de s'activer avec cette carte */
   for(const { lien, cartes } of liensActifs(J)) if(!liensAvant.has(lien.id))
     noter(e, `Lien activé : ${lien.nom}. ${lien.texte}`, { cote, type: "lien", lien: lien.id, couleur: lien.couleur, uids: cartes.map(x => x.uid) });
@@ -553,7 +564,10 @@ function executerFusion(e, cote, c, { lien, partenaire }){
   J.fusions = { ...(J.fusions || {}), [lien.id]: e.tour };
   const force = attaqueDe(e, cote, c) + attaqueDe(e, cote, partenaire);
   noter(e, `Attaque fusion — ${lien.fusion.nom} ! ${c.nom} et ${partenaire.nom} unissent leurs forces.`,
-    { cote, type: "fusion", uid: c.uid, partenaire: partenaire.uid, fusion: lien.id, nom: lien.fusion.nom, couleur: lien.couleur, ids: [c.id, partenaire.id], n: force });
+    { cote, type: "fusion", uid: c.uid, partenaire: partenaire.uid, fusion: lien.id, nom: lien.fusion.nom, couleur: lien.couleur, ids: [c.id, partenaire.id], n: force,
+      effet: lien.fusion.effet, repliques: [c, partenaire].map(x => ({ nom: x.nom, t: lien.fusion.repliques?.[famille(x.id)] || "" })),
+      /* lien à trois : le troisième membre présent prend aussi la parole */
+      troisieme: lien.membres.length > 2 ? (() => { const f3 = lien.membres.find(m => m !== famille(c.id) && m !== famille(partenaire.id)); const x = J.terrain.find(y => famille(y.id) === f3); return x ? { id: x.id, nom: x.nom, t: lien.fusion.repliques?.[f3] || "" } : null; })() : null });
   const toucher = (t, n, percee = false) => {
     if(!t){
       blesserHeros(e, ad, n);
@@ -594,6 +608,47 @@ function executerFusion(e, cote, c, { lien, partenaire }){
       piocher(e, cote); piocher(e, cote);
       noter(e, `La tempête du Conseil frappe chaque carte de ${A.nom} (3 dégâts) ; 2 cartes piochées.`, { cote, type: "effet" });
       break;
+    case "cour": {
+      toucher(t, force);
+      if(t && A.terrain.includes(t) && defenseDe(e, ad, t) <= 4 && !(est(t, "xelor-mordriss") && t.eveille)){
+        A.terrain = A.terrain.filter(x => x !== t);
+        noter(e, `Xonnoth enterre ${t.nom} : banni définitivement.`, { cote: ad, type: "mort", uid: t.uid });
+      }
+      break;
+    }
+    case "ordre":
+      toucher(t, force);
+      for(const x of J.terrain) if(x.faction === "clover") x.atk += 1;
+      noter(e, "Serment prêté : vos cartes Clover gagnent +1 ⚔ pour toute la partie.", { cote, type: "effet" });
+      break;
+    case "intendance":
+      toucher(t, force);
+      J.pv = Math.min(LIMITES.pv, J.pv + 5); piocher(e, cote);
+      noter(e, `Le trésor du royaume : ${J.nom} récupère 5 PV et pioche 1 carte.`, { cote, type: "effet" });
+      break;
+    case "culte": {
+      toucher(t, force);
+      const n = J.terrain.filter(x => x.faction === "spade").length;
+      if(n){ blesserHeros(e, ad, n); noter(e, `Le Credo résonne : ${A.nom} subit ${n} dégât${n > 1 ? "s" : ""}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n }); }
+      break;
+    }
+    case "dette": {
+      const moitie = Math.floor(force / 2);
+      if(t) toucher(t, moitie); else toucher(null, moitie);
+      toucher(null, force - moitie);
+      break;
+    }
+    case "intermediaires": {
+      const colonne = A.terrain.filter(x => x.ligne === c.ligne);
+      if(!colonne.length) toucher(null, force);
+      for(const x of colonne) toucher(x, force);
+      break;
+    }
+    case "gouffres":
+      toucher(t, force, true);
+      for(const x of A.terrain) if(x !== t && !(est(x, "xelor-mordriss") && x.eveille)) x.gel = 1;
+      noter(e, `Les gouffres s'ouvrent : toutes les autres cartes de ${A.nom} sont gelées.`, { cote, type: "effet" });
+      break;
     case "miroirs":
       toucher(t, force);
       for(const x of [...A.terrain]) if(x !== t) infliger(e, ad, x, 2, { source: c, coteSource: cote });
@@ -616,6 +671,7 @@ function executerFusion(e, cote, c, { lien, partenaire }){
 /* Fin de tour : l'avant de chaque colonne frappe, de gauche à droite. */
 export function phaseAttaque(e, cote){
   const J = e.joueurs[cote];
+  rafraichirLiens(e);
   for(let col = 0; col < COLONNES && !e.fini; col++){
     const c = avant(J, col);
     if(!c || c.attaques <= 0 || c.glitch || kit(c).pacifiste) continue;
