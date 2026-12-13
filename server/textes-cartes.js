@@ -203,6 +203,16 @@ export const PASSIFS_V3 = {
   "noel-renne-des-brumes": [{ percee: true },       "Percée : les dégâts en trop passent jusqu'au joueur adverse."]
 };
 
+/* Cartes ajoutées dans l'Admin par des joueurs (12/12/2026) : stats et pouvoirs refaits pour le moteur de duel. */
+export const CARTES_JOUEURS_1 = {
+  "jester-grixford": { cout: 4, attaque: 4, defense: 5, kit: { esquive: 0.3 }, citation: "La lumière ne se laisse pas toucher.",
+    capacite: { nom: "Protection", texte: "Esquive : 30 % de chances d'éviter chaque coup qu'une carte lui porte." } },
+  "rosalie-silva": { cout: 3, attaque: 1, defense: 5, kit: { manaTour: 1 }, citation: "Chaque pièce a sa place. Chaque mana aussi.",
+    capacite: { nom: "Intendance", texte: "Au début de chacun de vos tours, vous gagnez 1 mana en plus tant qu'elle est sur le plateau." } },
+  "rosalie-silva-2": { cout: 4, attaque: 2, defense: 6, kit: { manaTour: 1, gelChance: 0.4 }, citation: "Même l'hiver obéit à l'intendance.",
+    capacite: { nom: "Conseil de guerre", texte: "Au début de chacun de vos tours : vous gagnez 1 mana en plus, et 40 % de chances de geler la carte d'en face." } }
+};
+
 /* Xonnoth de Noël, créée dans l'Admin sans pouvoir ni édition : on la complète une fois. */
 export const XONNOTH_NOEL = {
   numero: 214, edition: "noel-2026", serie: "Édition limitée — Noël 2026",

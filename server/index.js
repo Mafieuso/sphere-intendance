@@ -11,7 +11,7 @@ import { initStockage, col } from "./stockage.js";
 import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis, tresorerie } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
-import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL } from "./textes-cartes.js";
+import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL , CARTES_JOUEURS_1 } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
 import { championActuel, verifierVols, historiqueChampion, routesChampion } from "./champion.js";
@@ -761,6 +761,14 @@ export async function demarrer(){
     if(xn && !xn.capacite?.texte){ await col("cartes").put({ ...xn, ...XONNOTH_NOEL }); n++; }
     await col("reglages").put({ _id: "passifs-v3", le: Date.now() });
     if(n) console.log(`Catalogue : passifs ajoutés sur ${n} carte(s).`);
+  }
+  /* une seule fois : stats et pouvoirs des cartes ajoutées par des joueurs */
+  if(!(await col("reglages").get("cartes-joueurs-1"))){
+    for(const [id, maj] of Object.entries(CARTES_JOUEURS_1)){
+      const carte = await col("cartes").get(id);
+      if(carte) await col("cartes").put({ ...carte, ...maj, citation: carte.citation || maj.citation, kit: { ...(carte.kit || {}), ...maj.kit } });
+    }
+    await col("reglages").put({ _id: "cartes-joueurs-1", le: Date.now() });
   }
   /* filet : une carte de la série de Noël sans édition est rangée dans le Booster de Noël */
   for(const carte of await col("cartes").find()){

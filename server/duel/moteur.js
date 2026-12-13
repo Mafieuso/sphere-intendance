@@ -65,6 +65,8 @@ const commence = (c, debut) => !!c && c.id.startsWith(debut);
 /* Effets réutilisables des cartes (champ « kit » du catalogue) :
    charge, percee, volVie, epines: n, aura: { faction, atk, def }, soutien: { atk, def } (depuis l'arrière de sa colonne),
    pacifiste (ne frappe jamais),
+   esquive: p (chance d'esquiver chaque coup d'une carte), manaTour: n (mana en plus au début de vos tours),
+   gelChance: p (au début de vos tours, chance de geler la carte d'en face),
    entree / dernierSouffle / chaqueTour: { degatsFront, degatsTous, heros, soinAllies, soinHeros, pioche, bannir, geler, gelerTous }
    froid: n (passif) → les cartes adverses de sa colonne perdent n d'attaque.
    Une carte gelée saute sa prochaine attaque. */
@@ -515,6 +517,10 @@ function frapper(e, cote, c){
   if(est(c, "sanglier-corrompu") && t.blessures > 0) force += 1;
   if(est(c, "requin-des-mers") && t.blessures > 0) force += 2;
   if(est(c, "shigi-akawa") && t.faction === "spade") force += 1;
+  if(kit(t).esquive && !t.glitch && Math.random() < kit(t).esquive){
+    noter(e, `${t.nom} esquive le coup de ${c.nom} !`, { cote: ad, type: "effet", uid: t.uid });
+    return true;
+  }
   const fait = infliger(e, ad, t, force, { source: c, coteSource: cote, combat: true });
   noter(e, `${c.nom} frappe ${t.nom} : ${fait} dégât${fait > 1 ? "s" : ""}.`, { cote, type: "combat", uid: c.uid, cible: t.uid, n: fait });
   const tue = defenseDe(e, ad, t) <= 0;
@@ -773,6 +779,9 @@ function debutTour(e, cote){
   const J = e.joueurs[cote], ad = autre(cote);
   J.manaMax = Math.min(LIMITES.mana, J.manaMax + 1);
   J.mana = J.manaMax;
+  /* cartes qui rapportent du mana tant qu'elles sont sur le plateau */
+  const bonusMana = J.terrain.filter(x => !x.glitch).reduce((s, x) => s + (kit(x).manaTour || 0), 0);
+  if(bonusMana && J.mana < LIMITES.mana){ J.mana = Math.min(LIMITES.mana, J.mana + bonusMana); noter(e, `${J.nom} reçoit ${bonusMana} de mana en plus.`, { cote, type: "effet" }); }
   for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain){ x.bouclier = false; x.protege = false; }
   for(const x of e.joueurs[ad].terrain) if(x.poison === cote){
     x.blessures += 1;
@@ -797,6 +806,7 @@ function debutTour(e, cote){
     if(!x.glitch) eveilXelor(e, cote, x);
   }
   for(const x of [...J.terrain]) if(!x.glitch) effetKit(e, cote, x, kit(x).chaqueTour, "Début de tour");
+  for(const x of [...J.terrain]) if(!x.glitch && kit(x).gelChance && Math.random() < kit(x).gelChance) effetKit(e, cote, x, { geler: true }, "Début de tour");
   for(const x of J.terrain){
     x.attaques = 1;
     if(x.gel > 0){ x.gel--; x.attaques = 0; noter(e, `${x.nom} est gelé et ne frappera pas ce tour.`, { cote, type: "effet", uid: x.uid }); }
