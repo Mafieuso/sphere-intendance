@@ -15,6 +15,7 @@ import { RARETES } from "../regles.js";
 import { liensActifs, bonusLien, fusionDe, kitLien, famille } from "./liens.js";
 
 export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
+export const MANCHE_DOUBLE_PIOCHE = 5;
 export const COLONNES = 3, RANGS = 3;
 export const VERSION_DUEL = 4;
 /* Chaque colonne appartient à une faction choisie avant la partie :
@@ -258,7 +259,9 @@ export function coutDe(e, cote, carte){
 /* ---------- création ---------- */
 export function creerDuel({ deckJ, deckIA, nomJ, nomIA, niveau, entrainement = false, alea = Math.random, colonnesJ, colonnesIA }){
   const joueur = (nom, deck, colonnes) => ({ nom, colonnes: colonnesValides(colonnes), pv: LIMITES.pv, manaMax: 0, mana: 0, pioche: melanger(deck.map(fiche), alea),
-    main: [], terrain: [], soutiens: [], lieu: null, cimetiere: [], fatigue: 0, xonnoth: false });
+    main: [], terrain: [], soutiens: [], lieu: null, cimetiere: [], fatigue: 0, xonnoth: false, roulements: 0,
+    /* la carte d'origine de chaque id du deck (avec sa finition), pour la remettre en jeu au roulement */
+    origine: Object.fromEntries(deck.map(c => { const x = fiche(c); return [x.id, x]; })) });
   const e = { version: VERSION_DUEL, tour: 1, actif: "j", fini: false, gagnant: null, niveau, entrainement, uid: 1, journal: [],
     joueurs: { j: joueur(nomJ, deckJ, colonnesJ), ia: joueur(nomIA, deckIA, colonnesIA) }, debut: Date.now() };
   for(let i = 0; i < 3; i++) piocher(e, "j", true);
@@ -268,8 +271,26 @@ export function creerDuel({ deckJ, deckIA, nomJ, nomIA, niveau, entrainement = f
   return e;
 }
 
+/* Roulement : la pioche est vide, le cimetière est remélangé pour former une nouvelle pioche.
+   Chaque roulement coûte un peu plus de PV (1, puis 2, puis 3…) pour que la partie finisse quand même. */
+const ROULEMENT_EXCLUS = ["secret", "hacker"];
+function roulement(e, cote){
+  const J = e.joueurs[cote];
+  const carte = (id) => J.origine?.[id] || e.catalogue?.[id];
+  const ids = J.cimetiere.filter(id => { const c = carte(id); return c && !ROULEMENT_EXCLUS.includes(c.rarete); });
+  if(!ids.length) return false;
+  const reste = [...J.cimetiere];
+  for(const id of ids) reste.splice(reste.indexOf(id), 1);
+  J.cimetiere = reste;
+  J.pioche = melanger(ids.map(id => ({ ...carte(id) })));
+  J.roulements = (J.roulements || 0) + 1;
+  J.pv -= J.roulements;
+  noter(e, `Roulement : le cimetière de ${J.nom} redevient sa pioche (${ids.length} carte${ids.length > 1 ? "s" : ""}), ${J.roulements} dégât${J.roulements > 1 ? "s" : ""}.`, { cote, type: "roulement", n: ids.length, degats: J.roulements });
+  return true;
+}
 function piocher(e, cote, silencieux = false){
   const J = e.joueurs[cote];
+  if(!J.pioche.length) roulement(e, cote);
   const c = J.pioche.shift();
   if(!c){
     J.fatigue++;
@@ -1184,6 +1205,11 @@ function debutTour(e, cote){
     if(x.gel > 0){ x.gel--; x.attaques = 0; noter(e, `${x.nom} est gelé et ne frappera pas ce tour.`, { cote, type: "effet", uid: x.uid }); }
   }
   piocher(e, cote);
+  /* à partir du tour 5, chacun pioche 2 cartes par tour */
+  if(Math.ceil(e.tour / 2) >= MANCHE_DOUBLE_PIOCHE){
+    if(!J.doublePioche){ J.doublePioche = true; noter(e, `Tour ${MANCHE_DOUBLE_PIOCHE} : ${J.nom} pioche désormais 2 cartes par tour.`, { cote, type: "double-pioche" }); }
+    piocher(e, cote);
+  }
   resoudreMorts(e);
 }
 

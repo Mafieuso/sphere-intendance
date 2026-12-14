@@ -1399,6 +1399,10 @@ async function transition(suivant){
       banniere(l.t, l.cote === "j" ? "moi" : "adv", "#ff2bd6"); await pause(1600);
     }
     if(l.type === "xelor-jeu") await animerJeuXelor(l);
+    if(l.type === "double-pioche"){ banniere("🂠 " + l.t, l.cote === "j" ? "moi" : "adv", "#7fd3ff"); await pause(1000); }
+    if(l.type === "roulement"){
+      banniere("♻ " + l.t, l.cote === "j" ? "moi" : "adv", "#c9a646"); await pause(1200);
+    }
     if(l.type === "xelor-vol"){ banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(900); }
     if(l.type === "piege"){ banniere("⛓ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0435a"); await pause(700); }
     if(l.type === "lien"){
