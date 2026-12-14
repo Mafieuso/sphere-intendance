@@ -21,7 +21,8 @@ export const RARETES = [
   { id: "divine",      nom: "Divine",      couleur: "#fff1b0", ordre: 8 },
   { id: "interdite",   nom: "Interdite",   couleur: "#ff3cf0", ordre: 9 },
   { id: "secret",      nom: "Secret",      couleur: "#ff4a1c", ordre: 10 },
-  { id: "hacker",      nom: "Hacker",      couleur: "#39ff6a", ordre: 11 }
+  { id: "hacker",      nom: "Hacker",      couleur: "#39ff6a", ordre: 11 },
+  { id: "dev",         nom: "Dev",         couleur: "#a98bff", ordre: 12 }
 ];
 /* Rareté Secret : hors des tirages normaux. 5 chances sur 10 000 par booster classique
    (0,05 %, une sur 2 000) de remplacer la carte vedette. */
@@ -29,6 +30,8 @@ export const CHANCE_SECRET = { sur: 10_000, chances: 5 };
 /* Rareté Hacker : hors des tirages normaux. Une chance sur 200 000 par booster
    (0,0005 %) de remplacer la carte vedette, si une telle carte existe. */
 export const CHANCE_HACKER = { sur: 1_000_000, chances: 5 };
+/* Rareté Dev : la plus rare de toutes. Une chance sur 10 millions par booster classique (0,00001 %). */
+export const CHANCE_DEV = { sur: 10_000_000, chances: 1 };
 
 export const FACTIONS = [
   { id: "spade",   nom: "Spade",   embleme: "♠", couleur: "#9b1b30" },
@@ -109,6 +112,8 @@ export const PRIX_DEFAUT = {
 const PART_AUTRES = { base: .25, avance: .1, vedette: 0 };
 
 export const rareteIds = RARETES.map(r => r.id);
+/* raretés qui ne sortent jamais dans un tirage normal (elles ont leur propre chance à part) */
+export const RARETES_HORS_TIRAGE = ["secret", "hacker", "dev"];
 export const typeIds = TYPES.map(t => t.id);
 export const elementIds = ELEMENTS.map(e => e.id);
 export const factionIds = FACTIONS.map(f => f.id);
@@ -141,8 +146,9 @@ export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" 
   cartesActives = cartesActives.filter(c => !c.edition);
   if(type === "noel" && exclusives.length) return ouvrirNoel(cartesActives, exclusives, { garanti, grouper });
   const hackers = cartesActives.filter(c => c.rarete === "hacker");
+  const devs = cartesActives.filter(c => c.rarete === "dev");
   const secrets = cartesActives.filter(c => c.rarete === "secret");
-  cartesActives = cartesActives.filter(c => c.rarete !== "hacker" && c.rarete !== "secret");
+  cartesActives = cartesActives.filter(c => !RARETES_HORS_TIRAGE.includes(c.rarete));
   const persos = cartesActives.filter(c => typeDe(c) === "personnage");
   const autres = cartesActives.filter(c => typeDe(c) !== "personnage");
   const lots = {
@@ -152,9 +158,11 @@ export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" 
   const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
   const dernier = BOOSTER.emplacements.length - 1;
 
-  const glitch = hackers.length && randomInt(CHANCE_HACKER.sur) < CHANCE_HACKER.chances;
-  const sceau = !glitch && secrets.length && randomInt(CHANCE_SECRET.sur) < CHANCE_SECRET.chances;
+  const code = devs.length && randomInt(CHANCE_DEV.sur) < CHANCE_DEV.chances;
+  const glitch = !code && hackers.length && randomInt(CHANCE_HACKER.sur) < CHANCE_HACKER.chances;
+  const sceau = !code && !glitch && secrets.length && randomInt(CHANCE_SECRET.sur) < CHANCE_SECRET.chances;
   return BOOSTER.emplacements.map((poids, i) => {
+    if(code && i === dernier) return { carteId: devs[randomInt(devs.length)]._id, finition: "obsidienne" };
     if(glitch && i === dernier) return { carteId: hackers[randomInt(hackers.length)]._id, finition: "obsidienne" };
     if(sceau && i === dernier) return { carteId: secrets[randomInt(secrets.length)]._id, finition: tirage(poidsFinition) };
     if(garanti && i === dernier) poids = GARANTIE;
@@ -168,7 +176,7 @@ export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" 
 }
 
 function ouvrirNoel(normales, exclusives, { garanti, grouper }){
-  const persos = normales.filter(c => typeDe(c) === "personnage" && c.rarete !== "hacker" && c.rarete !== "secret");
+  const persos = normales.filter(c => typeDe(c) === "personnage" && !RARETES_HORS_TIRAGE.includes(c.rarete));
   const lots = { normal: grouper(persos), noel: grouper(exclusives) };
   const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
   const dernier = BOOSTER_NOEL.emplacements.length - 1;
@@ -201,6 +209,7 @@ export function chancesExactes(){
     res[r] = 1 - aucune;
   }
   res.hacker = CHANCE_HACKER.chances / CHANCE_HACKER.sur;
+  res.dev = CHANCE_DEV.chances / CHANCE_DEV.sur;
   res.secret = CHANCE_SECRET.chances / CHANCE_SECRET.sur;
   return res;
 }
@@ -215,6 +224,7 @@ export function chancesAffichees(){
     res[r] = Math.round((1 - aucune) * 1000) / 10;
   }
   res.hacker = CHANCE_HACKER.chances / CHANCE_HACKER.sur * 100;
+  res.dev = CHANCE_DEV.chances / CHANCE_DEV.sur * 100;
   res.secret = CHANCE_SECRET.chances / CHANCE_SECRET.sur * 100;
   return res;
 }

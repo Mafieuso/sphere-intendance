@@ -16,7 +16,8 @@ export const LIMITES_RARETE = {
   divine:      { copies: 1, total: 1 },
   interdite:   { copies: 1, total: 1 },
   secret:      { copies: 1, total: 1 },
-  hacker:      { copies: 1, total: 1 }
+  hacker:      { copies: 1, total: 1 },
+  dev:         { copies: 1, total: 1 }
 };
 export const MAX_LIEUX = 2;
 

@@ -4,7 +4,7 @@
    Le joueur qui commence occupe la place « j », l'autre la place « ia » du moteur.
    Chaque navigateur interroge /api/jcj/etat toutes les secondes et demie ;
    le serveur termine lui-même le tour d'un joueur qui dépasse 15 secondes. */
-import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck, armerXelor } from "./moteur.js";
+import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck, armerXelor, marqueJournal, tempsCinematiques } from "./moteur.js";
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
@@ -194,10 +194,11 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     const estChampion = (cote) => !!ch && ids[cote] === ch.steamId;
     for(const cote of ["j", "ia"]) if(estChampion(cote) && xelorJoue(e, cote)) await compterPartieChampion(col, ids[cote]);
     /* gagner contre le Champion en jouant soi-même Xelor n'est pas légitime : pas de vol */
-    const xelorContre = perdant && estChampion(perdant) && xelorJoue(e, perdant) && xelorJoue(e, e.gagnant);
-    if(xelorContre){
-      await noterVol(col, { le: Date.now(), gagnantId: ids[e.gagnant], gagnant: e.joueurs[e.gagnant].nom, perdantId: ids[perdant], perdant: e.joueurs[perdant].nom, valide: false, raison: "Xelor joué contre le Champion", partie: m._id });
-      e.recompenses[e.gagnant].vol = { refuse: true };
+    /* … ni en jouant Hanma Hord, la carte Dev */
+    const triche = perdant && estChampion(perdant) && xelorJoue(e, perdant) ? (xelorJoue(e, e.gagnant) ? "xelor" : e.hanmaPose?.[e.gagnant] ? "hanma" : null) : null;
+    if(triche){
+      await noterVol(col, { le: Date.now(), gagnantId: ids[e.gagnant], gagnant: e.joueurs[e.gagnant].nom, perdantId: ids[perdant], perdant: e.joueurs[perdant].nom, valide: false, raison: triche === "xelor" ? "Xelor joué contre le Champion" : "Hanma Hord joué contre le Champion", partie: m._id });
+      e.recompenses[e.gagnant].vol = { refuse: true, par: triche };
     }else if(perdant && estChampion(perdant) && xelorJoue(e, perdant)){
       const vol = await volerXelor({ col, obtenirJoueur, sousVerrou }, ids[perdant], ids[e.gagnant]);
       if(vol){
@@ -377,6 +378,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         res1 = { ok: true };
       }else{
         const tour = e.tour;
+        const marque = marqueJournal(e);
         e.observe = true;
         observerEtapes((x) => etapes.push({ ...vue(x, cote), mode: m.mode }));
         try{ res1 = a.type === "xelor" ? tourXelor(e, cote, { apres: () => etapes.push({ ...vue(e, cote), mode: m.mode }) }) : action(e, cote, a); }
@@ -384,6 +386,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         if(res1.erreur) return { erreur: res1.erreur };
         e.absences = { ...(e.absences || {}), [cote]: 0 };
         if(e.tour !== tour) lancerChrono(e, etapes.length);
+        else if(e.limiteTour && !e.fini) e.limiteTour += tempsCinematiques(e, marque);
       }
       e.seq = (e.seq || 0) + 1;
       await finaliser(m);

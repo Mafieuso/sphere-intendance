@@ -238,6 +238,12 @@ CARTES_ORIGINE.push(c(0, "xelor-mordriss", "Xelor Mordriss", "Le Code derrière 
   "Glitch 2 tours, intouchable. Puis prend le contrôle : vous à 1 PV, l'adversaire à 50, et il joue avec toutes les cartes du jeu. Le battre une fois ne suffit pas.",
   "Vous jouez aux cartes. Moi, j'ai écrit le jeu."));
 
+/* La carte Dev : rareté Dev, une chance sur 10 millions par booster. Ses pouvoirs sont dans le moteur de duel. */
+CARTES_ORIGINE.push(c(0, "hanma-hord", "Hanma Hord", "Le Démon originel", "neutre", "dev", "Sang originel",
+  7, 6, 22, "Roi des démons",
+  "Entrée : Château de l'Infini, le plateau adverse est retourné et gelé 1 tour. Fouets de chair : frappe tout le front adverse. Chaque tour : régénère 4 🛡 et fait d'un allié une Lune (+2/+2). Sept cœurs : survit une fois à la mort. Le soleil (Lumière adverse) le brûle. Xelor l'efface.",
+  "Mille ans à chercher la perfection. Elle tient dans une seule carte."));
+
 /* Les Secrets du Royaume (décembre 2026) : rareté Secret, une chance sur 2 000 par booster classique.
    Très fortes, mais chacune fait payer un prix à celui qui la joue ; une seule carte Secret par partie,
    et elle ne revient jamais (ni cimetière, ni retour en main). Leurs pouvoirs sont dans le moteur de duel. */

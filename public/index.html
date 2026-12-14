@@ -110,7 +110,7 @@ document.getElementById("actions").innerHTML = moi
   : `<a class="btn grand" href="/auth/steam">Connexion avec Steam</a><a class="btn sec" href="/demo">Essayer la démo</a>`;
 
 /* L'accueil est une vitrine publique : la rareté secrète (Hacker) n'y apparaît jamais, même pour qui la possède. */
-const SECRETES = ["hacker"];
+const SECRETES = ["hacker", "dev"];
 R = { ...R, RARETES: R.RARETES.filter(r => !SECRETES.includes(r.id)) };
 /* Échelle des raretés */
 document.querySelectorAll(".js-taille").forEach(e => e.textContent = R.BOOSTER.taille);

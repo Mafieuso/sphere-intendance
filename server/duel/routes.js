@@ -1,6 +1,6 @@
 /* Routes des duels contre l'IA. Une partie en cours par joueur, gardée en base
    (collection « duels ») pour survivre à un redémarrage du serveur. */
-import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides, avecFinitions, finitionsDeck, finitionsIA, armerXelor } from "./moteur.js";
+import { creerDuel, action, vue, fiche, LIMITES, observerEtapes, VERSION_DUEL, colonnesValides, avecFinitions, finitionsDeck, finitionsIA, armerXelor, marqueJournal, tempsCinematiques } from "./moteur.js";
 import { jouerTourIA, tourXelor } from "./ia.js";
 import { TAILLE_DECK, LIMITES_RARETE, MAX_LIEUX, NIVEAUX, exemplaires, verifierDeck, deckInitiation, deckAuto, deckIA, colonnesIA, deckAleatoire } from "./decks.js";
 import { liensPublics } from "./liens.js";
@@ -103,6 +103,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         e.journal.push({ t: "Temps écoulé : ton tour se termine.", tour: e.tour, type: "effet" });
       }
       const tourAvant = e.tour;
+      const marque = marqueJournal(e);
       const etapes = [];
       /* chaque frappe de fin de tour devient une étape animée (tout ceci est synchrone) */
       e.observe = true;
@@ -116,6 +117,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
       }finally{ observerEtapes(null); e.observe = false; }
       if(res1.erreur) return { erreur: res1.erreur };
       if(e.tour !== tourAvant && e.actif === "j") lancerChrono(e, etapes.length);
+      else if(e.limiteTour && !e.fini) e.limiteTour += tempsCinematiques(e, marque);
       let recompense = null;
       if(e.fini && !e.recompense) recompense = await recompenser(req.session.steamId, e);
       d.le = Date.now();

@@ -16,6 +16,13 @@ import { liensActifs, bonusLien, fusionDe, kitLien, famille } from "./liens.js";
 
 export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
 export const MANCHE_DOUBLE_PIOCHE = 5;
+/* temps des grandes cinématiques (plein écran), rendu au joueur sur son chrono */
+const CINEMATIQUES = { "eveil-secret": 9000, "hanma-entree": 10000, "xelor-hanma": 11000, fusion: 6000 };
+export const marqueJournal = (e) => e.journal.at(-1);
+export function tempsCinematiques(e, marque){
+  const i = marque ? e.journal.indexOf(marque) : -1;
+  return e.journal.slice(i + 1).reduce((t, l) => t + (CINEMATIQUES[l.type] || 0), 0);
+}
 export const COLONNES = 3, RANGS = 3;
 export const VERSION_DUEL = 4;
 /* Chaque colonne appartient à une faction choisie avant la partie :
@@ -25,7 +32,7 @@ export const VERSION_DUEL = 4;
    Une carte posée dans une colonne de sa faction gagne +1 ⚔ et +1 🛡 (bannière). */
 export const FACTIONS_COLONNE = ["neutre", "spade", "clover"];
 export const colonnesValides = (t) => Array.isArray(t) && t.length === COLONNES && t.every(x => FACTIONS_COLONNE.includes(x)) ? [...t] : ["neutre", "neutre", "neutre"];
-export const autorise = (fCol, carte) => carte.id === "xelor-mordriss" || fCol === "neutre" || carte.type === "magie" || carte.faction === fCol;
+export const autorise = (fCol, carte) => carte.id === "xelor-mordriss" || carte.id === "hanma-hord" || fCol === "neutre" || carte.type === "magie" || carte.faction === fCol;
 const banniere = (J, c) => J.colonnes?.[c.ligne] !== "neutre" && J.colonnes?.[c.ligne] === c.faction ? 1 : 0;
 const ORDRE = Object.fromEntries(RARETES.map(r => [r.id, r.ordre]));
 
@@ -275,7 +282,7 @@ export function creerDuel({ deckJ, deckIA, nomJ, nomIA, niveau, entrainement = f
 
 /* Roulement : la pioche est vide, le cimetière est remélangé pour former une nouvelle pioche.
    Chaque roulement coûte un peu plus de PV (1, puis 2, puis 3…) pour que la partie finisse quand même. */
-const ROULEMENT_EXCLUS = ["secret", "hacker"];
+const ROULEMENT_EXCLUS = ["secret", "hacker", "dev"];
 function roulement(e, cote){
   const J = e.joueurs[cote];
   const carte = (id) => J.origine?.[id] || e.catalogue?.[id];
@@ -332,6 +339,7 @@ function infliger(e, cote, c, montant, { source = null, coteSource = null, comba
     if(reste <= 8 && reste > 0) narguer(e, cote, "peur", { pv: reste });
     else if(Math.random() < .5) narguer(e, cote, "touche");
   }
+  if(est(c, HANMA) && Math.random() < .4) hanmaDit(e, cote, "touche");
   if(combat && kit(c).epines && source && !source.glitch){
     source.blessures += kit(c).epines;
     noter(e, `Épines : ${source.nom} se blesse sur ${c.nom} (${kit(c).epines}).`, { cote, type: "effet", uid: source.uid });
@@ -366,6 +374,11 @@ function retirerDuTerrain(e, cote, c, cause){
     noter(e, `Dernier souffle de Mal'Zahareth : 3 dégâts à ${tueur.c.nom}.`, { cote, type: "effet" });
   }
   effetKit(e, cote, c, kit(c).dernierSouffle, "Dernier souffle");
+  if(c.lune){
+    const h = hanmaDe(J);
+    if(h){ h.atk += 2; noter(e, `${h.nom} reprend son sang : la Lune ${c.nom} l'a déçu (+2 ⚔).`, { cote, type: "hanma-sang", uid: h.uid, deception: true }); hanmaDit(e, cote, "deception"); }
+  }
+  if(est(c, HANMA)) hanmaDit(e, cote, "mort");
   /* Xelor abattu : en phase 1 c'est voulu (fausse victoire, puis phase 2) ; en phase 2 le programme plante et emporte la partie */
   if(est(c, "xelor-mordriss") && c.eveille){
     if((e.xelorPhase?.[cote] || 1) === 1) parler(e, cote, "Ah. Tu m'as eu. Bravo. Vraiment.");
@@ -389,6 +402,14 @@ export function resoudreMorts(e){
       if(c){ mort = { c, cote }; break; }
     }
     if(!mort) break;
+    if(est(mort.c, HANMA) && !mort.c.coeurs){
+      const max = defenseMaxDe(e, mort.cote, mort.c);
+      mort.c.coeurs = true; mort.c.poison = null;
+      mort.c.blessures = max - Math.max(1, Math.ceil(max / 2));
+      noter(e, `Sept cœurs, cinq cerveaux : ${mort.c.nom} se reconstitue avec la moitié de sa défense.`, { cote: mort.cote, type: "hanma-coeurs", uid: mort.c.uid });
+      hanmaDit(e, mort.cote, "coeurs");
+      continue;
+    }
     retirerDuTerrain(e, mort.cote, mort.c);
   }
   avancer(e);
@@ -418,6 +439,7 @@ export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "p
 export function jouable(e, cote, carte){
   if(e.fini || e.actif !== cote) return false;
   if(estSecret(carte) && e.joueurs[cote].secretJoue) return false;
+  if(est(carte, HANMA) && e.joueurs[cote].hanmaInterdit) return false;
   /* Xelor ne joue jamais de carte Secret */
   if(estSecret(carte) && (e.pilotage || e.autopilote?.[cote])) return false;
   if(coutDe(e, cote, carte) > e.joueurs[cote].mana) return false;
@@ -450,6 +472,8 @@ function poserPersonnageSansLien(e, cote, carte, ligne, rang){
   noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
   if(e.autopilote?.[autre(cote)] && !e.pilotage && xelorEveille(A) && Math.random() < .6) narguer(e, autre(cote), "pose", { carte: c.nom });
   if(estSecret(c)) eveilSecret(e, cote, c);
+  if(hanmaDe(A) && !est(c, "xelor-mordriss")) hanmaDit(e, autre(cote), "pose", { carte: c.nom }, .35);
+  if(est(c, HANMA)) entreeHanma(e, cote, c);
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
 
   if(est(c, "xelor-mordriss")){
@@ -459,6 +483,8 @@ function poserPersonnageSansLien(e, cote, carte, ligne, rang){
     c.attaques = 0;
     noter(e, "▓▒░ S̷I̴G̵N̶A̷L̸ ̵C̷O̴R̸R̵O̶M̸P̷U̴ ░▒▓", { cote, type: "xelor-glitch", uid: c.uid });
     noter(e, `Une carte inconnue envahit le plateau de ${J.nom}… elle ne répond plus pendant 2 tours.`, { cote, type: "effet", uid: c.uid });
+    const h = hanmaDe(A);
+    if(h) xelorEfface(e, cote, autre(cote), h);
   }
   if(est(c, "voxaris-zogratis")){
     const f = avant(A, c.ligne);
@@ -601,6 +627,7 @@ function frapper(e, cote, c){
     resoudreMorts(e);
     return false;
   }
+  if(est(c, HANMA) && fouetsHanma(e, cote, c)) return true;
   if(est(c, "mal-zahareth")){
     const cibles = A.terrain.filter(x => x.rang === 0);
     if(cibles.length){
@@ -783,6 +810,173 @@ export function phaseAttaque(e, cote){
   }
 }
 
+/* ---------- Hanma Hord, la carte Dev : le Démon originel ----------
+   Château de l'Infini à l'entrée, Fouets de chair, Sang démoniaque (les Lunes), régénération, Sept cœurs.
+   Il craint le soleil (une Magie de Lumière adverse en jeu). Face à Xelor, il n'existe pas : Xelor l'efface. */
+export const HANMA = "hanma-hord";
+const RANGS_LUNE = ["Un", "Deux", "Trois", "Quatre", "Cinq", "Six"];
+const hanmaDe = (J) => J.terrain.find(x => est(x, HANMA));
+const soleilSur = (e, cote) => e.joueurs[autre(cote)].soutiens.some(s => s.id === "magie-lumiere");
+const xelorPresent = (e, cote) => e.joueurs[cote].terrain.some(x => est(x, "xelor-mordriss")) || !!e.autopilote?.[cote];
+const REPLIQUES_HANMA = {
+  entree: [
+    "Agenouillez-vous. Le Démon originel n'entre pas dans une partie : il la possède.",
+    "Mille ans que je marche dans l'ombre. Votre petite table ne m'impressionne pas.",
+    "Écoutez ce son de biwa. C'est la porte de mon château qui se referme sur vous.",
+    "Je suis la perfection. Tout le reste n'est qu'une erreur à corriger."
+  ],
+  debut: [
+    "Encore un tour. Je ne vieillis pas : je peux attendre éternellement.",
+    "Vous tremblez. Bien. La peur est la seule chose honnête chez les humains.",
+    "Je cherche le lys araignée bleu depuis des siècles. Vous ne valez même pas un pétale.",
+    "Vous me trouvez pâle ? Répétez-le, et ce sera votre dernière phrase.",
+    "Le soleil se lèvera peut-être un jour. Mais pas pour vous.",
+    "Aucune erreur ne sera tolérée. Pas même la vôtre.",
+    "Je ne suis pas un monstre. Je suis le sommet de toute chose vivante."
+  ],
+  frappe: [
+    "Mes bras ne sont pas des bras. Ce sont des fouets, et ils ont faim.",
+    "Un seul geste, et tout votre front se déchire.",
+    "Vous appelez ça une défense ? J'appelle ça un repas.",
+    "Sentez la chair se fendre. C'est ma façon de vous saluer."
+  ],
+  tue: [
+    "Insignifiant. Une catastrophe ne demande jamais pardon.",
+    "Une vie de moins. Le monde ne s'en apercevra pas.",
+    "Disparais. Je n'ai pas de temps pour les faibles."
+  ],
+  touche: [
+    "Vous m'avez blessé ? Regardez bien… c'est déjà refermé.",
+    "J'ai sept cœurs. Vous venez d'en égratigner un.",
+    "Ne confondez pas une égratignure et une victoire.",
+    "Vous osez ? Vous regretterez ce geste pendant mille ans."
+  ],
+  pose: [
+    "{carte} ? Un humain de plus pour nourrir mes Lunes.",
+    "{carte}… Je pourrais en faire un démon. Ou un repas.",
+    "Posez autant de cartes que vous voulez. Mon château a des couloirs infinis."
+  ],
+  sang: [
+    "Bois mon sang, {carte}. Deviens plus que ce que tu étais.",
+    "{carte}, je te fais Lune. Ne me déçois pas : je ne pardonne jamais.",
+    "Mon sang coule en toi, {carte}. Désormais, tu m'appartiens."
+  ],
+  deception: [
+    "Tu m'as déçu. Ta force me revient.",
+    "Une Lune qui tombe n'était qu'un caillou. Je reprends mon sang.",
+    "Je n'ai pas besoin d'excuses. J'ai besoin de résultats."
+  ],
+  coeurs: [
+    "Vous croyiez m'avoir tué ? Cinq cerveaux, sept cœurs. Recommencez.",
+    "La mort ? Je la fuis depuis mille ans. Ce n'est pas vous qui allez me l'apprendre.",
+    "Ma chair se reforme. La vôtre, non."
+  ],
+  soleil: [
+    "Cette lumière… Éteignez-la ! ÉTEIGNEZ-LA !",
+    "Le soleil… Pourquoi faut-il toujours que ce soit le soleil…",
+    "Vous jouez avec la lumière ? Vous jouez avec votre vie."
+  ],
+  mort: [
+    "Non… Je suis… éternel… Je ne peux pas… disparaître…",
+    "On ne tue pas le Démon originel… On le retarde, c'est tout…"
+  ]
+};
+/* une réplique au hasard, jamais deux fois la même, 2 au plus par tour (sauf les grands moments) */
+function hanmaDit(e, cote, cat, vars = {}, chance = 1){
+  if(Math.random() > chance) return;
+  const compte = e.hanmaTour?.tour === e.tour ? e.hanmaTour.n : 0;
+  if(compte >= 2 && !["entree", "coeurs", "mort", "soleil"].includes(cat)) return;
+  const deja = (e.hanmaDit ||= {});
+  const liste = REPLIQUES_HANMA[cat];
+  let libres = liste.map((_, i) => i).filter(i => !(deja[cat] || []).includes(i));
+  if(!libres.length){ deja[cat] = []; libres = liste.map((_, i) => i); }
+  const i = libres[Math.floor(Math.random() * libres.length)];
+  (deja[cat] ||= []).push(i);
+  e.hanmaTour = { tour: e.tour, n: compte + 1 };
+  noter(e, liste[i].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ""), { cote, type: "hanma" });
+}
+
+/* Xelor contre Hanma : un seul coup, et la carte est interdite pour le reste de la partie */
+function xelorEfface(e, coteX, coteH, h){
+  const H = e.joueurs[coteH];
+  H.terrain = H.terrain.filter(x => x !== h);
+  H.hanmaInterdit = true;
+  noter(e, `Xelor Mordriss efface ${h.nom} d'une seule ligne de code. ${h.nom} est interdit de jeu pour toute la partie.`, { cote: coteX, type: "xelor-hanma", uid: h.uid,
+    repliques: {
+      hanma: "Un programme ? Tu oses te dresser devant le Roi des démons ?",
+      xelor: "Roi des démons… Tu n'es qu'une variable de test que j'ai oublié de supprimer. DELETE hanma_hord;"
+    } });
+  parler(e, coteX, "Retourne dans ton dossier /dev. Ici, tu n'as aucun droit d'accès.");
+  avancer(e);
+}
+
+function entreeHanma(e, cote, h){
+  const ad = autre(cote), A = e.joueurs[ad];
+  e.hanmaPose = { ...(e.hanmaPose || {}), [cote]: true };
+  h.attaques = 0;
+  /* Xelor en face : il n'y a même pas de combat */
+  if(xelorPresent(e, ad)) return xelorEfface(e, ad, cote, h);
+  noter(e, `${h.nom} — ${h.titre || "Le Démon originel"} : une carte Dev entre en jeu !`, { cote, type: "hanma-entree", uid: h.uid, nom: h.nom, titre: h.titre || "Le Démon originel" });
+  hanmaDit(e, cote, "entree");
+  /* Château de l'Infini : les cartes adverses sont redistribuées au hasard et gelées un tour */
+  const mobiles = A.terrain.filter(x => !intouchable(x));
+  if(!mobiles.length) return;
+  const fixes = A.terrain.filter(x => intouchable(x));
+  const cases = [];
+  for(let col = 0; col < COLONNES; col++) for(let r = 0; r < RANGS; r++)
+    if(!A.soutiens.some(s => s.ligne === col && s.rang === r) && !fixes.some(x => x.ligne === col && x.rang === r)) cases.push({ ligne: col, rang: r });
+  melanger(cases);
+  mobiles.forEach((x, i) => { x.ligne = cases[i].ligne; x.rang = cases[i].rang; x.gel = Math.max(x.gel || 0, 1); });
+  avancer(e);
+  rafraichirLiens(e);
+  noter(e, `Château de l'Infini : le biwa résonne, le plateau de ${A.nom} se retourne. Ses cartes, désorientées, sont gelées.`, { cote, type: "hanma-chateau", uid: h.uid });
+}
+
+/* au début de chaque tour de son propriétaire : soleil ou régénération, puis une nouvelle Lune */
+function tourHanma(e, cote){
+  const J = e.joueurs[cote];
+  const h = hanmaDe(J);
+  if(!h) return;
+  hanmaDit(e, cote, "debut", {}, .45);
+  const soleil = soleilSur(e, cote);
+  if(soleil){
+    h.blessures += 3;
+    noter(e, `Le soleil ! La Magie de Lumière brûle ${h.nom} : 3 de défense en moins, plus aucune régénération.`, { cote, type: "hanma-soleil", uid: h.uid });
+    hanmaDit(e, cote, "soleil", {}, .8);
+  }else{
+    if(h.blessures > 0){
+      const n = Math.min(4, h.blessures);
+      h.blessures -= n;
+      noter(e, `Régénération : les plaies de ${h.nom} se referment (+${n} 🛡).`, { cote, type: "effet", uid: h.uid });
+    }
+    for(const x of J.terrain) if(x.lune && x.blessures > 0) x.blessures = Math.max(0, x.blessures - 2);
+  }
+  const prises = new Set(J.terrain.map(x => x.lune).filter(Boolean));
+  if(prises.size >= RANGS_LUNE.length) return;
+  const candidats = J.terrain.filter(x => x !== h && !x.lune && !x.glitch && !estSecret(x) && x.rarete !== "hacker" && x.rarete !== "dev");
+  if(!candidats.length) return;
+  const x = candidats.reduce((m, y) => attaqueDe(e, cote, y) > attaqueDe(e, cote, m) ? y : m, candidats[0]);
+  const rang = [1, 2, 3, 4, 5, 6].find(n => !prises.has(n));
+  x.lune = rang; x.atk += 2; x.def += 2; x.blessures = 0; x.poison = null;
+  noter(e, `Sang démoniaque : ${h.nom} verse son sang dans ${x.nom}, qui devient Lune supérieure ${RANGS_LUNE[rang - 1]} (+2 ⚔, +2 🛡, régénération).`,
+    { cote, type: "hanma-sang", uid: x.uid, source: h.uid, lune: rang });
+  hanmaDit(e, cote, "sang", { carte: x.nom }, .7);
+}
+
+/* Fouets de chair : il lacère tout le front adverse d'un coup */
+function fouetsHanma(e, cote, h){
+  const ad = autre(cote), A = e.joueurs[ad];
+  const cibles = A.terrain.filter(x => x.rang === 0);
+  if(!cibles.length) return false;
+  const force = attaqueDe(e, cote, h);
+  for(const t of cibles) infliger(e, ad, t, force, { source: h, coteSource: cote, combat: true });
+  noter(e, `Fouets de chair : ${h.nom} lacère tout le front adverse, ${force} dégâts à chaque carte.`, { cote, type: "combat", uid: h.uid, cible: cibles[0].uid, n: force, fouets: cibles.map(t => t.uid) });
+  const tues = cibles.filter(t => defenseDe(e, ad, t) <= 0).length;
+  hanmaDit(e, cote, tues ? "tue" : "frappe", {}, tues ? .8 : .5);
+  resoudreMorts(e);
+  return true;
+}
+
 /* ---------- Xelor Mordriss, la carte du tricheur ---------- */
 const parler = (e, cote, t) => noter(e, t, { cote, type: "xelor" });
 /* Provocations de Xelor : une réplique au hasard par situation, jamais deux fois la même, 3 au plus par tour. */
@@ -890,7 +1084,7 @@ const XELOR_PV_PHASE3 = 35;
 export function armerXelor(e, cartes){
   const tout = ["j", "ia"].flatMap(k => [...e.joueurs[k].pioche, ...e.joueurs[k].main]);
   e.hacker = tout.some(c => c.rarete === "hacker");
-  if(e.hacker) e.arsenal = cartes.filter(c => (c.type || "personnage") === "personnage" && c.rarete !== "hacker" && c.rarete !== "secret" && c.actif !== false).map(fiche);
+  if(e.hacker) e.arsenal = cartes.filter(c => (c.type || "personnage") === "personnage" && !["hacker", "secret", "dev"].includes(c.rarete) && c.actif !== false).map(fiche);
 }
 const nomCode = (n) => n.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_");
 function invoquer(e, cote, carte, ligne){
@@ -1079,7 +1273,7 @@ function jeuCtrlZ(e, cote){
   let i = -1;
   for(let k = A.cimetiere.length - 1; k >= 0; k--){
     const f = e.catalogue?.[A.cimetiere[k]];
-    if(f && f.type === "personnage" && f.rarete !== "secret" && f.rarete !== "hacker"){ i = k; break; }
+    if(f && f.type === "personnage" && !["secret", "hacker", "dev"].includes(f.rarete)){ i = k; break; }
   }
   if(i < 0 || !cols.length) return jeuScan(e, cote);
   const [id] = A.cimetiere.splice(i, 1);
@@ -1201,6 +1395,7 @@ function debutTour(e, cote){
     if(!x.glitch) eveilXelor(e, cote, x);
   }
   prixSecrets(e, cote);
+  tourHanma(e, cote);
   for(const x of [...J.terrain]) if(!x.glitch) effetKit(e, cote, x, kit(x).chaqueTour, "Début de tour");
   for(const x of [...J.terrain]) if(!x.glitch && kit(x).gelChance && Math.random() < kit(x).gelChance) effetKit(e, cote, x, { geler: true }, "Début de tour");
   for(const x of J.terrain){
@@ -1246,7 +1441,7 @@ export function vue(e, pour = "j"){
     uid: c.uid, id: c.id, nom: c.nom, faction: c.faction, rarete: c.rarete, image: c.image, magie: c.magie, finition: c.finition || "normale",
     ligne: c.ligne, rang: c.rang, base: { attaque: c.attaque, defense: c.defense },
     attaque: attaqueDe(e, cote, c), defense: defenseDe(e, cote, c), defenseMax: defenseMaxDe(e, cote, c),
-    blesse: c.blessures > 0, poison: !!c.poison, attaques: c.attaques, gel: c.gel || 0, glitch: c.glitch || 0, eveille: !!c.eveille,
+    blesse: c.blessures > 0, poison: !!c.poison, lune: c.lune || 0, coeurs: !!c.coeurs, attaques: c.attaques, gel: c.gel || 0, glitch: c.glitch || 0, eveille: !!c.eveille,
     sacrifice: cote === pour ? ciblesSacrifice(e, cote, c) : [],
     liens: liensActifs(e.joueurs[cote]).filter(x => x.cartes.includes(c)).map(x => ({ nom: x.lien.nom, couleur: x.lien.couleur, texte: x.lien.texte })),
     fusion: (() => { const f = fusionDe(e.joueurs[cote], c, e.tour); return f ? { nom: f.lien.fusion.nom, texte: f.lien.fusion.texte, couleur: f.lien.couleur, prete: f.prete, utilisee: f.utilisee, dans: f.dans, partenaire: f.partenaire.uid } : null; })()
@@ -1262,7 +1457,7 @@ export function vue(e, pour = "j"){
     gagnant: e.gagnant == null ? null : e.gagnant === pour ? "moi" : "adversaire",
     niveau: e.niveau, entrainement: e.entrainement, xelor: e.autopilote?.[pour] ? "moi" : e.autopilote?.[ad] ? "adv" : null, xelorPhase: e.xelorPhase?.[pour] || e.xelorPhase?.[ad] || 0, xelorVaincu: e.xelorVaincu ? (e.xelorVaincu === pour ? "moi" : "adv") : null, hacker: !!e.hacker, factionAdv: e.factions?.[ad] || (pour === "j" ? (e.factionIA || null) : null), factionMoi: e.factions?.[pour] || null,
     /* le journal est réécrit du point de vue du lecteur : « j » = lui, « ia » = son adversaire */
-    moi: { nom: J.nom, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
+    moi: { nom: J.nom, hanmaInterdit: !!J.hanmaInterdit, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
       terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),
       main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c), effet: EFFETS_MAGIE[c.id]?.texte || null })) },
     adversaire: { nom: A.nom, colonnes: A.colonnes, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,

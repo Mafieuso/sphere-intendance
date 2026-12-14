@@ -242,6 +242,20 @@ export const ui = {
     if(quoi === "phase3"){ [110, 104, 98, 82].forEach((f, i) => ton(f, i * .28, .9, { type: "sawtooth", vol: .08 })); souffle(1.6, { vol: .12, filtre: 220, q: .5 }); ton(41, 1.1, 1.6, { type: "sine", vol: .3 }); }
     if(quoi === "bang"){ souffle(.9, { vol: .45, filtre: 900, q: .5 }); souffle(.15, { vol: .4, filtre: 4000 }); ton(90, 0, .8, { type: "sine", vol: .3, glisse: 30 }); }
   },
+  /* Hanma Hord : biwa, portes du château, lune de sang, cœur, soleil, fouets */
+  hanma(quoi, n = 0){
+    const biwa = (f, t = 0) => { ton(f, t, 1.6, { type: "sawtooth", vol: .07, glisse: f * .985, attaque: .002 }); ton(f * 2, t, 1, { type: "triangle", vol: .04, attaque: .002 }); ton(f * 3.01, t, .6, { type: "triangle", vol: .02, attaque: .002 }); souffle(.05, { vol: .12, filtre: 3000, q: 2, debut: t }); };
+    if(quoi === "biwa"){ const f = [147, 110, 165][n % 3]; biwa(f); biwa(f * 1.5, .18); }
+    if(quoi === "portes"){ souffle(.9, { vol: .22, filtre: 380, q: .7 }); ton(60, .8, .4, { vol: .2, glisse: 40 }); souffle(.15, { vol: .25, filtre: 900, debut: .8 }); }
+    if(quoi === "lune"){ ton(55, 0, 2.4, { vol: .22, glisse: 49 }); ton(82, .1, 2.2, { vol: .06, type: "sawtooth" }); ton(110, .2, 2, { vol: .04, type: "sawtooth", glisse: 104 }); souffle(1.6, { vol: .1, filtre: 260, q: .5 }); }
+    if(quoi === "apparition"){ souffle(1.4, { vol: .2, filtre: 700, q: .4 }); [220, 262, 311, 370].forEach((f, i) => ton(f, i * .12, 1.6, { vol: .035, type: "sawtooth", attaque: .2 })); ton(41, .2, 1.8, { vol: .3 }); }
+    if(quoi === "sceau"){ ton(70, 0, .8, { vol: .3, type: "square", glisse: 35 }); souffle(.4, { vol: .3, filtre: 600 }); biwa(196, .25); }
+    if(quoi === "sang"){ [0, .18, .3].forEach(t => ton(900, t, .12, { vol: .05, glisse: 300 })); ton(58, .45, .4, { vol: .2, glisse: 40 }); }
+    if(quoi === "fouet"){ [0, .06, .12].forEach(t => { souffle(.14, { vol: .3, filtre: 4800, q: 3, debut: t }); ton(2200, t, .1, { vol: .04, type: "square", glisse: 600 }); }); ton(80, .2, .3, { vol: .2, glisse: 45 }); }
+    if(quoi === "coeur"){ [0, .45, .9].forEach(t => { ton(62, t, .2, { vol: .3, glisse: 40 }); ton(50, t + .14, .2, { vol: .22, glisse: 34 }); }); }
+    if(quoi === "soleil"){ [523, 659, 784, 1047].forEach((f, i) => ton(f, i * .04, 1, { vol: .04, type: "triangle" })); for(let i = 0; i < 10; i++) souffle(.06, { vol: .12, filtre: 5000 + Math.random() * 2000, q: 3, debut: .1 + Math.random() * .8 }); }
+    if(quoi === "parle"){ biwa(220); }
+  },
   secret(id){
     const base = { pandemonium: 49, "voxaris-forme-finale": 55, "charles-roi-dechu": 62, "xonnoth-en-crise": 58 }[id] || 55;
     /* trois battements, la montée, l'explosion du sceau (≈ 3 s), puis le chœur */

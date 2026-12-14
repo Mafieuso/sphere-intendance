@@ -96,7 +96,7 @@ routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreur, asyncRoute, j
 /* ---------- public ---------- */
 /* Rareté secrète : ses cartes et la rareté elle-même n'existent pour un joueur
    qu'une fois qu'il en a obtenu une. Ailleurs, seul le Codex montre une carte scellée. */
-const RARETES_SECRETES = ["hacker"];
+const RARETES_SECRETES = ["hacker", "dev"];
 async function secretsConnus(req){
   if(!req.session) return new Set();
   /* l'administration voit toujours toutes les raretés, même sans posséder la carte */
@@ -845,6 +845,8 @@ export async function demarrer(){
   }
   /* illustration de Xelor livrée avec le site (nom de fichier impossible à deviner : la carte reste secrète) */
   const xelorImg = await col("cartes").get("xelor-mordriss");
+  const hanmaImg = await col("cartes").get("hanma-hord");
+  if(hanmaImg && !hanmaImg.image){ await col("cartes").put({ ...hanmaImg, image: "/assets/img/scelle/h-44df57610e5580d65fef11fc.webp" }); console.log("Illustration de Hanma Hord posée."); }
   if(xelorImg && !xelorImg.image){ await col("cartes").put({ ...xelorImg, image: "/assets/img/scelle/x-ef8b13892dc5dc7f2af45d51.jpg" }); console.log("Illustration de Xelor posée."); }
   if(manquantes.length) console.log(`Catalogue : ${manquantes.length} carte(s) de départ ajoutée(s).`);
   /* Textes v2 : seulement pour les cartes qui ont encore leurs textes d'origine. */

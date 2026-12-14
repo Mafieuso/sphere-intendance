@@ -416,6 +416,7 @@ function pion(c, cote){
   el.style.setProperty("--rc", r.couleur);
   el.style.setProperty("--fc", f.couleur);
   if(c.blesse) el.classList.add("blesse");
+  if(c.lune) el.classList.add("lune");
   if(c.attaques > 0 && cote === "moi" && P.actif === "moi") el.classList.add("pret");
   if(cote === "moi" && c.attaques === 0 && P.actif === "moi" && !P.fini) el.classList.add("endormi");
   const etatAtk = c.attaque > c.base.attaque ? "monte" : c.attaque < c.base.attaque ? "baisse" : "";
@@ -423,10 +424,11 @@ function pion(c, cote){
   el.innerHTML = `
     <div class="pion-art">${c.image ? `<img src="${echapper(c.image)}" alt="" draggable="false"${styleCadrage(parId[c.id]?.cadrage || c.cadrage)}>` : `<span>${f.embleme}</span>`}</div>
     <b class="pion-nom">${echapper(c.nom)}</b>
+    ${c.lune ? `<span class="pion-lune" title="Lune supérieure : le sang de Hanma Hord coule en elle (+2 ⚔, +2 🛡, se régénère)">☾ Lune ${["", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six"][c.lune]}</span>` : ""}
     ${BONUS_FIN[c.finition] ? `<span class="pion-fin" title="${nomFin(c.finition)} : ${texteFin(c.finition)}">✦</span>` : ""}
     <span class="pion-atk ${etatAtk}">${c.attaque}</span>
     <span class="pion-def ${etatDef}">${c.defense}</span>
-    <span class="pion-etats">${c.gel ? '<i title="Gelé : ne frappera pas à son prochain tour">❄</i>' : ""}${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}${AURA_IDS.has(c.id) ? '<i title="Répand une aura sur la table">✺</i>' : ""}</span>
+    <span class="pion-etats">${c.gel ? '<i title="Gelé : ne frappera pas à son prochain tour">❄</i>' : ""}${c.poison ? '<i title="Empoisonné">☠</i>' : ""}${c.id === "hanma-hord" && !c.coeurs ? '<i title="Sept cœurs : survivra une fois à la mort">♥</i>' : ""}${c.immunise ? '<i title="Protégé des magies">✧</i>' : ""}${AURA_IDS.has(c.id) ? '<i title="Répand une aura sur la table">✺</i>' : ""}</span>
     ${cote === "moi" && c.sacrifice?.length && P.actif === "moi" ? `<button class="pion-sacrifice" title="Sacrifier pour renforcer une carte Spade">✝</button>` : ""}
     ${cote === "moi" && c.rang === 0 && c.attaques === 0 && P.actif === "moi" && !P.fini ? `<span class="pion-zzz" title="Vient d'arriver : frappera à la fin de ton prochain tour">z<small>z</small></span>` : ""}`;
   if(c.rang > 0) el.classList.add("renfort");
@@ -650,6 +652,7 @@ function pionXelor(){
 }
 function dessinerChat(){
   if(!P) return;
+  dialoguesHanma();
   const nouvelles = P.journal.filter(l => l.type === "xelor" && !bullesVues.has(cleBulle(l)));
   nouvelles.forEach(l => bullesVues.add(cleBulle(l)));
   /* à l'ouverture d'une partie en cours, on ne rejoue pas les anciennes répliques */
@@ -826,7 +829,12 @@ function chrono(monTour){
   if(!monTour){ clearInterval(minuteur); minuteur = null; tourChrono = null; $("chrono")?.remove(); return; }
   if(tourChrono !== P.tour){ tourChrono = P.tour; finChrono = Date.now() + DUREE_TOUR * 1000; }
   if(!$("chrono")){ const c = document.createElement("div"); c.id = "chrono"; c.className = "chrono"; document.querySelector(".cote-droit").prepend(c); }
+  let vu = Date.now();
   const maj = () => {
+    /* le chrono s'arrête pendant une cinématique plein écran */
+    const t = Date.now();
+    if(document.body.classList.contains("fusion-active")) finChrono += t - vu;
+    vu = t;
     const reste = Math.max(0, Math.ceil((finChrono - Date.now()) / 1000));
     const c = $("chrono");
     if(c){ c.textContent = `⏳ ${reste} s`; c.classList.toggle("urgent", reste <= 5); c.style.setProperty("--p", reste / DUREE_TOUR); }
@@ -1351,8 +1359,223 @@ function pluieDeCode(zone, n){
   }
 }
 
+/* ================= Hanma Hord, la carte Dev ================= */
+const HANMA_POSE = "/assets/img/hanma/pose.webp", HANMA_PARLE = "/assets/img/hanma/parle.webp";
+const reduitFx = () => document.documentElement.classList.contains("reduit");
+/* lettres animées une à une, sans jamais couper un mot en deux */
+function lettres(t){ let i = 0; return t.split(" ").map(mot => `<span class="mot">${[...mot].map(ch => `<span style="--i:${i++}">${echapper(ch)}</span>`).join("")}</span>`).join(" "); }
+async function taper(el, t, vitesse = 26, stop = () => false){
+  for(let i = 1; i <= t.length; i++){ el.textContent = t.slice(0, i); if(stop()){ el.textContent = t; return; } await pause(vitesse); }
+}
+/* pétales de lys araignée bleu, qui tombent en tournoyant */
+function petales(zone, n){
+  for(let i = 0; i < n; i++){
+    const p = document.createElement("i");
+    p.style.cssText = `--x:${Math.random() * 100}%;--d:${4 + Math.random() * 5}s;--r:-${Math.random() * 8}s;--s:${.5 + Math.random() * 1.1};--h:${Math.random() < .25 ? 350 : 215 + Math.random() * 25}`;
+    zone.append(p);
+  }
+}
+
+/* L'entrée en jeu : le biwa, les portes du Château de l'Infini, la lune de sang, puis lui. */
+async function animerHanma(l, replique = ""){
+  const reduit = reduitFx();
+  let vite = false;
+  const attendre = (ms) => pause(vite ? Math.min(ms, 80) : reduit ? ms * .5 : ms);
+  const v = document.createElement("div");
+  v.className = `hx-ecran ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+  v.innerHTML = `<div class="hx-nuit"></div>
+    <div class="hx-couloir">${Array.from({ length: 9 }, (_, i) => `<i style="--k:${i}"></i>`).join("")}</div>
+    <div class="hx-lune"></div>
+    <div class="hx-eclair"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="62,0 55,22 66,30 50,55 61,62 44,100"/><polyline points="30,0 36,18 26,33 38,48"/></svg></div>
+    <div class="hx-flammes"></div>
+    <div class="hx-perso"><img src="${HANMA_POSE}" alt="" draggable="false"></div>
+    <div class="hx-lys"></div>
+    <div class="hx-portes"><i class="g"></i><i class="d"></i></div>
+    <div class="hx-voile"></div>
+    <div class="hx-titre">
+      <small>${l.cote === "j" ? "Carte Dev" : "Carte Dev adverse"} · la plus rare du jeu</small>
+      <b>${lettres(l.nom || "Hanma Hord")}</b>
+      <em>${echapper(l.titre || "Le Démon originel")}</em>
+    </div>
+    <div class="hx-sceau"><span>DEV</span></div>
+    <p class="hx-replique"></p>
+    <div class="hx-passer">Clique pour accélérer</div>`;
+  v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
+  document.body.append(v);
+  document.body.classList.add("fusion-active");
+  petales(v.querySelector(".hx-lys"), reduit ? 12 : 42);
+  const etape = (c) => v.classList.add(c);
+  ui.hanma?.("biwa");
+  await attendre(120); etape("e1");             /* portes fermées, nuit */
+  await attendre(900); ui.hanma?.("biwa", 1); ui.hanma?.("portes"); etape("e2");   /* les portes s'ouvrent, le couloir défile */
+  await attendre(900); ui.hanma?.("lune"); etape("e3");                             /* lune de sang, éclair */
+  secousse?.(.4);
+  await attendre(700); etape("e4");                                                 /* il apparaît dans les flammes bleues */
+  ui.hanma?.("apparition");
+  await attendre(900); etape("e5");                                                 /* titre et sceau */
+  ui.hanma?.("sceau");
+  secousse?.(.5);
+  await attendre(700);
+  if(replique){ etape("e6"); await taper(v.querySelector(".hx-replique"), replique, 24, () => vite); await attendre(1600); }
+  else await attendre(1200);
+  v.classList.add("part");
+  await pause(vite ? 120 : 650);
+  v.remove();
+  document.body.classList.remove("fusion-active");
+}
+
+/* Xelor contre Hanma : un dialogue, une ligne de code, et le Roi des démons disparaît */
+async function animerXelorHanma(l){
+  const reduit = reduitFx();
+  let vite = false;
+  const attendre = (ms) => pause(vite ? Math.min(ms, 80) : reduit ? ms * .5 : ms);
+  const r = l.repliques || {};
+  const v = document.createElement("div");
+  v.className = "xh-ecran";
+  v.innerHTML = `<div class="xh-fond"></div><div class="xh-code"></div>
+    <div class="xh-hanma"><div class="xh-tranches">${Array.from({ length: 10 }, (_, i) => `<div style="--i:${i}"><img src="${HANMA_PARLE}" alt="" draggable="false"></div>`).join("")}</div></div>
+    <div class="xh-bulle xh-h"><b>Hanma Hord</b><p></p></div>
+    <div class="xh-bulle xh-x"><b>Xelor Mordriss</b><p></p></div>
+    <div class="xh-ligne"><span>&gt; </span><code></code></div>
+    <div class="xh-tampon">Accès refusé<small>Hanma Hord est interdit de jeu pour toute la partie</small></div>
+    <div class="hx-passer">Clique pour accélérer</div>`;
+  v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
+  document.body.append(v);
+  document.body.classList.add("fusion-active");
+  pluieDeCode(v.querySelector(".xh-code"), reduit ? 10 : 34);
+  ui.hanma?.("biwa");
+  await attendre(150); v.classList.add("e1");
+  await attendre(500);
+  await taper(v.querySelector(".xh-h p"), r.hanma || "…", 26, () => vite);
+  await attendre(900);
+  v.classList.add("e2"); ui.xelorJeu?.("ouvre"); glitchTable?.(1200);
+  await attendre(400);
+  await taper(v.querySelector(".xh-x p"), r.xelor || "DELETE hanma_hord;", 24, () => vite);
+  await attendre(700);
+  v.classList.add("e3");
+  await taper(v.querySelector(".xh-ligne code"), "DELETE FROM partie WHERE carte = 'hanma_hord';", 18, () => vite);
+  await attendre(300);
+  v.classList.add("e4"); ui.xelorJeu?.("bris"); secousse?.(.8);
+  await attendre(1300);
+  v.classList.add("e5"); ui.xelorJeu?.("frappe");
+  await attendre(1800);
+  v.classList.add("part");
+  await pause(vite ? 120 : 600);
+  v.remove();
+  document.body.classList.remove("fusion-active");
+}
+
+/* Château de l'Infini sur la table : les portes claquent, le plateau se retourne */
+async function chateauInfini(l){
+  const t = $("table");
+  const p = document.createElement("div");
+  p.className = "hx-table-portes";
+  p.innerHTML = `<i class="g"></i><i class="d"></i>`;
+  t.append(p);
+  ui.hanma?.("biwa", 2); ui.hanma?.("portes");
+  await pause(reduitFx() ? 300 : 650);
+  p.classList.add("ouvre");
+  banniere("⛩ " + l.t, l.cote === "j" ? "moi" : "adv", "#7b8cff");
+  await pause(900);
+  p.remove();
+}
+/* un fil de sang relie Hanma à sa nouvelle Lune */
+async function filDeSang(l){
+  const a = document.querySelector(`.pion[data-uid="${l.source}"]`), b = document.querySelector(`.pion[data-uid="${l.uid}"]`);
+  ui.hanma?.("sang");
+  if(a && b && a !== b){
+    const [x1, y1] = centre(a), [x2, y2] = centre(b);
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("class", "hx-fil");
+    const mx = (x1 + x2) / 2 + (y2 - y1) * .25, my = (y1 + y2) / 2 - Math.abs(x2 - x1) * .2 - 40;
+    s.innerHTML = `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}"/><path class="lueur" d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}"/>`;
+    document.body.append(s);
+    await pause(650);
+    explosion(x2, y2, { couleurs: ["#b0001e", "#ff2d4a", "#5a0010"], nombre: 26, force: 4, taille: 2.4 });
+    b.classList.add("hx-eveil-lune");
+    setTimeout(() => { s.remove(); b.classList.remove("hx-eveil-lune"); }, 700);
+  }
+  banniere("☾ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0213f");
+  await pause(900);
+}
+/* les fouets de chair lacèrent tout le front d'en face */
+async function fouets(l){
+  const h = document.querySelector(`.pion[data-uid="${l.uid}"]`);
+  const cibles = (l.fouets || []).map(u => document.querySelector(`.pion[data-uid="${u}"]`)).filter(Boolean);
+  if(!h || !cibles.length) return false;
+  ui.hanma?.("fouet");
+  const [x1, y1] = centre(h);
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("class", "hx-fouets");
+  s.innerHTML = cibles.map((c, i) => {
+    const [x2, y2] = centre(c);
+    const cx = x1 + (x2 - x1) * .5 + (i - (cibles.length - 1) / 2) * 120, cy = Math.min(y1, y2) - 80;
+    return `<path style="--i:${i}" d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}"/>`;
+  }).join("");
+  document.body.append(s);
+  h.style.transition = "transform .15s"; h.style.transform = "scale(1.15)"; h.style.zIndex = 20;
+  await pause(260);
+  for(const c of cibles){ const [cx, cy] = centre(c); explosion(cx, cy, { couleurs: ["#ff2d4a", "#9fb6ff", "#fff"], nombre: 22, force: 6, taille: 2.2 }); c.classList.add("hx-lacere"); }
+  secousse?.(.55);
+  await pause(380);
+  h.style.transform = ""; s.remove();
+  cibles.forEach(c => c.classList.remove("hx-lacere"));
+  return true;
+}
+async function septCoeurs(l){
+  const v = document.createElement("div");
+  v.className = "hx-coeur";
+  document.body.append(v);
+  ui.hanma?.("coeur");
+  banniere("♥ " + l.t, l.cote === "j" ? "moi" : "adv", "#ff2d4a");
+  await pause(1500);
+  v.remove();
+}
+async function soleil(l){
+  const v = document.createElement("div");
+  v.className = "hx-soleil";
+  document.body.append(v);
+  ui.hanma?.("soleil");
+  banniere("☀ " + l.t, l.cote === "j" ? "moi" : "adv", "#ffc94a");
+  await pause(1300);
+  v.remove();
+}
+
+/* Ses répliques : une boîte de dialogue avec son portrait */
+const hanmaVues = new Set();
+let fileHanma = [], hanmaActif = false, hanmaPret = false;
+function dialoguesHanma(){
+  if(!P) return;
+  const nouvelles = P.journal.filter(l => l.type === "hanma" && !hanmaVues.has(cleBulle(l)));
+  nouvelles.forEach(l => hanmaVues.add(cleBulle(l)));
+  if(!hanmaPret){ hanmaPret = true; return; }
+  fileHanma.push(...nouvelles);
+  if(fileHanma.length > 3) fileHanma = fileHanma.slice(-3);
+  afficherHanma();
+}
+async function afficherHanma(){
+  if(hanmaActif) return;
+  hanmaActif = true;
+  while(fileHanma.length){
+    const l = fileHanma.shift();
+    const b = document.createElement("div");
+    b.className = `hd-boite ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+    b.innerHTML = `<div class="hd-portrait"><img src="${HANMA_PARLE}" alt="" draggable="false"></div>
+      <div class="hd-corps"><b>Hanma Hord <small>${l.cote === "j" ? "ton démon" : "démon adverse"}</small></b><p></p></div>`;
+    document.body.append(b);
+    ui.hanma?.("parle");
+    await pause(260);
+    await taper(b.querySelector("p"), l.t, 24);
+    await pause(Math.min(3800, 1500 + l.t.length * 30));
+    b.classList.add("part");
+    await pause(400);
+    b.remove();
+  }
+  hanmaActif = false;
+}
+
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiSpectateurs = majSpectateurs; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiSpectateurs = majSpectateurs; window.essaiHanma = animerHanma; window.essaiXelorHanma = animerXelorHanma; window.essaiHanmaDit = (t, cote = "j") => { fileHanma.push({ t, cote }); afficherHanma(); }; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1371,6 +1594,14 @@ async function transition(suivant){
   for(const l of nouvellesLignes){
     if(l.type === "fusion"){ await animerFusion(l); continue; }
     if(l.type === "eveil-secret"){ await animerSecret(l); continue; }
+    if(l.type === "hanma-entree"){
+      const r = nouvellesLignes.slice(nouvellesLignes.indexOf(l) + 1).find(x => x.type === "hanma");
+      if(r) hanmaVues.add(cleBulle(r));
+      await animerHanma(l, r?.t || "");
+      continue;
+    }
+    if(l.type === "xelor-hanma"){ await animerXelorHanma(l); continue; }
+    if(l.type === "combat" && l.fouets && await fouets(l)) continue;
     if(!["combat", "frappe"].includes(l.type)) continue;
     const a = document.querySelector(`.pion[data-uid="${l.uid}"]`);
     const c = l.cible === "heros" ? (l.cote === "j" ? $("heros-adv").querySelector(".portrait") : $("heros-moi").querySelector(".portrait")) : document.querySelector(`.pion[data-uid="${l.cible}"]`);
@@ -1412,6 +1643,10 @@ async function transition(suivant){
       banniere(l.t, l.cote === "j" ? "moi" : "adv", "#ff2bd6"); await pause(1600);
     }
     if(l.type === "xelor-jeu") await animerJeuXelor(l);
+    if(l.type === "hanma-chateau") await chateauInfini(l);
+    if(l.type === "hanma-sang") await filDeSang(l);
+    if(l.type === "hanma-coeurs") await septCoeurs(l);
+    if(l.type === "hanma-soleil") await soleil(l);
     if(l.type === "double-pioche"){ banniere("🂠 " + l.t, l.cote === "j" ? "moi" : "adv", "#7fd3ff"); await pause(1000); }
     if(l.type === "roulement"){
       banniere("♻ " + l.t, l.cote === "j" ? "moi" : "adv", "#c9a646"); await pause(1200);
@@ -1617,7 +1852,7 @@ function finDuel(partie, rec){
       ${rec.xp ? `<span class="fin-xp">⚜ ${rec.xp.gain ? `+${rec.xp.gain} XP de passe` : "Limite d'XP du jour atteinte"}${rec.xp.niveaux ? ` · <b>niveau ${rec.xp.niveau} atteint !</b>` : ""}</span>` : ""}
       ${rec.poussiere && rec.restantes != null ? `<span class="pale petit-texte">Encore ${rec.restantes} duel${rec.restantes > 1 ? "s" : ""} récompensé${rec.restantes > 1 ? "s" : ""} aujourd'hui.</span>` : ""}</div>` : ""}
     ${rec?.vol?.gagne ? `<div class="fin-xelor fin-vol"><span class="fin-xelor-titre">♛ Tu es le nouveau Champion</span><span>Tu as volé <b>Xelor Mordriss</b> à ${echapper(rec.vol.de)} : il est dans ta collection et dans ton deck.</span></div>` : ""}
-    ${rec?.vol?.refuse ? `<div class="fin-xelor fin-vol perdu"><span class="fin-xelor-titre">♛ Pas de couronne</span><span>Tu as battu le Champion en jouant toi-même <b>Xelor Mordriss</b> : ce n'est pas légitime, le titre ne change pas de main.</span></div>` : ""}
+    ${rec?.vol?.refuse ? `<div class="fin-xelor fin-vol perdu"><span class="fin-xelor-titre">♛ Pas de couronne</span><span>Tu as battu le Champion en jouant toi-même <b>${rec.vol.par === "hanma" ? "Hanma Hord" : "Xelor Mordriss"}</b> : ce n'est pas légitime, le titre ne change pas de main.</span></div>` : ""}
     ${rec?.vol?.perdu ? `<div class="fin-xelor fin-vol perdu"><span class="fin-xelor-titre">♛ Ton titre est tombé</span><span>${echapper(rec.vol.par)} t'a volé <b>Xelor Mordriss</b>. Reprends-le en le battant à son tour.</span></div>` : ""}
     ${partie.xelorVaincu === "moi" ? `<div class="fin-xelor"><span class="fin-xelor-titre">⌬ Xelor Mordriss est vaincu</span>
       <span>Badge exclusif obtenu : <b>⌬ Débogueur</b></span>
