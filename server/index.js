@@ -14,7 +14,7 @@ import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL , CARTES_JOUEURS_1 } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
-import { championActuel, verifierVols, historiqueChampion, routesChampion } from "./champion.js";
+import { championActuel, verifierVols, historiqueChampion, routesChampion, volerXelor, oublierChampion } from "./champion.js";
 import { routesPasse, etatPasse, reclamables, gagnerXP, XP_GAINS, PRIX_PASSE } from "./passe.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
@@ -919,6 +919,35 @@ export async function demarrer(){
     const ch = await championActuel(col); if(ch) ids.add(ch.steamId);
     for(const id of ids){ const j = await col("joueurs").get(id); if(!j) continue; j.stats ||= {}; j.stats.championRegnes = Math.max(1, j.stats.championRegnes || 0); await col("joueurs").put(j); }
     await col("reglages").put({ _id: "champion-badges-1", le: Date.now() });
+  }
+  /* une seule fois : annule le dernier vol du titre (Voxaris l'a repris à Merydvia en test le 14/12/2026).
+     Ne fait rien si le titre a changé de main depuis : on ne touche qu'à ce vol précis. */
+  if(!(await col("reglages").get("champion-restaure-1"))){
+    const h = (await col("reglages").get("champion-historique"))?.liste || [];
+    const r = await col("reglages").get("champion");
+    const vol = h[0];
+    let resultat = "rien à faire";
+    if(vol && vol.le === 1797258319135 && vol.gagnantId && vol.perdantId && r?.steamId === vol.gagnantId && !r.vacant){
+      const rendu = await volerXelor({ col, obtenirJoueur, sousVerrou }, vol.gagnantId, vol.perdantId);
+      if(rendu){
+        /* le règne reprend là où il en était : depuis le moment où elle avait pris le titre */
+        const debut = h[1]?.gagnantId === vol.perdantId ? h[1].le : Date.now();
+        const doc = await col("reglages").get("champion");
+        await col("reglages").put({ ...doc, depuis: debut });
+        /* ni le vol annulé ni la restitution ne comptent comme un règne de plus */
+        for(const id of [vol.gagnantId, vol.perdantId]){
+          const j = await col("joueurs").get(id);
+          if(j?.stats?.championRegnes > 1){ j.stats.championRegnes--; await col("joueurs").put(j); }
+        }
+        await col("reglages").put({ _id: "champion-historique", liste: h.slice(1) });
+        for(const x of (await col("fil").find()).filter(x => x.type === "champion" && x.le >= vol.le - 5000)) await col("fil").del(x._id);
+        await col("fil").put({ _id: randomUUID(), le: Date.now(), type: "champion-rendu", joueur: rendu.nomG });
+        oublierChampion();
+        resultat = `titre rendu à ${rendu.nomG}`;
+        console.log(`Champion : ${resultat}.`);
+      }
+    }
+    await col("reglages").put({ _id: "champion-restaure-1", le: Date.now(), resultat });
   }
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
