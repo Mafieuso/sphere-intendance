@@ -3524,3 +3524,104 @@ html.reduit .carte.r-dev .c-aura::before, html.reduit .carte.r-dev .c-aura::afte
 html.reduit .hd-portrait img, html.reduit .hd-portrait::before, html.reduit .table .pion.r-dev::before{ animation: none; }
 @media (max-width: 600px){ .hd-boite{ grid-template-columns: 84px 1fr; } .hd-portrait{ height: 110px; } }
 .xh-ecran.e5 .xh-bulle, .xh-ecran.e5 .xh-ligne{ opacity: .15; transition: opacity .3s; }
+
+/* ---------- Hanma retourne un jeu de Xelor ---------- */
+.hc-jeu{ left: 50%; top: 34%; translate: -50% -50%; display: grid; gap: 1vmin; text-align: center; color: #39ff6a; transition: opacity .4s, filter .4s; }
+.hc-jeu code{ font: 700 clamp(.9rem, 2.4vmin, 1.3rem) "Courier New", monospace; text-shadow: 0 0 1vmin #39ff6a; }
+.hc-jeu b{ font: 900 clamp(2rem, 8vmin, 5rem) "Courier New", monospace; letter-spacing: .05em; text-transform: uppercase; text-shadow: .4vmin 0 #ff2bd6, -.4vmin 0 #00e5ff, 0 0 3vmin #39ff6a; animation: glitch 1.4s steps(2) infinite; }
+.hc-jeu small{ font: 700 .8rem system-ui; letter-spacing: .3em; text-transform: uppercase; opacity: .7; }
+.hc-ecran.hc-3 .hc-jeu{ opacity: .15; filter: blur(3px); }
+.hc-fissure{ inset: 0; opacity: 0; pointer-events: none; }
+.hc-fissure svg{ width: 100%; height: 100%; }
+.hc-fissure polyline{ fill: none; stroke: #bcd2ff; stroke-width: 4px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 6px #3a8bff) drop-shadow(0 0 14px #ff2d4a);
+  stroke-dasharray: 1400; stroke-dashoffset: 1400; }
+.hc-ecran.hc-2 .hc-fissure{ opacity: 1; }
+.hc-ecran.hc-2 .hc-fissure polyline{ animation: hx-trace .4s ease-out forwards; }
+.hc-flammes{ inset: 0; opacity: 0; pointer-events: none; transition: opacity .6s;
+  background: radial-gradient(40% 60% at 25% 80%, #2f7bffaa, transparent 70%), radial-gradient(30% 40% at 50% 50%, #ff2d4a44, transparent 70%); filter: blur(10px); }
+.hc-ecran.hc-3 .hc-flammes{ opacity: 1; animation: hx-flamme 1s ease-in-out infinite alternate; }
+.hc-ecran.hc-3 .xh-code i{ color: #6e9bff; text-shadow: 0 0 8px #3a6bff; transition: color .6s; }
+.hc-ecran .xh-hanma{ opacity: 0; translate: -30vw 0; transition: opacity .3s, translate .45s cubic-bezier(.2, 1.3, .4, 1); }
+.hc-ecran.hc-3 .xh-hanma{ opacity: 1; translate: 0 0; }
+.hc-ecran .xh-hanma img{ height: 100%; width: auto; object-fit: contain; filter: drop-shadow(0 0 3vmin #3a8bffcc); }
+.hc-ecran.hc-4 .xh-x{ opacity: 1; transform: none; animation: xh-glitch .3s steps(2) 4; }
+.hc-ecran:not(.hc-4) .xh-x{ opacity: 0; }
+.hc-tampon{ border-color: #6e9bff; color: #cfdcff; text-shadow: 0 0 2vmin #3a6bff; background: #05081acc; }
+.hc-tampon small{ color: #ffd0d6; }
+
+/* ---------- les jeux de Hanma ---------- */
+.hj-ecran{ position: fixed; inset: 0; z-index: 300; overflow: hidden; cursor: pointer; background: #000; color: #fff; font-family: "Cinzel", serif; }
+.hj-ecran.part{ animation: hx-sortie .6s ease-in forwards; }
+.hj-ecran > *{ position: absolute; }
+.hj-ecran .hx-nuit{ opacity: 1; }
+.hj-perso{ left: 1vw; bottom: 0; height: 78vh; aspect-ratio: 700 / 780; opacity: 0; translate: -8vw 0; transition: opacity .5s, translate .8s cubic-bezier(.2, .9, .3, 1); filter: drop-shadow(0 0 3vmin #3a8bffaa); }
+.hj-ecran.f-adv .hj-perso{ left: auto; right: 1vw; translate: 8vw 0; }
+.hj-perso img{ width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.hj-ecran.e1 .hj-perso{ opacity: .95; translate: 0 0; }
+.hj-titre{ left: 50%; top: 7vh; translate: -50% 0; text-align: center; display: grid; gap: .6vmin; opacity: 0; transform: scale(1.4); transition: opacity .5s, transform .6s cubic-bezier(.2, .9, .3, 1.2); }
+.hj-titre small{ font: 600 clamp(.7rem, 1.6vmin, .95rem) system-ui; letter-spacing: .3em; text-transform: uppercase; color: #b9a8ff; }
+.hj-titre b{ font: 900 clamp(1.6rem, 6vmin, 3.8rem) "Cinzel Decorative", "Cinzel", serif; color: #f4f0ff; text-shadow: 0 0 2vmin #7b6bff, 0 0 5vmin #ff2d4a66; }
+.hj-ecran.e1 .hj-titre{ opacity: 1; transform: none; }
+.hj-scene{ left: 50%; top: 50%; translate: -50% -50%; width: min(640px, 70vw); height: 34vh; display: grid; place-items: center; opacity: 0; transition: opacity .5s; }
+.hj-ecran.j1 .hj-scene{ opacity: 1; }
+.hj-issue{ left: 50%; top: 73vh; translate: -50% 0; width: min(760px, 86vw); text-align: center; display: grid; gap: .8vmin; opacity: 0; transform: scale(2.2) rotate(-6deg); }
+.hj-issue b{ font: 900 clamp(1.6rem, 6vmin, 3.6rem) "Cinzel", serif; letter-spacing: .08em; color: #ff3b52; text-shadow: 0 0 2vmin #ff2d4a, 0 .4vmin 0 #000; }
+.hj-issue small{ font: 600 clamp(.8rem, 1.9vmin, 1.05rem)/1.4 system-ui; color: #e6dcff; text-shadow: 0 0 1vmin #000; }
+.hj-ecran.j2 .hj-issue{ animation: hx-tampon .45s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+.hj-ecran.j2 .hj-issue{ --fin: none; }
+@keyframes hj-issue{ to{ opacity: 1; transform: none; } }
+.hj-ecran.j2 .hj-issue{ animation-name: hj-issue; }
+.hj-replique{ bottom: 3vh; }
+.hj-ecran.i-lys .hj-issue b, .hj-ecran.i-demon .hj-issue b{ color: #7fb0ff; text-shadow: 0 0 2vmin #3a8bff; }
+/* le lys */
+.hj-fleurs{ display: flex; gap: 4vmin; }
+.hj-fleur{ width: 15vmin; height: 21vmin; perspective: 800px; position: relative; animation: hj-flotte 2s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.6s); }
+@keyframes hj-flotte{ to{ transform: translateY(-1.2vmin); } }
+.hj-fleur i{ position: absolute; inset: 0; border-radius: 1.4vmin; backface-visibility: hidden; transition: transform .7s cubic-bezier(.3, 1.4, .5, 1); display: grid; place-items: center; font-style: normal; }
+.hj-fleur .dos{ background: linear-gradient(135deg, #1b1640, #07061a); border: 2px solid #a98bff88; font: 900 6vmin "Cinzel", serif; color: #a98bff; box-shadow: 0 0 2vmin #7b6bff55; }
+.hj-fleur .face{ transform: rotateY(180deg); border: 2px solid #ff2d4a; background: radial-gradient(circle at 50% 45%, #ff5a72 0 12%, #b0001e 13% 30%, transparent 31%), radial-gradient(#3a0010, #120006); box-shadow: 0 0 3vmin #ff2d4a88; }
+.hj-fleur.bonne .face{ border-color: #6ec3ff; background: radial-gradient(circle at 50% 45%, #c9ecff 0 10%, #3a8bff 11% 30%, transparent 31%), radial-gradient(#0d2350, #040918); box-shadow: 0 0 4vmin #3a8bffcc; }
+.hj-ecran.j1 .hj-fleur.choisie{ transform: translateY(-2vmin) scale(1.1); animation: none; }
+.hj-ecran.j2 .hj-fleur .dos{ transform: rotateY(180deg); }
+.hj-ecran.j2 .hj-fleur .face{ transform: none; }
+.hj-ecran.j2 .hj-fleur:not(.choisie){ opacity: .45; }
+/* les lunes */
+.hj-lunes{ display: flex; gap: 2vmin; position: absolute; top: 0; }
+.hj-lunes i{ width: 7vmin; height: 7vmin; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd0c8, #e0303a 40%, #5a0010); box-shadow: 0 0 2vmin #ff2d4a88; opacity: 0;
+  transform: translateY(-4vmin); transition: opacity .4s, transform .5s; transition-delay: calc(var(--i) * 90ms); }
+.hj-ecran.j1 .hj-lunes i{ opacity: 1; transform: none; }
+.hj-juges{ display: flex; flex-wrap: wrap; justify-content: center; gap: 2vmin; margin-top: 10vmin; }
+.hj-juges span{ padding: 1.2vmin 2.4vmin; border-radius: 1vmin; background: #1a0a14; border: 1px solid #ff2d4a; font: 700 clamp(.9rem, 2.4vmin, 1.3rem) "Cinzel", serif; color: #ffd2d9; }
+.hj-juges span.vide{ border-color: #a98bff; color: #d9ccff; }
+.hj-ecran.j2 .hj-juges span:not(.vide){ animation: hj-chute .9s cubic-bezier(.6, 0, .9, .5) forwards; animation-delay: calc(var(--i) * 120ms); }
+@keyframes hj-chute{ 20%{ transform: rotate(-6deg); filter: brightness(2) sepia(1) hue-rotate(-50deg); } to{ transform: translateY(30vh) rotate(25deg); opacity: 0; } }
+/* le sang */
+.hj-goutte{ position: absolute; top: -2vmin; left: 50%; width: 5vmin; height: 7vmin; translate: -50% 0; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #ff8a9a, #b0001e 50%, #4a0008); box-shadow: 0 0 2vmin #ff2d4a; opacity: 0; }
+.hj-ecran.j1 .hj-goutte{ animation: hj-goutte .9s cubic-bezier(.6, 0, 1, .6) forwards; }
+@keyframes hj-goutte{ 0%{ opacity: 1; transform: translateY(0) scaleY(1.2); } 85%{ opacity: 1; transform: translateY(19vh); } to{ opacity: 0; transform: translateY(20vh) scale(2.6, .3); } }
+.hj-cible{ margin-top: 14vh; padding: 2vmin 4vmin; border-radius: 1.4vmin; background: linear-gradient(#1b1640, #07061a); border: 2px solid #a98bff; font: 800 clamp(1.1rem, 3.4vmin, 2rem) "Cinzel", serif; }
+.hj-ecran.j2 .hj-cible.demon{ border-color: #ff2d4a; color: #ffd2d9; box-shadow: 0 0 4vmin #ff2d4a, inset 0 0 3vmin #b0001e; animation: hx-lune-eveil .8s ease-out; }
+.hj-ecran.j2 .hj-cible.rejet{ animation: hj-rejet .9s ease-in forwards; }
+@keyframes hj-rejet{ 30%{ filter: brightness(2.5) sepia(1) hue-rotate(-50deg); transform: scale(1.1); } to{ opacity: 0; filter: blur(8px); transform: scale(.6) rotate(8deg); } }
+/* la trappe du biwa */
+.hj-trappe{ position: relative; width: 40vmin; height: 26vmin; display: grid; place-items: center; }
+.hj-trappe span{ position: relative; z-index: 1; padding: 1.6vmin 3vmin; border-radius: 1vmin; background: #1b1640; border: 2px solid #a98bff; font: 800 clamp(1rem, 3vmin, 1.7rem) "Cinzel", serif; }
+.hj-trappe i{ position: absolute; bottom: 0; width: 50%; height: 3vmin; background: var(--shoji); z-index: 2; transition: transform .5s cubic-bezier(.6, 0, .4, 1); box-shadow: 0 0 2vmin #000; }
+.hj-trappe i.g{ left: 0; } .hj-trappe i.d{ right: 0; }
+.hj-trappe::after{ content: ""; position: absolute; left: 0; right: 0; bottom: -1vmin; height: 5vmin; background: radial-gradient(#000 40%, transparent 70%); opacity: 0; transition: opacity .3s; }
+.hj-ecran.j2 .hj-trappe i.g{ transform: translateX(-100%); } .hj-ecran.j2 .hj-trappe i.d{ transform: translateX(100%); }
+.hj-ecran.j2 .hj-trappe::after{ opacity: 1; }
+.hj-ecran.j2 .hj-trappe span{ animation: hj-tombe .8s .2s cubic-bezier(.6, 0, 1, .5) forwards; }
+@keyframes hj-tombe{ to{ transform: translateY(16vmin) scale(.2) rotate(30deg); opacity: 0; } }
+/* la question */
+.hj-question{ margin: 0; font: italic 700 clamp(1.4rem, 5vmin, 3rem) Georgia, serif; color: #f6eaff; text-shadow: 0 0 2vmin #7b6bff; }
+.hj-choix{ display: flex; gap: 6vmin; margin-top: 4vmin; }
+.hj-choix span{ min-width: 18vmin; padding: 1.6vmin 3vmin; text-align: center; border-radius: 1vmin; border: 2px solid #a98bff88; background: #120a2e; font: 800 clamp(1rem, 3vmin, 1.6rem) "Cinzel", serif; transition: all .3s .6s; }
+.hj-ecran.j1 .hj-choix span.pris{ border-color: #fff; background: #3a2a7a; transform: scale(1.08); }
+.hj-ecran.j2 .hj-choix span.pris{ border-color: #ff2d4a; background: #5a0010; animation: hx-lacere .4s; }
+html.reduit .hj-fleur, html.reduit .hc-jeu b{ animation: none; }
+/* le portrait recule derrière la scène pendant le jeu */
+.hj-ecran.j1 .hj-perso{ opacity: .4; filter: brightness(.6) drop-shadow(0 0 3vmin #3a8bff88); transition: opacity .5s, filter .5s, translate .8s; }
+.hj-scene, .hj-issue, .hj-titre{ z-index: 2; }
+.hj-issue small{ justify-self: center; padding: .6vmin 1.6vmin; border-radius: .8vmin; background: #05041acc; }

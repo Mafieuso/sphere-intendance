@@ -385,7 +385,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
         finally{ observerEtapes(null); e.observe = false; }
         if(res1.erreur) return { erreur: res1.erreur };
         e.absences = { ...(e.absences || {}), [cote]: 0 };
-        if(e.tour !== tour) lancerChrono(e, etapes.length);
+        if(e.tour !== tour) lancerChrono(e, etapes.length, tempsCinematiques(e, marque));
         else if(e.limiteTour && !e.fini) e.limiteTour += tempsCinematiques(e, marque);
       }
       e.seq = (e.seq || 0) + 1;

@@ -1424,41 +1424,86 @@ async function animerHanma(l, replique = ""){
   document.body.classList.remove("fusion-active");
 }
 
-/* Xelor contre Hanma : un dialogue, une ligne de code, et le Roi des démons disparaît */
-async function animerXelorHanma(l){
+/* Xelor lance un de ses jeux… et Hanma l'interrompt pour le retourner contre lui */
+async function animerContreHanma(l){
   const reduit = reduitFx();
   let vite = false;
   const attendre = (ms) => pause(vite ? Math.min(ms, 80) : reduit ? ms * .5 : ms);
   const r = l.repliques || {};
+  const [cmd, titre] = l.jeu === "vol" ? ["steal --main --cible", "Le vol"] : (TITRES_JEU[l.jeu] || ["run jeu.exe", "Un jeu"]);
   const v = document.createElement("div");
-  v.className = "xh-ecran";
+  v.className = "xh-ecran hc-ecran";
   v.innerHTML = `<div class="xh-fond"></div><div class="xh-code"></div>
-    <div class="xh-hanma"><div class="xh-tranches">${Array.from({ length: 10 }, (_, i) => `<div style="--i:${i}"><img src="${HANMA_PARLE}" alt="" draggable="false"></div>`).join("")}</div></div>
+    <div class="hc-jeu"><code>&gt; ${echapper(cmd)}</code><b>${echapper(titre)}</b><small>Jeu de Xelor</small></div>
+    <div class="hc-fissure"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="50,0 46,18 55,30 44,52 57,66 47,84 52,100"/><polyline points="46,18 30,24 18,40"/><polyline points="55,30 72,36 86,30"/><polyline points="57,66 74,74 92,70"/></svg></div>
+    <div class="hc-flammes"></div>
+    <div class="xh-hanma hc-hanma"><img src="${HANMA_PARLE}" alt="" draggable="false"></div>
     <div class="xh-bulle xh-h"><b>Hanma Hord</b><p></p></div>
     <div class="xh-bulle xh-x"><b>Xelor Mordriss</b><p></p></div>
-    <div class="xh-ligne"><span>&gt; </span><code></code></div>
-    <div class="xh-tampon">Accès refusé<small>Hanma Hord est interdit de jeu pour toute la partie</small></div>
+    <div class="xh-tampon hc-tampon">Jeu retourné<small>${echapper(l.effet || "")}</small></div>
     <div class="hx-passer">Clique pour accélérer</div>`;
   v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
   document.body.append(v);
   document.body.classList.add("fusion-active");
-  pluieDeCode(v.querySelector(".xh-code"), reduit ? 10 : 34);
-  ui.hanma?.("biwa");
-  await attendre(150); v.classList.add("e1");
-  await attendre(500);
-  await taper(v.querySelector(".xh-h p"), r.hanma || "…", 26, () => vite);
-  await attendre(900);
-  v.classList.add("e2"); ui.xelorJeu?.("ouvre"); glitchTable?.(1200);
-  await attendre(400);
-  await taper(v.querySelector(".xh-x p"), r.xelor || "DELETE hanma_hord;", 24, () => vite);
-  await attendre(700);
-  v.classList.add("e3");
-  await taper(v.querySelector(".xh-ligne code"), "DELETE FROM partie WHERE carte = 'hanma_hord';", 18, () => vite);
-  await attendre(300);
-  v.classList.add("e4"); ui.xelorJeu?.("bris"); secousse?.(.8);
+  pluieDeCode(v.querySelector(".xh-code"), reduit ? 10 : 30);
+  ui.xelorJeu?.("ouvre");
+  v.classList.add("e2", "hc-1");                                     /* le jeu de Xelor démarre */
   await attendre(1300);
-  v.classList.add("e5"); ui.xelorJeu?.("frappe");
-  await attendre(1800);
+  v.classList.add("hc-2"); ui.hanma?.("biwa", 2); secousse?.(.7);    /* l'écran se fend */
+  await attendre(450);
+  v.classList.add("hc-3"); ui.hanma?.("apparition");                 /* Hanma traverse la fissure */
+  await attendre(500);
+  v.classList.add("e1");
+  await taper(v.querySelector(".xh-h p"), r.hanma || "…", 24, () => vite);
+  await attendre(700);
+  v.classList.add("hc-4");
+  await taper(v.querySelector(".xh-x p"), r.xelor || "…", 22, () => vite);
+  await attendre(500);
+  v.classList.add("e5"); ui.hanma?.("sceau");
+  await attendre(1700);
+  v.classList.add("part");
+  await pause(vite ? 120 : 600);
+  v.remove();
+  document.body.classList.remove("fusion-active");
+}
+
+/* Les jeux de Hanma : une scène plein écran par jeu */
+async function animerJeuHanma(l){
+  const reduit = reduitFx();
+  let vite = false;
+  const attendre = (ms) => pause(vite ? Math.min(ms, 80) : reduit ? ms * .5 : ms);
+  let scene = "";
+  if(l.jeu === "lys") scene = `<div class="hj-fleurs">${[0, 1, 2].map(i => `<div class="hj-fleur${i === l.choix ? " choisie" : ""}${i === l.bonne ? " bonne" : ""}" style="--i:${i}"><i class="dos">?</i><i class="face"></i></div>`).join("")}</div>`;
+  if(l.jeu === "lunes") scene = `<div class="hj-lunes">${Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+    <div class="hj-juges">${(l.cartes || []).map((n, i) => `<span style="--i:${i}">${echapper(n)}</span>`).join("") || `<span class="vide">Personne… alors toi.</span>`}</div>`;
+  if(l.jeu === "sang") scene = `<div class="hj-goutte"></div><div class="hj-cible ${l.issue}"><span>${echapper(l.carte || "")}</span></div>`;
+  if(l.jeu === "portes") scene = `<div class="hj-trappe"><i class="g"></i><i class="d"></i><span>${echapper(l.carte || "")}</span></div>`;
+  if(l.jeu === "pale") scene = `<p class="hj-question">« Me trouves-tu pâle ? »</p><div class="hj-choix"><span class="${l.reponse === "Oui" ? "pris" : ""}">Oui</span><span class="${l.reponse === "Non" ? "pris" : ""}">Non</span></div>`;
+  const issue = { lys: { lys: "LYS BLEU", brule: "FAUSSE FLEUR", colere: "FAUSSE FLEUR" }[l.issue], lunes: "JUGÉS", sang: l.issue === "demon" ? "DÉMON" : "REJET", portes: "TOMBÉ", pale: "MAUVAISE RÉPONSE" }[l.jeu] || "";
+  const v = document.createElement("div");
+  v.className = `hj-ecran hj-${l.jeu} i-${l.issue || ""} ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+  v.innerHTML = `<div class="hx-nuit"></div><div class="hx-flammes"></div><div class="hx-lys"></div>
+    <div class="hj-perso"><img src="${HANMA_PARLE}" alt="" draggable="false"></div>
+    <div class="hj-titre"><small>${l.cote === "j" ? "Jeu de ton démon" : "Jeu de Hanma Hord"}</small><b>${echapper(l.titre || "")}</b></div>
+    <div class="hj-scene">${scene}</div>
+    <div class="hj-issue"><b>${issue}</b><small>${echapper(l.t)}</small></div>
+    <p class="hx-replique hj-replique"></p>
+    <div class="hx-passer">Clique pour accélérer</div>`;
+  v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
+  document.body.append(v);
+  document.body.classList.add("fusion-active");
+  petales(v.querySelector(".hx-lys"), reduit ? 6 : 20);
+  ui.hanma?.("biwa", 1);
+  await attendre(80); v.classList.add("e1", "e4");
+  await attendre(700); v.classList.add("j1");                         /* la scène du jeu */
+  if(l.jeu === "sang") ui.hanma?.("sang");
+  if(l.jeu === "portes") ui.hanma?.("portes");
+  if(l.jeu === "lunes") ui.hanma?.("lune");
+  await attendre(1500); v.classList.add("j2");                        /* le dénouement */
+  ui.hanma?.(l.jeu === "lys" && l.issue === "lys" ? "soleil" : "sceau"); secousse?.(.45);
+  await attendre(400); v.classList.add("e6");
+  await taper(v.querySelector(".hj-replique"), l.replique || "", 24, () => vite);
+  await attendre(1700);
   v.classList.add("part");
   await pause(vite ? 120 : 600);
   v.remove();
@@ -1575,7 +1620,7 @@ async function afficherHanma(){
 }
 
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiSpectateurs = majSpectateurs; window.essaiHanma = animerHanma; window.essaiXelorHanma = animerXelorHanma; window.essaiHanmaDit = (t, cote = "j") => { fileHanma.push({ t, cote }); afficherHanma(); }; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiSpectateurs = majSpectateurs; window.essaiHanma = animerHanma; window.essaiContreHanma = animerContreHanma; window.essaiJeuHanma = animerJeuHanma; window.essaiHanmaDit = (t, cote = "j") => { fileHanma.push({ t, cote }); afficherHanma(); }; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1600,7 +1645,8 @@ async function transition(suivant){
       await animerHanma(l, r?.t || "");
       continue;
     }
-    if(l.type === "xelor-hanma"){ await animerXelorHanma(l); continue; }
+    if(l.type === "hanma-contre"){ await animerContreHanma(l); continue; }
+    if(l.type === "hanma-jeu"){ await animerJeuHanma(l); continue; }
     if(l.type === "combat" && l.fouets && await fouets(l)) continue;
     if(!["combat", "frappe"].includes(l.type)) continue;
     const a = document.querySelector(`.pion[data-uid="${l.uid}"]`);

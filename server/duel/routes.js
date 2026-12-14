@@ -116,7 +116,7 @@ export function routesDuel(app, { col, obtenirJoueur, sousVerrou, connecte, erre
         if(!res1.erreur && !e.fini && e.actif === "ia") jouerTourIA(e, "ia", { apres: () => etapes.push(vue(e)) });
       }finally{ observerEtapes(null); e.observe = false; }
       if(res1.erreur) return { erreur: res1.erreur };
-      if(e.tour !== tourAvant && e.actif === "j") lancerChrono(e, etapes.length);
+      if(e.tour !== tourAvant && e.actif === "j") lancerChrono(e, etapes.length, tempsCinematiques(e, marque));
       else if(e.limiteTour && !e.fini) e.limiteTour += tempsCinematiques(e, marque);
       let recompense = null;
       if(e.fini && !e.recompense) recompense = await recompenser(req.session.steamId, e);

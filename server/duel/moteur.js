@@ -17,7 +17,7 @@ import { liensActifs, bonusLien, fusionDe, kitLien, famille } from "./liens.js";
 export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
 export const MANCHE_DOUBLE_PIOCHE = 5;
 /* temps des grandes cinématiques (plein écran), rendu au joueur sur son chrono */
-const CINEMATIQUES = { "eveil-secret": 9000, "hanma-entree": 10000, "xelor-hanma": 11000, fusion: 6000 };
+const CINEMATIQUES = { "eveil-secret": 9000, "hanma-entree": 10000, "hanma-jeu": 6500, "hanma-contre": 7000, "xelor-jeu": 5000, fusion: 6000 };
 export const marqueJournal = (e) => e.journal.at(-1);
 export function tempsCinematiques(e, marque){
   const i = marque ? e.journal.indexOf(marque) : -1;
@@ -439,7 +439,6 @@ export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "p
 export function jouable(e, cote, carte){
   if(e.fini || e.actif !== cote) return false;
   if(estSecret(carte) && e.joueurs[cote].secretJoue) return false;
-  if(est(carte, HANMA) && e.joueurs[cote].hanmaInterdit) return false;
   /* Xelor ne joue jamais de carte Secret */
   if(estSecret(carte) && (e.pilotage || e.autopilote?.[cote])) return false;
   if(coutDe(e, cote, carte) > e.joueurs[cote].mana) return false;
@@ -483,8 +482,7 @@ function poserPersonnageSansLien(e, cote, carte, ligne, rang){
     c.attaques = 0;
     noter(e, "▓▒░ S̷I̴G̵N̶A̷L̸ ̵C̷O̴R̸R̵O̶M̸P̷U̴ ░▒▓", { cote, type: "xelor-glitch", uid: c.uid });
     noter(e, `Une carte inconnue envahit le plateau de ${J.nom}… elle ne répond plus pendant 2 tours.`, { cote, type: "effet", uid: c.uid });
-    const h = hanmaDe(A);
-    if(h) xelorEfface(e, cote, autre(cote), h);
+    if(hanmaDe(A)){ parler(e, cote, "Hanma Hord… Tu n'étais pas censé exister dans cette version."); hanmaDit(e, autre(cote), "xelor"); }
   }
   if(est(c, "voxaris-zogratis")){
     const f = avant(A, c.ligne);
@@ -825,6 +823,11 @@ const REPLIQUES_HANMA = {
     "Écoutez ce son de biwa. C'est la porte de mon château qui se referme sur vous.",
     "Je suis la perfection. Tout le reste n'est qu'une erreur à corriger."
   ],
+  xelor: [
+    "Un programme qui se prend pour un dieu ? Ton code ne s'applique pas au Roi des démons.",
+    "Xelor… Tes petits jeux s'arrêtent ici. Désormais, c'est moi qui joue avec toi.",
+    "Tu as écrit le jeu ? Moi, j'existais avant qu'il ait des règles."
+  ],
   debut: [
     "Encore un tour. Je ne vieillis pas : je peux attendre éternellement.",
     "Vous tremblez. Bien. La peur est la seule chose honnête chez les humains.",
@@ -896,28 +899,15 @@ function hanmaDit(e, cote, cat, vars = {}, chance = 1){
   noter(e, liste[i].replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? ""), { cote, type: "hanma" });
 }
 
-/* Xelor contre Hanma : un seul coup, et la carte est interdite pour le reste de la partie */
-function xelorEfface(e, coteX, coteH, h){
-  const H = e.joueurs[coteH];
-  H.terrain = H.terrain.filter(x => x !== h);
-  H.hanmaInterdit = true;
-  noter(e, `Xelor Mordriss efface ${h.nom} d'une seule ligne de code. ${h.nom} est interdit de jeu pour toute la partie.`, { cote: coteX, type: "xelor-hanma", uid: h.uid,
-    repliques: {
-      hanma: "Un programme ? Tu oses te dresser devant le Roi des démons ?",
-      xelor: "Roi des démons… Tu n'es qu'une variable de test que j'ai oublié de supprimer. DELETE hanma_hord;"
-    } });
-  parler(e, coteX, "Retourne dans ton dossier /dev. Ici, tu n'as aucun droit d'accès.");
-  avancer(e);
-}
-
 function entreeHanma(e, cote, h){
   const ad = autre(cote), A = e.joueurs[ad];
   e.hanmaPose = { ...(e.hanmaPose || {}), [cote]: true };
   h.attaques = 0;
-  /* Xelor en face : il n'y a même pas de combat */
-  if(xelorPresent(e, ad)) return xelorEfface(e, ad, cote, h);
+  h.poseTour = e.tour;
   noter(e, `${h.nom} — ${h.titre || "Le Démon originel"} : une carte Dev entre en jeu !`, { cote, type: "hanma-entree", uid: h.uid, nom: h.nom, titre: h.titre || "Le Démon originel" });
-  hanmaDit(e, cote, "entree");
+  /* Xelor en face : Hanma ne se laisse pas effacer, il le défie */
+  if(xelorPresent(e, ad)){ hanmaDit(e, cote, "xelor"); parler(e, ad, "Une variable que je n'ai pas écrite… Qui t'a donné les droits d'accès ?"); }
+  else hanmaDit(e, cote, "entree");
   /* Château de l'Infini : les cartes adverses sont redistribuées au hasard et gelées un tour */
   const mobiles = A.terrain.filter(x => !intouchable(x));
   if(!mobiles.length) return;
@@ -937,7 +927,10 @@ function tourHanma(e, cote){
   const J = e.joueurs[cote];
   const h = hanmaDe(J);
   if(!h) return;
-  hanmaDit(e, cote, "debut", {}, .45);
+  /* un de ses jeux, à partir de son deuxième tour en jeu */
+  if(!h.glitch && e.tour >= (h.poseTour ?? 0) + 2 && Math.random() < .45) jeuHanma(e, cote, h);
+  else hanmaDit(e, cote, "debut", {}, .45);
+  if(!J.terrain.includes(h)) return;
   const soleil = soleilSur(e, cote);
   if(soleil){
     h.blessures += 3;
@@ -975,6 +968,141 @@ function fouetsHanma(e, cote, h){
   hanmaDit(e, cote, tues ? "tue" : "frappe", {}, tues ? .8 : .5);
   resoudreMorts(e);
   return true;
+}
+
+
+/* ---------- Hanma face à Xelor : il interrompt chacun de ses jeux et le retourne contre lui ---------- */
+const hanmaContre = (e, coteX) => { const h = hanmaDe(e.joueurs[autre(coteX)]); return h && !h.glitch ? h : null; };
+const REPLIQUES_CONTRE = {
+  scan: ["Tu lis mon jeu ? Moi, je lis ton code. Et il est plein de failles.", "Gèle, programme. Le froid du château te va bien."],
+  piece: ["Pile ou face ? Je prends la pièce. Et ce qu'elle devait te rapporter.", "Tes jeux de hasard m'ennuient. Je garde le gain."],
+  miroir: ["Un miroir ? Regarde-toi dedans. Tu vois ce que je vois : une erreur.", "Les miroirs ne reflètent que ce que je leur permets."],
+  cadeau: ["Garde ton cadeau. Il t'explose entre les mains.", "Tu offres des présents piégés au Roi des démons ? Quelle insolence."],
+  roulette: ["La roulette, c'est moi qui la tiens. Et le barillet est pointé sur toi.", "Une seule balle. Elle a choisi son camp."],
+  ctrlz: ["Ctrl+Z ? Les morts m'obéissent à moi, pas à ton clavier.", "Ce que tu voulais relever se relève pour moi."],
+  vol: ["Tu glisses la main dans leur jeu ? Je te la tranche.", "Voler sous mes yeux ? Rends-moi ça. Et un peu plus."]
+};
+const COLERE_XELOR = ["Qu'est-ce que… Qui a modifié mes droits d'accès ?!", "Ce n'est pas dans le code ! Rends-moi mon jeu !", "Impossible. Je suis l'administrateur ici !", "Tu ne devrais même pas pouvoir exister dans cette partie…"];
+const auHasard = (t) => t[Math.floor(Math.random() * t.length)];
+function contreJeu(e, coteX, nom){
+  const coteH = autre(coteX), X = e.joueurs[coteX], H = e.joueurs[coteH];
+  const h = hanmaDe(H), x = xelorEveille(X);
+  const forte = plusForte(e, coteX);
+  let effet = "";
+  const frapperXelor = (n) => { if(x){ infliger(e, coteX, x, n, { source: h, coteSource: coteH }); return `${n} dégâts à Xelor`; } return ""; };
+  if(nom === "scan"){
+    const gelees = X.terrain.filter(y => !intouchable(y));
+    gelees.forEach(y => { y.gel = Math.max(y.gel || 0, 1); });
+    effet = gelees.length ? `toutes les cartes de Xelor sont gelées` : frapperXelor(5);
+  }else if(nom === "piece"){
+    effet = forte && changerDeCamp(e, coteX, coteH, forte) ? `${forte.nom} passe dans le camp de Hanma` : frapperXelor(6);
+  }else if(nom === "miroir"){
+    const touchees = X.terrain.filter(y => !y.glitch);
+    for(const y of touchees) infliger(e, coteX, y, 3, { source: h, coteSource: coteH });
+    effet = "le miroir se brise : 3 dégâts à chaque carte de Xelor";
+  }else if(nom === "cadeau"){
+    effet = `le cadeau explose dans ses mains : ${frapperXelor(7) || "rien à toucher"}`;
+  }else if(nom === "roulette"){
+    effet = `la balle est pour Xelor : ${frapperXelor(8) || "elle se perd"}`;
+  }else if(nom === "ctrlz"){
+    let i = -1;
+    for(let k = H.cimetiere.length - 1; k >= 0; k--){ const f = e.catalogue?.[H.cimetiere[k]]; if(f && f.type === "personnage" && !["secret", "hacker", "dev"].includes(f.rarete)){ i = k; break; } }
+    const cols = [0, 1, 2].filter(col => caseArrivee(H, col) != null);
+    if(i >= 0 && cols.length){
+      const [id] = H.cimetiere.splice(i, 1);
+      const col = cols[Math.floor(Math.random() * cols.length)];
+      poserPersonnageSansLien(e, coteH, { ...e.catalogue[id], uid: e.uid++ }, col, caseArrivee(H, col));
+      effet = `${e.catalogue[id].nom} revient d'entre les morts… pour Hanma`;
+    }else effet = frapperXelor(5);
+  }else if(nom === "vol"){
+    const volables = X.main.filter(c => !estSecret(c));
+    if(volables.length && H.main.length < LIMITES.main){
+      const c = volables[Math.floor(Math.random() * volables.length)];
+      X.main.splice(X.main.indexOf(c), 1); H.main.push(c);
+      effet = `Hanma vole ${c.nom} dans la main de Xelor`;
+    }else effet = frapperXelor(4);
+  }
+  noter(e, `Hanma Hord interrompt le jeu de Xelor et le retourne contre lui : ${effet || "Xelor n'a plus rien à jouer"}.`, { cote: coteH, type: "hanma-contre", jeu: nom, effet,
+    repliques: { hanma: auHasard(REPLIQUES_CONTRE[nom] || REPLIQUES_CONTRE.scan), xelor: auHasard(COLERE_XELOR) } });
+  resoudreMorts(e);
+}
+
+/* ---------- les jeux de Hanma : il s'amuse avec ses proies ---------- */
+const TITRES_HANMA = { lys: "Le Lys araignée bleu", lunes: "Le Jugement des Lunes", sang: "Le Don du sang", portes: "Les Portes du biwa", pale: "La Question interdite" };
+const jeuH = (e, cote, nom, t, extra) => noter(e, t, { cote, type: "hanma-jeu", jeu: nom, titre: TITRES_HANMA[nom], ...extra });
+const JEUX_HANMA = {
+  /* trois fleurs : une seule est le lys bleu qu'il cherche depuis mille ans */
+  lys(e, cote, h){
+    const ad = autre(cote), A = e.joueurs[ad];
+    const bonne = Math.floor(Math.random() * 3), choix = Math.floor(Math.random() * 3);
+    if(bonne === choix){
+      h.blessures = 0; h.atk += 2;
+      return jeuH(e, cote, "lys", `Le Lys araignée bleu ! ${h.nom} se régénère entièrement et gagne +2 ⚔.`, { bonne, choix, issue: "lys",
+        replique: "Enfin… Le lys bleu. Mille ans de recherche, et c'est vous qui me l'offrez." });
+    }
+    const cartes = A.main.filter(c => !estSecret(c));
+    if(!cartes.length){ blesserHeros(e, ad, 3); return jeuH(e, cote, "lys", `Fausse fleur. Sa colère brûle ${A.nom} : 3 dégâts.`, { bonne, choix, issue: "colere", replique: "Une fausse fleur. Encore. Quelqu'un va payer." }); }
+    const c = cartes[Math.floor(Math.random() * cartes.length)];
+    A.main.splice(A.main.indexOf(c), 1); A.cimetiere.push(c.id);
+    jeuH(e, cote, "lys", `Fausse fleur. ${c.nom} brûle dans la main de ${A.nom}.`, { bonne, choix, issue: "brule", carte: c.nom, replique: "Rouge. Ce n'est pas la bonne. Votre carte brûlera à sa place." });
+  },
+  /* il réunit les cartes adverses comme ses Lunes, et juge les plus faibles */
+  lunes(e, cote, h){
+    const ad = autre(cote), A = e.joueurs[ad];
+    const faibles = A.terrain.filter(x => !intouchable(x) && attaqueDe(e, ad, x) <= 3).sort((a, b) => attaqueDe(e, ad, a) - attaqueDe(e, ad, b)).slice(0, 2);
+    const noms = faibles.map(x => x.nom);
+    for(const x of faibles) retirerDuTerrain(e, ad, x, "par le Jugement des Lunes");
+    if(!faibles.length){ blesserHeros(e, ad, 3); return jeuH(e, cote, "lunes", `Le Jugement des Lunes : personne n'est assez faible pour être jugé. ${A.nom} paie à leur place : 3 dégâts.`, { cartes: [], replique: "Aucun faible ? Alors c'est vous que je juge." }); }
+    jeuH(e, cote, "lunes", `Le Jugement des Lunes : ${noms.join(" et ")} ${noms.length > 1 ? "sont jugés indignes et disparaissent" : "est jugé indigne et disparaît"}.`, { cartes: noms, replique: "Les faibles n'ont pas leur place dans mon château. Disparaissez." });
+  },
+  /* il injecte son sang dans une carte adverse : elle devient démon… ou son corps le rejette */
+  sang(e, cote, h){
+    const ad = autre(cote), A = e.joueurs[ad], J = e.joueurs[cote];
+    const cibles = A.terrain.filter(x => !intouchable(x) && !["secret", "hacker", "dev"].includes(x.rarete));
+    if(!cibles.length) return JEUX_HANMA.pale(e, cote, h);
+    const x = cibles[Math.floor(Math.random() * cibles.length)];
+    if(Math.random() < .5 && changerDeCamp(e, ad, cote, x)){
+      const prises = new Set(J.terrain.map(y => y.lune).filter(Boolean));
+      const rang = [1, 2, 3, 4, 5, 6].find(n => !prises.has(n));
+      if(rang){ x.lune = rang; x.atk += 2; x.def += 2; x.blessures = 0; }
+      return jeuH(e, cote, "sang", `Le Don du sang : ${x.nom} accepte le sang de ${h.nom} et devient un démon à son service.`, { carte: x.nom, issue: "demon", replique: `${x.nom}… Ton corps accepte mon sang. Relève-toi, et sers-moi.` });
+    }
+    x.blessures += 999;
+    jeuH(e, cote, "sang", `Le Don du sang : le corps de ${x.nom} rejette le sang de ${h.nom} et se désagrège.`, { carte: x.nom, issue: "rejet", replique: "Trop faible pour mon sang. Quel gâchis." });
+  },
+  /* les portes coulissantes s'ouvrent sous la meilleure carte d'en face : elle retombe dans la pioche */
+  portes(e, cote, h){
+    const ad = autre(cote), A = e.joueurs[ad];
+    const front = A.terrain.filter(x => x.rang === 0 && !intouchable(x));
+    if(!front.length) return JEUX_HANMA.pale(e, cote, h);
+    const x = front.reduce((m, y) => attaqueDe(e, ad, y) > attaqueDe(e, ad, m) ? y : m, front[0]);
+    A.terrain = A.terrain.filter(y => y !== x);
+    const f = A.origine?.[x.id] || e.catalogue?.[x.id];
+    if(f && !estSecret(x)) A.pioche.splice(Math.floor(Math.random() * (A.pioche.length + 1)), 0, { ...f });
+    avancer(e);
+    jeuH(e, cote, "portes", `Les Portes du biwa : une porte s'ouvre sous ${x.nom}, qui tombe au fond de la pioche de ${A.nom}.`, { carte: x.nom, replique: "Un coup de biwa, et le sol s'ouvre. Mon château décide qui reste debout." });
+  },
+  /* une question à laquelle il n'existe aucune bonne réponse */
+  pale(e, cote, h){
+    const ad = autre(cote), A = e.joueurs[ad];
+    const reponse = Math.random() < .5 ? "Oui" : "Non";
+    blesserHeros(e, ad, 4);
+    jeuH(e, cote, "pale", `« Me trouves-tu pâle ? » ${A.nom} répond « ${reponse} ». Mauvaise réponse : 4 dégâts.`, { reponse,
+      replique: reponse === "Oui" ? "Pâle ? Tu oses me dire que j'ai l'air faible ?" : "Non ? Tu me contredis ? Tu sous-entends que je mens ?" });
+  }
+};
+function jeuHanma(e, cote, h){
+  const passes = e.hanmaJeux?.[cote] || [];
+  /* seulement les jeux qui ont une cible en face, jamais un des deux derniers */
+  const A = e.joueurs[autre(cote)];
+  const cibles = A.terrain.filter(x => !intouchable(x) && !["secret", "hacker", "dev"].includes(x.rarete));
+  const possible = { lys: true, lunes: true, pale: true, sang: cibles.length > 0, portes: cibles.some(x => x.rang === 0) };
+  const ok = Object.keys(JEUX_HANMA).filter(n => possible[n]);
+  const noms = ok.filter(n => !passes.slice(-2).includes(n));
+  const nom = (noms.length ? noms : ok)[Math.floor(Math.random() * (noms.length || ok.length))];
+  e.hanmaJeux = { ...(e.hanmaJeux || {}), [cote]: [...passes, nom].slice(-6) };
+  JEUX_HANMA[nom](e, cote, h);
+  resoudreMorts(e);
 }
 
 /* ---------- Xelor Mordriss, la carte du tricheur ---------- */
@@ -1292,6 +1420,8 @@ function jeuAuHasard(e, cote){
   const nom = noms[Math.floor(Math.random() * noms.length)];
   e.xelorJeux = { ...(e.xelorJeux || {}), [cote]: [...passes, nom].slice(-6) };
   e.xelorJeuxPhase = { ...(e.xelorJeuxPhase || {}), [cote]: (e.xelorJeuxPhase?.[cote] || 0) + 1 };
+  /* Hanma Hord en face : le jeu est interrompu et retourné contre Xelor */
+  if(hanmaContre(e, cote)) return contreJeu(e, cote, nom);
   JEUX[nom](e, cote);
 }
 
@@ -1339,7 +1469,8 @@ export function preludeXelor(e, cote){
     if(c) narguer(e, cote, "deploie", { carte: nomCode(c.nom) });
   }
   const volables = A.main.filter(c => !estSecret(c));
-  if(phase !== 3 && t % 2 === 1 && volables.length && J.main.length < LIMITES.main){
+  if(phase !== 3 && t % 2 === 1 && volables.length && hanmaContre(e, cote)) contreJeu(e, cote, "vol");
+  else if(phase !== 3 && t % 2 === 1 && volables.length && J.main.length < LIMITES.main){
     const cible = volables[Math.floor(Math.random() * volables.length)];
     const [volee] = A.main.splice(A.main.indexOf(cible), 1);
     J.main.push(volee);
@@ -1457,7 +1588,7 @@ export function vue(e, pour = "j"){
     gagnant: e.gagnant == null ? null : e.gagnant === pour ? "moi" : "adversaire",
     niveau: e.niveau, entrainement: e.entrainement, xelor: e.autopilote?.[pour] ? "moi" : e.autopilote?.[ad] ? "adv" : null, xelorPhase: e.xelorPhase?.[pour] || e.xelorPhase?.[ad] || 0, xelorVaincu: e.xelorVaincu ? (e.xelorVaincu === pour ? "moi" : "adv") : null, hacker: !!e.hacker, factionAdv: e.factions?.[ad] || (pour === "j" ? (e.factionIA || null) : null), factionMoi: e.factions?.[pour] || null,
     /* le journal est réécrit du point de vue du lecteur : « j » = lui, « ia » = son adversaire */
-    moi: { nom: J.nom, hanmaInterdit: !!J.hanmaInterdit, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
+    moi: { nom: J.nom, colonnes: J.colonnes, pv: J.pv, mana: J.mana, manaMax: J.manaMax, pioche: J.pioche.length, fatigue: J.fatigue,
       terrain: J.terrain.map(creature(pour)), soutiens: J.soutiens.map(soutien(true)), auras: auras(J),
       main: J.main.map((c) => ({ ...c, coutActuel: coutDe(e, pour, c), jouable: jouable(e, pour, c), poses: posesPour(e, pour, c), effet: EFFETS_MAGIE[c.id]?.texte || null })) },
     adversaire: { nom: A.nom, colonnes: A.colonnes, pv: A.pv, mana: A.mana, manaMax: A.manaMax, pioche: A.pioche.length, main: A.main.length,
