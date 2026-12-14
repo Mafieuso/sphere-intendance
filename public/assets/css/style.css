@@ -3680,3 +3680,12 @@ html.reduit .onde{ display: none; }
 .carte.fin-normale:not(.r-legendaire):not(.r-mythique):not(.r-divine):not(.r-interdite):not(.r-secret):not(.r-hacker):not(.r-dev) .c-aura::after{ display: none; }
 /* une carte hors de l'écran met ses effets en pause (fluide.js la marque) */
 .carte.hors-vue, .carte.hors-vue *, .carte.hors-vue *::before, .carte.hors-vue *::after, .carte.hors-vue::before, .carte.hors-vue::after{ animation-play-state: paused !important; }
+/* grilles de cartes (collection, codex, atelier, récapitulatif d'ouverture) : les reflets et étincelles,
+   qui redessinent la carte à chaque image, ne s'animent qu'au survol, comme sur les sites de cartes holo.
+   La lueur qui « respire » (simple opacité, presque gratuite) continue. */
+.grille-cartes .carte:not(:hover) .c-aura::after, .grille-cartes .carte:not(:hover) .c-aura,
+.grille-cartes .carte:not(:hover) .c-fx, .grille-cartes .carte:not(:hover) .c-fx *, .grille-cartes .carte:not(:hover) .c-fx::after,
+.grille-cartes .carte:not(:hover) .c-fx-art, .grille-cartes .carte:not(:hover) .c-fin-tag, .grille-cartes .carte:not(:hover) .vide,
+.grille-cartes .carte:not(:hover) .vide::after, .grille-cartes .carte:not(:hover) .c-nom, .grille-cartes .carte.avec-cadre:not(:hover),
+#recap .carte:not(:hover) .c-aura::after, #recap .carte:not(:hover) .c-aura, #recap .carte:not(:hover) .c-fx, #recap .carte:not(:hover) .c-fx::after,
+#recap .carte:not(:hover) .c-fx-art, #recap .carte:not(:hover) .c-fin-tag, #recap .carte:not(:hover) .c-nom{ animation-play-state: paused; }
