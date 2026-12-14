@@ -316,7 +316,7 @@ function entreeVS(p){
     !jcj && niveau?.nom ? `<span>${echapper(niveau.nom)}</span>` : ""
   ].join("");
   const [icone, enjeu] = jcj
-    ? (p.mode === "classe" ? ["♛", "Partie classée : <b>ta cote est en jeu</b>. Une défaite coûte 1,5 fois ce qu’aurait rapporté la victoire, sauf face à une carte Hacker ou Dev."] : ["⚔", "Partie amicale : la victoire rapporte de la <b>poussière de grimoire</b> et de l'XP de passe."])
+    ? (p.mode === "classe" ? ["♛", "Partie classée : <b>ta cote est en jeu</b>. Une défaite coûte 1,5 fois ce qu’aurait rapporté la victoire, sauf face à une carte Hacker ou Dev ou à un compte aux boosters illimités (qui, lui, ne gagne jamais de points)."] : ["⚔", "Partie amicale : la victoire rapporte de la <b>poussière de grimoire</b> et de l'XP de passe."])
     : ["✦", `Entraînement contre l'IA${niveau?.nom ? ` · <b>${echapper(niveau.nom)}</b>` : ""}. Fais tomber ses <b>35 points de vie</b>.`];
   const el = document.createElement("div");
   el.className = "ch-ecran duel-vs";

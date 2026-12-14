@@ -5,7 +5,7 @@
    Chaque navigateur interroge /api/jcj/etat toutes les secondes et demie ;
    le serveur termine lui-même le tour d'un joueur qui dépasse 15 secondes. */
 import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck, armerXelor, marqueJournal, tempsCinematiques } from "./moteur.js";
-import { estCache } from "../auth.js";
+import { estCache, boostersInfinis } from "../auth.js";
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
@@ -165,6 +165,9 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
           k.elo = Math.max(0, nouvelleCote(ancien, avant[autre(c)], gagne ? 1 : egal ? .5 : 0, k.joues));
           /* un Hacker dans la partie, ou un Hacker ou un Dev dans le deck d'en face : on ne perd pas de points */
           if(e.hacker || e.sansPerte?.[c]) k.elo = Math.max(ancien, k.elo);
+          /* un compte à boosters illimités ne gagne jamais de points, et ses adversaires n'en perdent pas contre lui */
+          if(boostersInfinis(ids[c])) k.elo = Math.min(ancien, k.elo);
+          if(boostersInfinis(ids[autre(c)])) k.elo = Math.max(ancien, k.elo);
           k.joues++;
           if(gagne){ k.gagnes++; k.serie = (k.serie || 0) + 1; } else k.serie = 0;
           k.pic = Math.max(k.pic || COTE_DEPART, k.elo);

@@ -129,3 +129,18 @@ test("face à une carte Dev, le perdant ne perd pas de points", async () => {
   assert.equal(f.classe.elo, 1000, "F a affronté Hanma Hord : pas de perte");
   assert.ok(g.classe.elo > 1000);
 });
+
+test("compte illimité : il ne gagne pas de points, son adversaire n'en perd pas", async () => {
+  const b = banc();
+  const sans = b.cat.filter(c => !["hacker", "dev"].includes(c.rarete));
+  const INF = "76561198435054977", N = "N";
+  for(const id of [INF, N]){
+    const collection = Object.fromEntries(b.cat.map(c => [`${c._id}|normale`, 2]));
+    await b.col("joueurs").put({ _id: id, nom: id, collection, deck: deckAuto(sans, Object.fromEntries(sans.map(c => [c._id, 2]))) });
+  }
+  await b.appel("POST", "/api/jcj/file", INF, { mode: "classe" });
+  await b.appel("POST", "/api/jcj/file", N, { mode: "classe" });
+  await b.appel("POST", "/api/jcj/action", N, { type: "abandon" });
+  assert.equal((await b.col("joueurs").get(INF)).classe.elo, 1000, "le compte illimité gagne mais ne prend rien");
+  assert.equal((await b.col("joueurs").get(N)).classe.elo, 1000, "perdre contre lui ne coûte rien");
+});
