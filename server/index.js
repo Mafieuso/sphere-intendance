@@ -556,7 +556,11 @@ app.post("/api/admin/donner", admin, asyncRoute(async (req, res) => {
 
 /* Recensement : combien d'exemplaires de chaque carte existent, dans quelles finitions, et qui les possède */
 app.get("/api/admin/recensement", admin, asyncRoute(async (req, res) => {
-  const [joueurs, catalogue] = await Promise.all([col("joueurs").find(), col("cartes").find()]);
+  const [tous, catalogue] = await Promise.all([col("joueurs").find(), col("cartes").find()]);
+  /* les comptes à boosters infinis (Voxaris, Merydvia…) faussent les chiffres : ils sont exclus, sauf demande */
+  const avecInfinis = req.query.infinis === "1";
+  const exclus = avecInfinis ? [] : tous.filter(j => boostersInfinis(j._id));
+  const joueurs = avecInfinis ? tous : tous.filter(j => !boostersInfinis(j._id));
   const parCarte = Object.fromEntries(catalogue.map(c => [c._id, { id: c._id, total: 0, finitions: {}, proprietaires: {} }]));
   for(const j of joueurs){
     for(const [cle, q] of Object.entries(j.collection || {})){
@@ -571,7 +575,7 @@ app.get("/api/admin/recensement", admin, asyncRoute(async (req, res) => {
     }
   }
   const cartes = Object.values(parCarte).map(c => ({ ...c, proprietaires: Object.values(c.proprietaires).sort((a, b) => b.total - a.total) }));
-  res.json({ joueurs: joueurs.length, exemplaires: cartes.reduce((t, c) => t + c.total, 0), cartes });
+  res.json({ joueurs: joueurs.length, exemplaires: cartes.reduce((t, c) => t + c.total, 0), cartes, exclus: exclus.map(j => j.nom || j._id) });
 }));
 
 app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {

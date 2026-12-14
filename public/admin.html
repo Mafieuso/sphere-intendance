@@ -326,6 +326,7 @@
           <option value="proprios">Par nombre de propriétaires</option>
         </select>
         <label class="rc-coche"><input type="checkbox" id="rc-zero"> Montrer les non possédées</label>
+        <label class="rc-coche"><input type="checkbox" id="rc-infinis"> Compter les boosters infinis</label>
       </div>
       <div id="rc-liste" class="rc-liste"></div>
     </div>
@@ -840,7 +841,7 @@ const ORDRE_FIN = R.FINITIONS.map(f => f.id);
 const nomFin = (id) => R.FINITIONS.find(f => f.id === id)?.nom || id;
 const pastilles = (fins) => ORDRE_FIN.filter(id => fins[id]).map(id => `<span class="rc-fin f-${id}">${fins[id]} × ${nomFin(id)}</span>`).join("");
 async function chargerRecensement(){
-  try{ recens = await api("/api/admin/recensement"); }catch(err){ $("rc-resume").textContent = err.message; return; }
+  try{ recens = await api(`/api/admin/recensement${$("rc-infinis").checked ? "?infinis=1" : ""}`); }catch(err){ $("rc-resume").textContent = err.message; return; }
   afficherRecensement();
 }
 function afficherRecensement(){
@@ -855,7 +856,7 @@ function afficherRecensement(){
     numero: (a, b) => a.c.numero - b.c.numero, proprios: (a, b) => b.proprietaires.length - a.proprietaires.length || b.total - a.total }[tri];
   lignes.sort(cmp);
   const possedees = recens.cartes.filter(r => r.total > 0).length;
-  $("rc-resume").innerHTML = `<b>${recens.exemplaires.toLocaleString("fr-FR")}</b> exemplaires en circulation chez <b>${recens.joueurs}</b> joueurs · <b>${possedees}</b> cartes différentes possédées sur ${recens.cartes.length}. ${lignes.length} affichée${lignes.length > 1 ? "s" : ""}.`;
+  $("rc-resume").innerHTML = `<b>${recens.exemplaires.toLocaleString("fr-FR")}</b> exemplaires en circulation chez <b>${recens.joueurs}</b> joueurs · <b>${possedees}</b> cartes différentes possédées sur ${recens.cartes.length}. ${lignes.length} affichée${lignes.length > 1 ? "s" : ""}.${recens.exclus?.length ? `<br><small>Non comptés (boosters infinis) : ${recens.exclus.map(echapper).join(", ")}.</small>` : ""}`;
   const couleur = (id) => DON_R.RARETES.find(r => r.id === id)?.couleur || "#b9ad90";
   $("rc-liste").innerHTML = lignes.slice(0, 400).map(r => `<details class="rc-carte${r.total ? "" : " rc-zero"}">
     <summary>
@@ -869,6 +870,7 @@ function afficherRecensement(){
   </details>`).join("") || '<p class="pale">Aucune carte ne correspond.</p>';
 }
 for(const id of ["rc-q", "rc-rarete", "rc-tri", "rc-zero"]) $(id).addEventListener(id === "rc-q" ? "input" : "change", afficherRecensement);
+$("rc-infinis").addEventListener("change", chargerRecensement);
 
 await chargerCartes();
 listerDon();
