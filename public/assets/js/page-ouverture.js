@@ -27,7 +27,10 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
   const rangDe = Object.fromEntries(R.RARETES.map(r => [r.id, r.ordre]));
   const FIN_RARE = { arcenciel: 2, or: 3, obsidienne: 4 };
   const valeur = (t) => rangDe[catalogue[t.carteId].rarete] * 10 + (FIN_RARE[t.finition] || 0);
-  let choix = Number(localStorage.getItem("grimoiresNombre")) || 1;
+  /* choix : 1, 5, 10, 100… ou "tout" (tous les boosters qui restent) */
+  let choix = localStorage.getItem("grimoiresNombre") === "tout" ? "tout" : Number(localStorage.getItem("grimoiresNombre")) || 1;
+  const TOUT_MAX = 500;
+  const combien = (x, n) => x === "tout" ? (n === Infinity ? 100 : Math.min(n, TOUT_MAX)) : x;
   let avant = null;
   /* sous le récapitulatif : nouvelles cartes et progression de la collection */
   const total = Object.keys(catalogue).length;
@@ -73,24 +76,28 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
     if(n !== Infinity) zone.insertAdjacentHTML("beforeend", `<p class="compteur-boosters">✦ ${n} booster${n > 1 ? "s" : ""} à ouvrir</p>`);
 
     /* choix ×1 / ×5 / ×10 */
-    const possibles = nombres.filter(x => x <= n);
-    if(!possibles.includes(choix)) choix = possibles[possibles.length - 1] || 1;
+    /* « Tout » n'a de sens qu'avec plus d'un booster, et pas pour un compte illimité */
+    const offerts = nombres.filter(x => x !== "tout" || (n > 1 && n !== Infinity));
+    const possibles = offerts.filter(x => x === "tout" || x <= n);
+    if(!possibles.includes(choix)) choix = possibles.filter(x => x !== "tout").pop() || 1;
     const majPile = () => {
-      zone.classList.toggle("pile-multiple", choix > 1);
-      zone.style.setProperty("--pile", choix >= 10 ? 3 : choix > 1 ? 2 : 0);
+      const k = combien(choix, n);
+      zone.classList.toggle("pile-multiple", k > 1);
+      zone.style.setProperty("--pile", k >= 10 ? 3 : k > 1 ? 2 : 0);
       let et = zone.querySelector(".pack-multiple");
-      if(choix > 1){ if(!et){ et = document.createElement("div"); et.className = "pack-multiple"; zone.querySelector(".pack3d").append(et); } et.textContent = `×${choix}`; }
+      if(k > 1){ if(!et){ et = document.createElement("div"); et.className = "pack-multiple"; zone.querySelector(".pack3d").append(et); } et.textContent = `×${k}`; }
       else et?.remove();
     };
     if(nombres.length > 1){
       const barre = document.createElement("div");
       barre.className = "choix-nombre";
-      barre.innerHTML = `<span class="pale">Ouvrir</span>` + nombres.map(x =>
-        `<button class="puce-nombre ${x === choix ? "actif" : ""}" data-n="${x}" ${x > n ? "disabled title=\"Pas assez de boosters\"" : ""}>×${x}</button>`).join("");
+      barre.innerHTML = `<span class="pale">Ouvrir</span>` + offerts.map(x => x === "tout"
+        ? `<button class="puce-nombre puce-tout ${x === choix ? "actif" : ""}" data-n="tout" title="Ouvrir tous tes boosters${n > TOUT_MAX ? ` (${TOUT_MAX} par ouverture)` : ""}">Tout · ${Math.min(n, TOUT_MAX)}</button>`
+        : `<button class="puce-nombre ${x === choix ? "actif" : ""}" data-n="${x}" ${x > n ? "disabled title=\"Pas assez de boosters\"" : ""}>×${x}</button>`).join("");
       barre.addEventListener("click", (e) => {
         const b = e.target.closest(".puce-nombre");
         if(!b || b.disabled || zone.classList.contains("ouvert")) return;
-        choix = Number(b.dataset.n);
+        choix = b.dataset.n === "tout" ? "tout" : Number(b.dataset.n);
         localStorage.setItem("grimoiresNombre", choix);
         barre.querySelectorAll(".puce-nombre").forEach(x => x.classList.toggle("actif", x === b));
         majPile();

@@ -50,7 +50,7 @@ await pageOuverture({
   racine: document.getElementById("racine"),
   variante: noel ? "noel" : "",
   restants: () => noel ? (moi.infini && RN.enVente ? Infinity : moi.boostersNoel || 0) : moi.infini ? Infinity : moi.boosters,
-  nombres: [1, 5, 10],
+  nombres: [1, 5, 10, 100, "tout"],
   possedees: () => new Set(Object.entries(moi.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0])).size,
   obtenirTirage: async (nombre = 1) => {
     const res = await api("/api/boosters/ouvrir", { methode: "POST", corps: { nombre, type } });

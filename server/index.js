@@ -222,12 +222,14 @@ app.put("/api/moi/nom", connecte, asyncRoute(async (req, res) => {
   res.json(joueurPublic(j));
 }));
 
-/* Ouvre 1, 5 ou 10 boosters d'un coup ({ nombre }). Chaque booster est tiré séparément :
-   le Sceau du destin compte booster par booster. */
-const NOMBRES_OUVERTURE = [1, 5, 10];
+/* Ouvre 1, 5, 10 ou 100 boosters d'un coup ({ nombre }), ou tous ceux qui restent ({ nombre: "tout" },
+   500 au plus par ouverture). Chaque booster est tiré séparément : le Sceau du destin compte booster par booster. */
+const NOMBRES_OUVERTURE = [1, 5, 10, 100];
+const TOUT_MAX = 500;
 app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
   const steamId = req.session.steamId;
-  const nombre = NOMBRES_OUVERTURE.includes(Number(req.body?.nombre)) ? Number(req.body.nombre) : 1;
+  const tout = req.body?.nombre === "tout";
+  let nombre = NOMBRES_OUVERTURE.includes(Number(req.body?.nombre)) ? Number(req.body.nombre) : 1;
   const type = req.body?.type === "noel" ? "noel" : "normal";
   const champ = type === "noel" ? "boostersNoel" : "boosters";
   const resultat = await sousVerrou(steamId, async () => {
@@ -237,6 +239,8 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
     const dispo = j[champ] || 0;
     const nomB = type === "noel" ? "booster de Noël" : "booster";
     if(!infini && dispo < 1) return { erreur: `Tu n'as aucun ${nomB} à ouvrir.` };
+    /* « tout ouvrir » : ce qui reste (les comptes illimités ouvrent 100 d'un coup) */
+    if(tout) nombre = infini ? 100 : Math.min(dispo, TOUT_MAX);
     if(!infini && dispo < nombre) return { erreur: `Tu n'as que ${dispo} ${nomB}${dispo > 1 ? "s" : ""}.` };
     const actives = await col("cartes").find({ actif: true });
     if(!actives.length) return { erreur: "Le catalogue est vide pour l'instant." };
@@ -266,8 +270,9 @@ app.post("/api/boosters/ouvrir", connecte, asyncRoute(async (req, res) => {
     await col("joueurs").put(j);
 
     const le = Date.now();
+    /* l'historique des ouvertures s'écrit en parallèle : 100 boosters ne doivent pas faire attendre */
+    await Promise.all(paquets.map(tirage => col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le, ...(type === "noel" ? { type } : {}), ...(infini ? { infini: true } : {}) })));
     for(const tirage of paquets){
-      await col("ouvertures").put({ _id: randomUUID(), steamId, cartes: tirage, le, ...(type === "noel" ? { type } : {}), ...(infini ? { infini: true } : {}) });
       /* les ouvertures illimitées du propriétaire ne s'affichent ni dans les grands tirages ni dans le fil */
       if(infini) continue;
       for(const t of tirage){
