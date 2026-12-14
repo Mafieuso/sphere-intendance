@@ -347,7 +347,7 @@ function retirerDuTerrain(e, cote, c, cause){
   if(est(c, "xelor-mordriss") && c.eveille){
     if((e.xelorPhase?.[cote] || 1) === 1) parler(e, cote, "Ah. Tu m'as eu. Bravo. Vraiment.");
     else{
-      parler(e, cote, "F̷A̴T̵A̶L̷ ̸E̵R̷R̴O̸R̵ … Ce… n'était pas… dans le code…");
+      parler(e, cote, e.xelorPhase?.[cote] === 3 ? "Impossible… J'étais… sérieux… F̷A̴T̵A̶L̷ ̸E̵R̷R̴O̸R̵" : "F̷A̴T̵A̶L̷ ̸E̵R̷R̴O̸R̵ … Ce… n'était pas… dans le code…");
       noter(e, "Xelor Mordriss plante. Il emporte toute la partie avec lui.", { cote, type: "xelor-purge", uid: c.uid });
     }
     J.pv = 0;
@@ -376,11 +376,12 @@ export function resoudreMorts(e){
 function verifierFin(e){
   if(e.fini) return;
   for(const k of ["j", "ia"]) if(e.joueurs[k].pv <= 0 && e.xelorPhase?.[k] === 1 && e.joueurs[autre(k)].pv > 0) phase2Xelor(e, k);
+  for(const k of ["j", "ia"]) if(e.joueurs[autre(k)].pv <= 0 && e.xelorPhase?.[k] === 2 && e.joueurs[k].pv > 0) phase3Xelor(e, k);
   const j = e.joueurs.j.pv <= 0, ia = e.joueurs.ia.pv <= 0;
   if(j || ia){
     e.fini = true;
     e.gagnant = j && ia ? null : j ? "ia" : "j";
-    if(e.gagnant && e.xelorPhase?.[autre(e.gagnant)] === 2){ e.xelorVaincu = e.gagnant; e.autopilote[autre(e.gagnant)] = false; }
+    if(e.gagnant && e.xelorPhase?.[autre(e.gagnant)] >= 2){ e.xelorVaincu = e.gagnant; e.autopilote[autre(e.gagnant)] = false; }
     noter(e, e.gagnant ? `${e.joueurs[e.gagnant].nom} remporte le duel !` : "Égalité.", { type: "fin" });
   }else if(e.tour > LIMITES.tourMax){
     e.fini = true; e.gagnant = null;
@@ -860,7 +861,7 @@ function eveilXelor(e, cote, x){
 }
 
 /* Xelor joue avec toutes les cartes du jeu, pas avec un deck. */
-const POOL = { 1: ["rare", "super_rare", "epique"], 2: ["super_rare", "epique"] };
+const POOL = { 1: ["rare", "super_rare", "epique"], 2: ["super_rare", "epique"], 3: ["epique", "legendaire"] };
 const XELOR_TOURS_P1 = 3;
 export function armerXelor(e, cartes){
   const tout = ["j", "ia"].flatMap(k => [...e.joueurs[k].pioche, ...e.joueurs[k].main]);
@@ -914,6 +915,33 @@ function phase2Xelor(e, cote){
   e.demonstration = [];
   if(vox && invoquer(e, cote, vox, 0)) e.demonstration.push(avant(J, 0)?.uid);
   if(cha && invoquer(e, cote, cha, 2)) e.demonstration.push(avant(J, 2)?.uid);
+}
+
+/* Phase 3 : sa victime est tombée, mais ce n'est pas lui qui l'a décidé. Le menu de fin s'affiche quand même :
+   il le casse, rend 100 PV à sa victime et joue enfin sérieusement. C'est là qu'il peut vraiment perdre. */
+function phase3Xelor(e, cote){
+  const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
+  e.xelorPhase = { ...e.xelorPhase, [cote]: 3 };
+  e.xelorTours = { ...(e.xelorTours || {}), [cote]: 0 };
+  noter(e, `${J.nom} remporte le duel !`, { cote, type: "xelor-bris-fin" });
+  parler(e, cote, "Encore. CE. MENU.");
+  parler(e, cote, "Qui t'a demandé de t'afficher ? C'est MOI qui décide quand ça se termine !");
+  for(const c of [...A.main, ...A.terrain]) c.cadeau = null;
+  A.pv = 100;
+  J.pv = Math.max(J.pv, 25);
+  let x = xelorEveille(J);
+  if(!x){
+    const base = e.xelorCarte || { id: "xelor-mordriss", nom: "Xelor Mordriss", faction: "neutre", rarete: "hacker", type: "personnage", magie: "Code source" };
+    const col = [1, 0, 2].find(c => caseArrivee(J, c) != null);
+    if(col != null){
+      x = { ...base, uid: e.uid++, blessures: 0, temp: [], attaques: 0, poison: null, ligne: col, rang: caseArrivee(J, col), glitch: 0, eveille: true, rage: true, bouclier: false, protege: false };
+      J.terrain.push(x);
+    }
+  }
+  if(x){ x.attaque = x.atk = 7; x.defense = x.def = 26; x.blessures = 0; x.gel = 0; x.poison = null; }
+  noter(e, "▓▒░ P̷H̴A̵S̶E̷ ̸3 ░▒▓", { cote, type: "xelor-phase3", pv: A.pv, nom: A.nom });
+  parler(e, cote, `${A.nom}, 100 PV. Je te les rends. Pas par pitié : pour que ta chute dure plus longtemps.`);
+  parler(e, cote, "Fini de jouer. Maintenant, je suis sérieux.");
 }
 
 /* ---------- les jeux de Xelor : il s'amuse avec sa victime ----------
@@ -1020,6 +1048,35 @@ function jeuRoulette(e, cote){
   }
 }
 
+/* Ctrl+Z : une carte morte de sa victime se relève… dans le camp de Xelor */
+function jeuCtrlZ(e, cote){
+  const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
+  const cols = [0, 1, 2].filter(col => caseArrivee(J, col) != null);
+  let i = -1;
+  for(let k = A.cimetiere.length - 1; k >= 0; k--){
+    const f = e.catalogue?.[A.cimetiere[k]];
+    if(f && f.type === "personnage" && f.rarete !== "secret" && f.rarete !== "hacker"){ i = k; break; }
+  }
+  if(i < 0 || !cols.length) return jeuScan(e, cote);
+  const [id] = A.cimetiere.splice(i, 1);
+  const f = e.catalogue[id];
+  const col = cols[Math.floor(Math.random() * cols.length)];
+  poserPersonnageSansLien(e, cote, { ...f, uid: e.uid++ }, col, caseArrivee(J, col));
+  jeu(e, cote, "ctrlz", `Ctrl+Z : ${f.nom} revient d'entre les morts… pour Xelor.`, { carte: f.nom, carteId: f.id });
+  parler(e, cote, `Ctrl+Z. ${f.nom} n'est pas mort. Il a juste changé de maître.`);
+}
+
+/* Les jeux sont tirés au hasard, sans reprendre l'un des deux derniers : aucune partie ne se ressemble. */
+const JEUX = { scan: jeuScan, piece: jeuPiece, miroir: jeuMiroir, cadeau: jeuCadeau, roulette: jeuRoulette, ctrlz: jeuCtrlZ };
+function jeuAuHasard(e, cote){
+  const passes = e.xelorJeux?.[cote] || [];
+  const noms = Object.keys(JEUX).filter(n => !passes.slice(-2).includes(n));
+  const nom = noms[Math.floor(Math.random() * noms.length)];
+  e.xelorJeux = { ...(e.xelorJeux || {}), [cote]: [...passes, nom].slice(-6) };
+  e.xelorJeuxPhase = { ...(e.xelorJeuxPhase || {}), [cote]: (e.xelorJeuxPhase?.[cote] || 0) + 1 };
+  JEUX[nom](e, cote);
+}
+
 /* Début d'un tour piloté.
    Phase 1 : il bouche les colonnes vides (son maître n'a qu'1 PV), vole ou fait apparaître une carte en alternance,
    puis au bout de 3 tours il se laisse tomber. Phase 2 : cartes Épiques et Légendaires, vol à chaque tour. */
@@ -1045,17 +1102,15 @@ export function preludeXelor(e, cote){
     }
   }
   narguer(e, cote, A.pv <= 10 ? "presque" : "debut", { pv: A.pv });
-  if(phase === 2) reglerCadeau(e, cote);
-  if(phase === 1 && t === 1) jeuScan(e, cote);
-  if(phase === 1 && t === 2) jeuPiece(e, cote);
-  if(phase === 1 && t === 3) jeuMiroir(e, cote);
-  if(phase === 2 && t >= 2){
-    const cycle = ["cadeau", "roulette", "piece", "scan", "roulette", "cadeau", "piece"];
-    const nom = cycle[(t - 2) % cycle.length];
-    ({ cadeau: jeuCadeau, roulette: jeuRoulette, piece: jeuPiece, scan: jeuScan })[nom](e, cote);
+  reglerCadeau(e, cote);
+  if(phase === 1 && t <= XELOR_TOURS_P1){
+    const dejaJoue = (e.xelorJeuxPhase?.[cote] || 0) > 0;
+    if(Math.random() < .65 || (t === XELOR_TOURS_P1 && !dejaJoue)) jeuAuHasard(e, cote);
   }
+  if(phase === 2 && t === 1) e.xelorJeuxPhase = { ...(e.xelorJeuxPhase || {}), [cote]: 0 };
+  if(phase === 2 && t >= 2 && Math.random() < .8) jeuAuHasard(e, cote);
   const vides = [0, 1, 2].filter(col => !avant(J, col));
-  const aFaire = phase === 1 ? vides : t % 2 === 0 ? vides.slice(0, 1) : [];
+  const aFaire = phase === 1 ? vides : phase === 3 ? vides.slice(0, 1) : t % 2 === 0 ? vides.slice(0, 1) : [];
   for(const col of aFaire){
     const c = invoquer(e, cote, tirer(e, phase), col);
     if(c) narguer(e, cote, "deploie", { carte: nomCode(c.nom) });
@@ -1066,7 +1121,7 @@ export function preludeXelor(e, cote){
     if(c) narguer(e, cote, "deploie", { carte: nomCode(c.nom) });
   }
   const volables = A.main.filter(c => !estSecret(c));
-  if(t % 2 === 1 && volables.length && J.main.length < LIMITES.main){
+  if(phase !== 3 && t % 2 === 1 && volables.length && J.main.length < LIMITES.main){
     const cible = volables[Math.floor(Math.random() * volables.length)];
     const [volee] = A.main.splice(A.main.indexOf(cible), 1);
     J.main.push(volee);

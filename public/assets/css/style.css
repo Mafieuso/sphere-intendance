@@ -3273,3 +3273,47 @@ html.reduit .vo-brume, html.reduit .vo-serrure{ animation: none; }
 .etiquette-cadeau{ position: absolute; left: 50%; top: -1.6em; translate: -50% 0; z-index: 5; white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: #1a0214; border: 1px solid #ff2bd6; color: #ffc6f2; font: 700 .7rem system-ui; box-shadow: 0 0 10px #ff2bd6; }
 html.reduit .xj-pluie i, html.reduit .xj-crt::after, html.reduit .xj-titre{ animation: none !important; }
 @media (max-width: 700px){ .xj-vol{ right: 4vw; } .xj-cibles{ gap: 3vw; } }
+
+/* ================= PHASE 3 DE XELOR : le menu de fin brisé ================= */
+.bris-fin .fin-boite{ position: relative; overflow: visible; }
+.bris-voix{ min-height: 1.6em; margin: .6rem 0 0; font: 800 clamp(1rem, 2.2vw, 1.35rem) ui-monospace, Consolas, monospace; color: #ff4b4b; text-shadow: 0 0 12px #ff2b2b, -2px 0 #ff2bd6, 2px 0 #00e5ff; }
+.bris-fentes{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.bris-fentes polyline{ fill: none; stroke: #fff; stroke-width: .5; vector-effect: non-scaling-stroke; stroke-width: 2.2px; filter: drop-shadow(0 0 3px #ff2b2b) drop-shadow(0 0 6px #ff2b2b);
+  stroke-dasharray: 400; stroke-dashoffset: 400; animation: bris-fente .25s ease-out forwards; }
+@keyframes bris-fente{ to{ stroke-dashoffset: 0; } }
+.fin-duel.bris-fin.colere .fin-boite{ animation: bris-tremble .09s steps(2) infinite; border-color: #ff2b2b; box-shadow: -8px 0 0 #ff2bd666, 8px 0 0 #00e5ff66, 0 0 70px #ff2b2b88; }
+.fin-duel.bris-fin[data-rage="2"] .fin-boite{ animation-duration: .06s; filter: saturate(1.6) hue-rotate(-12deg); }
+.fin-duel.bris-fin[data-rage="3"] .fin-boite{ animation-duration: .04s; filter: saturate(2) hue-rotate(-25deg) contrast(1.2); }
+@keyframes bris-tremble{ 0%{ translate: -4px 2px; } 50%{ translate: 5px -3px; } 100%{ translate: -2px -1px; } }
+.fin-duel.bris-fin.brise{ background: radial-gradient(circle, #ff2b2b55, #000d 70%); animation: bris-flash .6s ease-out; }
+@keyframes bris-flash{ from{ background-color: #fff; } }
+.bris-eclats{ position: fixed; z-index: 2100; pointer-events: none; }
+.bris-morceau{ position: absolute !important; inset: 0; margin: 0 !important; width: 100% !important; max-width: none !important; transition: transform 1.2s cubic-bezier(.3,.6,.4,1), opacity 1.2s ease-in; }
+.bris-eclats.vole .bris-morceau{ transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(.6); opacity: 0; }
+.p3-ecran{ position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 2vh; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, #3a0008dd, #000f 75%); opacity: 0; transition: opacity .3s; }
+.p3-ecran.voit{ opacity: 1; }
+.p3-ecran.ferme{ opacity: 0; transition: opacity .5s; }
+.p3-titre{ position: relative; font: 900 clamp(3.4rem, 13vw, 9rem)/1 "Cinzel", serif; letter-spacing: .1em; color: #fff; transform: scale(3); opacity: 0;
+  text-shadow: -.05em 0 #ff2bd6, .05em 0 #00e5ff, 0 0 40px #ff2b2b, 0 0 90px #ff2b2b; }
+.p3-ecran.voit .p3-titre{ transform: none; opacity: 1; transition: transform .45s cubic-bezier(.2,1.5,.4,1), opacity .2s; animation: xj-titre-glitch 1.6s steps(1) .5s infinite; }
+.p3-sous{ margin: 0; font: italic 600 clamp(1.1rem, 2.6vw, 1.7rem) Georgia, serif; color: #ffd0d0; opacity: 0; }
+.p3-ecran.voit .p3-sous{ opacity: 1; transition: opacity .5s .6s; }
+.p3-pv{ display: grid; justify-items: center; font-family: ui-monospace, Consolas, monospace; color: #c9ffd8; opacity: 0; }
+.p3-ecran.voit .p3-pv{ opacity: 1; transition: opacity .4s 1s; }
+.p3-pv span{ font-size: .95rem; letter-spacing: .2em; text-transform: uppercase; }
+.p3-pv b{ font-size: clamp(3rem, 9vw, 6rem); line-height: 1; color: #39ff6a; text-shadow: 0 0 24px #39ff6a; }
+.p3-ecran.plein .p3-pv b{ animation: bris-pv .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes bris-pv{ from{ transform: scale(1.6); color: #fff; } }
+#plateau.xelor-p3 #table{ box-shadow: inset 0 0 140px #ff2b2b44, inset 0 0 40px #ff2bd633; }
+#plateau.xelor-p3::before{ background: repeating-linear-gradient(0deg, #ff2b2b0d 0 2px, transparent 2px 5px); }
+#plateau.xelor-p3 .p2-pluie i{ color: #ff4b4b; text-shadow: 0 0 8px #ff2b2b; }
+html.reduit .fin-duel.bris-fin.colere .fin-boite, html.reduit .p3-titre{ animation: none !important; }
+.xj-ctrlz{ display: grid; justify-items: center; gap: 2vh; }
+.xj-tombe{ position: relative; width: clamp(120px, 15vw, 180px); aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; border: 2px solid #8a8a92; filter: grayscale(1) brightness(.35); }
+.xj-tombe img{ width: 100%; height: 100%; object-fit: cover; }
+.xj-tombe b{ position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 700 .8rem system-ui; color: #fff; text-shadow: 0 1px 3px #000; }
+.xj-ecran.joue .xj-tombe{ animation: xj-releve 1.8s steps(14) forwards; }
+@keyframes xj-releve{ 0%{ transform: translateY(40px) rotate(8deg); filter: grayscale(1) brightness(.35); } 40%{ transform: translateY(-6px) rotate(-3deg); filter: grayscale(1) brightness(.6) blur(1px); }
+  70%{ transform: translateY(10px); } 100%{ transform: none; filter: hue-rotate(90deg) saturate(2) drop-shadow(0 0 14px #39ff6a); border-color: #39ff6a; } }
+.xj-rembobine{ font: 800 clamp(1rem, 2.4vw, 1.5rem) ui-monospace, Consolas, monospace; color: #fff; letter-spacing: .2em; animation: xj-clign .5s steps(1) infinite; }

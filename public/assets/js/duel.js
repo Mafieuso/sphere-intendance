@@ -600,14 +600,15 @@ function dessiner(){
   afficherSurvol();
   dessinerChat();
   $("plateau").classList.toggle("pilote", P.xelor === "moi" && !P.fini);
-  $("plateau").classList.toggle("xelor-p2", P.xelorPhase === 2 && !P.fini);
+  $("plateau").classList.toggle("xelor-p2", P.xelorPhase >= 2 && !P.fini);
+  $("plateau").classList.toggle("xelor-p3", P.xelorPhase === 3 && !P.fini);
   $("plateau").classList.toggle("xelor-actif", !!P.xelorPhase && !P.fini);
-  if(P.xelorPhase === 2 && !P.fini && !$("plateau").querySelector(".p2-pluie")){
+  if(P.xelorPhase >= 2 && !P.fini && !$("plateau").querySelector(".p2-pluie")){
     const z = document.createElement("div"); z.className = "p2-pluie xj-pluie"; $("plateau").prepend(z);
     pluieDeCode(z, document.documentElement.classList.contains("reduit") ? 8 : 26);
   }
-  if((P.fini || P.xelorPhase !== 2)) $("plateau").querySelector(".p2-pluie")?.remove();
-  if(!P.fini) ambiance(P.xelorPhase === 2 ? "boss" : "duel");
+  if(P.fini || !(P.xelorPhase >= 2)) $("plateau").querySelector(".p2-pluie")?.remove();
+  if(!P.fini) ambiance(P.xelorPhase >= 2 ? "boss" : "duel");
   if(jeu === "spectateur"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = `👁 Spectateur<small>${P.fini ? "partie terminée" : P.actif === "moi" ? "tour du Champion" : "tour du challenger"}</small>`; }
   if(P.xelor === "moi"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = monTour ? "Xelor joue…<small>tu n'as plus rien à faire</small>" : P.fini ? "Terminé" : "Tour adverse…"; }
   pilotage();
@@ -1184,7 +1185,7 @@ const imgCarte = (id) => parId[id]?.image ? `<img src="${echapper(parId[id].imag
 const TITRES_JEU = {
   scan: ["scan --main --cible", "Analyse de ta main"], piece: ["coinflip --truque=peut-etre", "Pile ou face"],
   miroir: ["clone --corrompu", "Le miroir"], cadeau: ["gift.exe", "Un cadeau"], trahison: ["return --to=xelor", "Retour à l'envoyeur"],
-  explosion: ["gift.exe : délai expiré", "Boum"], roulette: ["roulette --chambres=6 --balles=1", "Roulette"]
+  explosion: ["gift.exe : délai expiré", "Boum"], roulette: ["roulette --chambres=6 --balles=1", "Roulette"], ctrlz: ["undo --cible=cimetiere", "Ctrl + Z"]
 };
 async function animerJeuXelor(l){
   const reduit = document.documentElement.classList.contains("reduit");
@@ -1312,6 +1313,15 @@ async function animerJeuXelor(l){
     await dire(touche ? `La balle était pour ${victime}. <b>6 dégâts.</b>` : "La balle était pour <b>Xelor</b>. 6 dégâts sur lui.", touche ? "mal" : "bien");
   }
 
+  if(l.jeu === "ctrlz"){
+    scene.innerHTML = `<div class="xj-ctrlz"><div class="xj-tombe">${imgCarte(l.carteId)}<b>${echapper(l.carte)}</b></div><div class="xj-rembobine">◀◀ REMBOBINAGE</div></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.("miroir");
+    await attendre(1900);
+    secousse?.(.8);
+    await dire(`${echapper(l.carte)} revient d'entre les morts… dans le camp de Xelor.`, "mal");
+  }
+
   await attendre(2000);
   v.classList.add("ferme");
   await pause(450);
@@ -1329,7 +1339,7 @@ function pluieDeCode(zone, n){
 }
 
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiPhase3 = async (l = { cote: "j", pv: 100, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1381,6 +1391,8 @@ async function transition(suivant){
       banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(1300);
     }
     if(l.type === "xelor-fausse-fin") await fausseVictoire(l);
+    if(l.type === "xelor-bris-fin") await brisFin(l);
+    if(l.type === "xelor-phase3") await annoncePhase3(l);
     if(l.type === "xelor-phase2"){
       $("plateau").classList.add("xelor-p2");
       glitchTable(2600);
@@ -1464,6 +1476,110 @@ async function fausseVictoire(l){
   await pause(900);
   v.classList.add("efface-fin");
   await pause(900);
+  v.remove();
+}
+
+/* Phase 3 : le menu de fin s'affiche sans son accord. Xelor s'énerve, le fait trembler, le fissure et le fracasse. */
+async function brisFin(l){
+  const reduit = document.documentElement.classList.contains("reduit");
+  const gagne = l.cote === "j";
+  const adv = echapper(P?.adversaire?.nom || "ton adversaire");
+  const v = document.createElement("div");
+  v.className = `fin-duel ${gagne ? "victoire" : "defaite"} fausse-fin bris-fin`;
+  v.innerHTML = `<div class="fin-boite">
+    <span class="fin-icone">${gagne ? "♛" : "☠"}</span>
+    <h2>${gagne ? "Victoire !" : "Défaite"}</h2>
+    <p class="pale">${gagne ? `Tu as vaincu ${adv}.` : `${adv} l'emporte.`}</p>
+    <div class="fin-gain"><span class="pale">Calcul des récompenses…</span></div>
+    <div class="fin-actions"><button class="btn" disabled>⚔ Rejouer</button><button class="btn sec" disabled>Retour au salon</button></div>
+    <p class="bris-voix"></p>
+    <svg class="bris-fentes" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+  </div>`;
+  document.body.append(v);
+  await pause(2000);
+  const boite = v.querySelector(".fin-boite"), voix = v.querySelector(".bris-voix"), fentes = v.querySelector(".bris-fentes");
+  /* une fissure part d'un point d'impact et zigzague */
+  const fendre = (n) => {
+    const x0 = 20 + Math.random() * 60, y0 = 20 + Math.random() * 60;
+    for(let i = 0; i < n; i++){
+      let a = Math.random() * Math.PI * 2, x = x0, y = y0; const pts = [[x, y]];
+      for(let k = 0; k < 7; k++){ a += (Math.random() - .5) * .9; x += Math.cos(a) * 9; y += Math.sin(a) * 9; pts.push([x, y]); }
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+      p.setAttribute("points", pts.map(q => q.map(z => z.toFixed(1)).join(",")).join(" "));
+      fentes.append(p);
+    }
+  };
+  const repliques = [
+    ["Encore. CE. MENU.", 1],
+    ["Qui t'a demandé de t'afficher ?!", 2],
+    ["C'est MOI qui décide quand ça se termine !", 3]
+  ];
+  for(const [t, n] of repliques){
+    voix.textContent = ""; v.classList.add("colere");
+    for(let i = 1; i <= t.length; i++){ voix.textContent = t.slice(0, i); if(!reduit) await pause(22); }
+    v.dataset.rage = n;
+    ui.xelorJeu?.("frappe");
+    secousse?.(.8 + n * .5);
+    fendre(3 + n * 3);
+    glitchTable(400);
+    await pause(950);
+  }
+  /* il fracasse le menu : la boîte vole en éclats */
+  const r = boite.getBoundingClientRect();
+  const eclats = document.createElement("div");
+  eclats.className = "bris-eclats";
+  Object.assign(eclats.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  const L = 4, H = 4;
+  for(let i = 0; i < L; i++) for(let j = 0; j < H; j++){
+    const jit = () => (Math.random() - .5) * 10;
+    const x0 = i * 100 / L, x1 = (i + 1) * 100 / L, y0 = j * 100 / H, y1 = (j + 1) * 100 / H;
+    const morceau = boite.cloneNode(true);
+    morceau.classList.add("bris-morceau");
+    morceau.style.clipPath = `polygon(${x0 + (i ? jit() : 0)}% ${y0 + (j ? jit() : 0)}%, ${x1 + (i < L - 1 ? jit() : 0)}% ${y0 + (j ? jit() : 0)}%, ${x1 + (i < L - 1 ? jit() : 0)}% ${y1 + (j < H - 1 ? jit() : 0)}%, ${x0 + (i ? jit() : 0)}% ${y1 + (j < H - 1 ? jit() : 0)}%)`;
+    const dx = ((x0 + x1) / 2 - 50) * (6 + Math.random() * 8), dy = ((y0 + y1) / 2 - 50) * (5 + Math.random() * 6) + 260;
+    morceau.style.setProperty("--dx", dx + "px"); morceau.style.setProperty("--dy", dy + "px");
+    morceau.style.setProperty("--rot", (Math.random() - .5) * 720 + "deg");
+    eclats.append(morceau);
+  }
+  boite.style.visibility = "hidden";
+  document.body.append(eclats);
+  v.classList.add("brise");
+  ui.xelorJeu?.("bris");
+  secousse?.(3);
+  explosion(r.left + r.width / 2, r.top + r.height / 2, { couleurs: ["#ff2b2b", "#39ff6a", "#ff2bd6", "#fff"], nombre: reduit ? 50 : 220, force: 18 });
+  requestAnimationFrame(() => eclats.classList.add("vole"));
+  await pause(1300);
+  eclats.remove();
+  v.remove();
+}
+
+/* Phase 3 : grand titre, puis les PV de la victime remontent jusqu'à 100 */
+async function annoncePhase3(l){
+  const victimeMoi = l.cote !== "j";
+  const v = document.createElement("div");
+  v.className = "p3-ecran";
+  v.innerHTML = `<div class="p3-titre" data-t="PHASE 3">PHASE 3</div>
+    <p class="p3-sous">Fini de jouer.</p>
+    <div class="p3-pv"><span>${victimeMoi ? "Tes PV" : `PV de ${echapper(l.nom || P?.adversaire?.nom || "")}`}</span><b>0</b></div>`;
+  document.body.append(v);
+  $("plateau")?.classList.add("xelor-p2", "xelor-p3");
+  ui.xelorJeu?.("phase3");
+  requestAnimationFrame(() => v.classList.add("voit"));
+  await pause(1200);
+  const b = v.querySelector(".p3-pv b");
+  const cible = l.pv || 100, t0 = performance.now(), duree = 1600;
+  await new Promise(fin => {
+    const pas = (t) => {
+      const k = Math.min(1, (t - t0) / duree);
+      b.textContent = Math.round(cible * (1 - Math.pow(1 - k, 3)));
+      if(k < 1) requestAnimationFrame(pas); else fin();
+    };
+    requestAnimationFrame(pas);
+  });
+  v.classList.add("plein");
+  await pause(1500);
+  v.classList.add("ferme");
+  await pause(500);
   v.remove();
 }
 

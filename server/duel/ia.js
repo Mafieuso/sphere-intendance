@@ -127,7 +127,7 @@ export function jouerTourIA(e, cote = "ia", { apres = () => {} } = {}){
 export function tourXelor(e, cote, { apres = () => {} } = {}){
   if(!e.autopilote?.[cote] || e.actif !== cote || e.fini) return { erreur: "Xelor ne contrôle pas ce tour." };
   const niveau = e.niveau;
-  e.pilotage = true; e.niveau = "chevalier";
+  e.pilotage = true; e.niveau = e.xelorPhase?.[cote] === 3 ? "souverain" : "chevalier";
   try{
     const r = preludeXelor(e, cote);
     apres();

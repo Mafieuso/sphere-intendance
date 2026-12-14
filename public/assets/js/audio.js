@@ -237,6 +237,9 @@ export const ui = {
     if(quoi === "cadeau"){ [784, 988, 1175, 1568].forEach((f, i) => ton(f, i * .12, .3, { type: "triangle", vol: .05 })); ton(1568, .6, .6, { type: "sine", vol: .04, glisse: 1480 }); souffle(.3, { vol: .08, filtre: 2500, debut: 1.5 }); }
     if(quoi === "barillet"){ for(let i = 0; i < 14; i++) ton(2200, i * (.03 + i * .006), .02, { type: "square", vol: .05 }); ton(160, 1.1, .12, { type: "square", vol: .08 }); }
     if(quoi === "clic"){ ton(2600, 0, .03, { type: "square", vol: .09 }); ton(900, .02, .05, { type: "square", vol: .05 }); }
+    if(quoi === "frappe"){ souffle(.25, { vol: .35, filtre: 500, q: .6 }); ton(70, 0, .35, { type: "sine", vol: .25, glisse: 40 }); ton(1900, .02, .12, { type: "square", vol: .04, glisse: 900 }); }
+    if(quoi === "bris"){ souffle(1.2, { vol: .4, filtre: 6000, q: .4 }); souffle(.6, { vol: .3, filtre: 2500, debut: .05 }); for(let i = 0; i < 12; i++) ton(2400 + Math.random() * 3000, .05 + i * .05, .15, { type: "triangle", vol: .04 }); ton(55, 0, 1, { type: "sine", vol: .3, glisse: 28 }); }
+    if(quoi === "phase3"){ [110, 104, 98, 82].forEach((f, i) => ton(f, i * .28, .9, { type: "sawtooth", vol: .08 })); souffle(1.6, { vol: .12, filtre: 220, q: .5 }); ton(41, 1.1, 1.6, { type: "sine", vol: .3 }); }
     if(quoi === "bang"){ souffle(.9, { vol: .45, filtre: 900, q: .5 }); souffle(.15, { vol: .4, filtre: 4000 }); ton(90, 0, .8, { type: "sine", vol: .3, glisse: 30 }); }
   },
   secret(id){
