@@ -3640,8 +3640,8 @@ main.page{ animation-duration: .45s; }
 
 /* onde lumineuse au clic */
 .onglets button, .puce{ position: relative; overflow: hidden; }
-.onde{ position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff6 0, #ffe6a833 40%, transparent 70%); scale: 0; animation: onde .55s ease-out forwards; }
-@keyframes onde{ to{ scale: 1; opacity: 0; } }
+.onde-clic{ position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff6 0, #ffe6a833 40%, transparent 70%); scale: 0; animation: onde-clic .55s ease-out forwards; }
+@keyframes onde-clic{ to{ scale: 1; opacity: 0; } }
 
 /* images en fondu */
 img.img-attend{ opacity: 0; }
@@ -3673,7 +3673,7 @@ input:focus, select:focus, textarea:focus{ box-shadow: 0 0 0 3px #d8b25a2e; }
 .panneau{ transition: border-color .3s, box-shadow .3s; }
 
 html.reduit #barre-chargement{ animation: none; scale: .9 1; }
-html.reduit .onde{ display: none; }
+html.reduit .onde-clic{ display: none; }
 
 /* =================== PERFORMANCE =================== */
 /* étincelles invisibles (opacité 0) : on ne les anime pas pour rien */
@@ -3689,3 +3689,11 @@ html.reduit .onde{ display: none; }
 .grille-cartes .carte:not(:hover) .vide::after, .grille-cartes .carte:not(:hover) .c-nom, .grille-cartes .carte.avec-cadre:not(:hover),
 #recap .carte:not(:hover) .c-aura::after, #recap .carte:not(:hover) .c-aura, #recap .carte:not(:hover) .c-fx, #recap .carte:not(:hover) .c-fx::after,
 #recap .carte:not(:hover) .c-fx-art, #recap .carte:not(:hover) .c-fin-tag, #recap .carte:not(:hover) .c-nom{ animation-play-state: paused; }
+
+/* beaucoup de cartes à l'écran : les braises du fond s'effacent (fluide.js pose la classe).
+   Chaque braise qui bouge obligeait le navigateur à recalculer les reflets de toutes les cartes posées dessus. */
+#braises{ transition: opacity .6s; }
+html.beaucoup-cartes #braises{ opacity: 0; }
+/* dans les grilles, les étincelles des cartes n'apparaissent qu'au survol, et la lueur ne « respire » plus */
+.grille-cartes .carte:not(:hover) .c-aura::after, #recap .carte:not(:hover) .c-aura::after, .vitrine .carte:not(:hover) .c-aura::after{ display: none; }
+.grille-cartes .carte:not(:hover) .c-aura::before, #recap .carte:not(:hover) .c-aura::before, .vitrine .carte:not(:hover) .c-aura::before{ animation: none; opacity: .85; }

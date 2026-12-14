@@ -81,7 +81,7 @@ document.addEventListener("pointerdown", (e) => {
   if(!b || b.disabled || reduit()) return;
   const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
   const o = document.createElement("span");
-  o.className = "onde";
+  o.className = "onde-clic";
   o.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
   b.append(o);
   o.addEventListener("animationend", () => o.remove(), { once: true });
@@ -101,3 +101,23 @@ const suivreCartes = (racine) => {
 suivreCartes(document.body);
 new MutationObserver((muts) => { for(const m of muts) for(const n of m.addedNodes) if(n.nodeType === 1) suivreCartes(n); })
   .observe(document.body, { childList: true, subtree: true });
+
+/* ---------- beaucoup de cartes à l'écran : on calme le fond ---------- */
+const visibles = new Set();
+const SEUIL = 6;
+const compteur = "IntersectionObserver" in window ? new IntersectionObserver((entrees) => {
+  for(const e of entrees){ if(e.isIntersecting) visibles.add(e.target); else visibles.delete(e.target); }
+  for(const c of visibles) if(!c.isConnected) visibles.delete(c);
+  document.documentElement.classList.toggle("beaucoup-cartes", visibles.size >= SEUIL);
+}) : null;
+const compterCartes = (racine) => {
+  if(!compteur) return;
+  if(racine.classList?.contains("carte")) compteur.observe(racine);
+  racine.querySelectorAll?.(".carte").forEach(c => compteur.observe(c));
+};
+compterCartes(document.body);
+new MutationObserver((muts) => {
+  let retire = false;
+  for(const m of muts){ for(const n of m.addedNodes) if(n.nodeType === 1) compterCartes(n); if(m.removedNodes.length) retire = true; }
+  if(retire){ for(const c of visibles) if(!c.isConnected) visibles.delete(c); document.documentElement.classList.toggle("beaucoup-cartes", visibles.size >= SEUIL); }
+}).observe(document.body, { childList: true, subtree: true });

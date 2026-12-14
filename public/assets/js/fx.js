@@ -87,6 +87,9 @@ export function fondAnime(){
   let avant = 0;
   (function boucle(t){
     const dt = Math.min(3, (t - avant) / 16.67 || 1); avant = t;
+    /* beaucoup de cartes à l'écran : on ne dessine plus rien (le canvas est masqué en fondu) */
+    if(document.documentElement.classList.contains("beaucoup-cartes")){ if(!c._vide){ ctx.clearRect(0, 0, w, h); c._vide = true; } return requestAnimationFrame(boucle); }
+    c._vide = false;
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = "lighter";
     for(let i = 0; i < p.length; i++){
