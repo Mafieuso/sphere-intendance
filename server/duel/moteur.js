@@ -85,6 +85,8 @@ function rafraichirLiens(e){
   for(const cote of ["j", "ia"]){ const J = e.joueurs[cote]; for(const x of J.terrain) x.kitLien = kitLien(J, x); }
 }
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
+/* un soin plafonne à 25 PV, mais ne fait jamais baisser des PV déjà au-dessus (phase 3 de Xelor) */
+const soigner = (J, n) => { J.pv = Math.max(J.pv, Math.min(LIMITES.pv, J.pv + n)); };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
 
 /* Une finition rare rend un personnage plus fort en duel. */
@@ -211,7 +213,7 @@ function effetKit(e, cote, c, ef, quoi){
   if(ef.degatsTous && A.terrain.length){ for(const x of [...A.terrain]) infliger(e, ad, x, ef.degatsTous, { source: c, coteSource: cote }); faits.push(`${ef.degatsTous} dégât${ef.degatsTous > 1 ? "s" : ""} à chaque carte adverse`); }
   if(ef.heros){ blesserHeros(e, ad, ef.heros); faits.push(`${ef.heros} dégâts à ${A.nom}`); }
   if(ef.soinAllies){ for(const x of J.terrain) x.blessures = Math.max(0, x.blessures - ef.soinAllies); faits.push(`vos cartes récupèrent ${ef.soinAllies} 🛡`); }
-  if(ef.soinHeros && J.pv < LIMITES.pv){ J.pv = Math.min(LIMITES.pv, J.pv + ef.soinHeros); faits.push(`${J.nom} récupère ${ef.soinHeros} PV`); }
+  if(ef.soinHeros && J.pv < LIMITES.pv){ soigner(J, ef.soinHeros); faits.push(`${J.nom} récupère ${ef.soinHeros} PV`); }
   if(ef.pioche){ for(let i = 0; i < ef.pioche; i++) piocher(e, cote); faits.push(`${ef.pioche} carte${ef.pioche > 1 ? "s" : ""} piochée${ef.pioche > 1 ? "s" : ""}`); }
   if(faits.length) noter(e, `${quoi} de ${c.nom} : ${faits.join(", ")}.`, { cote, type: "effet", uid: c.uid });
 }
@@ -618,7 +620,7 @@ function frapper(e, cote, c){
   if(!t){
     blesserHeros(e, ad, force);
     noter(e, `${c.nom} frappe ${A.nom} : ${force} dégât${force > 1 ? "s" : ""}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n: force });
-    if(kit(c).volVie && force > 0){ J.pv = Math.min(LIMITES.pv, J.pv + force); noter(e, `Vol de vie : ${J.nom} récupère ${force} PV.`, { cote, type: "effet", uid: c.uid }); }
+    if(kit(c).volVie && force > 0){ soigner(J, force); noter(e, `Vol de vie : ${J.nom} récupère ${force} PV.`, { cote, type: "effet", uid: c.uid }); }
     verifierFin(e);
     return true;
   }
@@ -634,7 +636,7 @@ function frapper(e, cote, c){
   noter(e, `${c.nom} frappe ${t.nom} : ${fait} dégât${fait > 1 ? "s" : ""}.`, { cote, type: "combat", uid: c.uid, cible: t.uid, n: fait });
   const tue = defenseDe(e, ad, t) <= 0;
   if(e.autopilote?.[cote] && xelorEveille(J)){ if(tue) narguer(e, cote, "tue", { carte: t.nom.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_") }); else if(est(c, "xelor-mordriss") && Math.random() < .5) narguer(e, cote, "frappe"); }
-  if(kit(c).volVie && fait > 0 && J.pv < LIMITES.pv){ J.pv = Math.min(LIMITES.pv, J.pv + fait); noter(e, `Vol de vie : ${J.nom} récupère ${fait} PV.`, { cote, type: "effet", uid: c.uid }); }
+  if(kit(c).volVie && fait > 0 && J.pv < LIMITES.pv){ soigner(J, fait); noter(e, `Vol de vie : ${J.nom} récupère ${fait} PV.`, { cote, type: "effet", uid: c.uid }); }
   const reste = -defenseDe(e, ad, t);
   if(kit(c).percee && reste > 0){ blesserHeros(e, ad, reste); noter(e, `Percée : ${reste} dégât${reste > 1 ? "s" : ""} passent jusqu'à ${A.nom}.`, { cote, type: "frappe", uid: c.uid, cible: "heros", n: reste }); }
   if(tue && est(c, "requin-des-mers") && J.terrain.includes(c) && !e.fini){
@@ -711,7 +713,7 @@ function executerFusion(e, cote, c, { lien, partenaire }){
       break;
     case "intendance":
       toucher(t, force);
-      J.pv = Math.min(LIMITES.pv, J.pv + 5); piocher(e, cote);
+      soigner(J, 5); piocher(e, cote);
       noter(e, `Le trésor du royaume : ${J.nom} récupère 5 PV et pioche 1 carte.`, { cote, type: "effet" });
       break;
     case "culte": {
@@ -884,6 +886,7 @@ function eveilXelor(e, cote, x){
 /* Xelor joue avec toutes les cartes du jeu, pas avec un deck. */
 const POOL = { 1: ["rare", "super_rare", "epique"], 2: ["super_rare", "epique"], 3: ["epique", "legendaire"] };
 const XELOR_TOURS_P1 = 3;
+const XELOR_PV_PHASE3 = 35;
 export function armerXelor(e, cartes){
   const tout = ["j", "ia"].flatMap(k => [...e.joueurs[k].pioche, ...e.joueurs[k].main]);
   e.hacker = tout.some(c => c.rarete === "hacker");
@@ -939,7 +942,7 @@ function phase2Xelor(e, cote){
 }
 
 /* Phase 3 : sa victime est tombée, mais ce n'est pas lui qui l'a décidé. Le menu de fin s'affiche quand même :
-   il le casse, rend 100 PV à sa victime et joue enfin sérieusement. C'est là qu'il peut vraiment perdre. */
+   il le casse, rend 35 PV à sa victime et joue enfin sérieusement. C'est là qu'il peut vraiment perdre. */
 function phase3Xelor(e, cote){
   const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
   e.xelorPhase = { ...e.xelorPhase, [cote]: 3 };
@@ -948,7 +951,7 @@ function phase3Xelor(e, cote){
   parler(e, cote, "Encore. CE. MENU.");
   parler(e, cote, "Qui t'a demandé de t'afficher ? C'est MOI qui décide quand ça se termine !");
   for(const c of [...A.main, ...A.terrain]) c.cadeau = null;
-  A.pv = 100;
+  A.pv = XELOR_PV_PHASE3;
   J.pv = Math.max(J.pv, 25);
   let x = xelorEveille(J);
   if(!x){
@@ -961,7 +964,7 @@ function phase3Xelor(e, cote){
   }
   if(x){ x.attaque = x.atk = 7; x.defense = x.def = 26; x.blessures = 0; x.gel = 0; x.poison = null; }
   noter(e, "▓▒░ P̷H̴A̵S̶E̷ ̸3 ░▒▓", { cote, type: "xelor-phase3", pv: A.pv, nom: A.nom });
-  parler(e, cote, `${A.nom}, 100 PV. Je te les rends. Pas par pitié : pour que ta chute dure plus longtemps.`);
+  parler(e, cote, `${A.nom}, ${XELOR_PV_PHASE3} PV. Je te les rends. Pas par pitié : pour que ta chute dure plus longtemps.`);
   parler(e, cote, "Fini de jouer. Maintenant, je suis sérieux.");
 }
 

@@ -1339,7 +1339,7 @@ function pluieDeCode(zone, n){
 }
 
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiPhase3 = async (l = { cote: "j", pv: 100, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1571,7 +1571,7 @@ async function annoncePhase3(l){
   requestAnimationFrame(() => v.classList.add("voit"));
   await pause(1200);
   const b = v.querySelector(".p3-pv b");
-  const cible = l.pv || 100, t0 = performance.now(), duree = 1600;
+  const cible = l.pv || 35, t0 = performance.now(), duree = 1600;
   await new Promise(fin => {
     const pas = (t) => {
       const k = Math.min(1, (t - t0) / duree);
