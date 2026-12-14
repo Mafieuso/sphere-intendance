@@ -3625,3 +3625,52 @@ html.reduit .hj-fleur, html.reduit .hc-jeu b{ animation: none; }
 .hj-ecran.j1 .hj-perso{ opacity: .4; filter: brightness(.6) drop-shadow(0 0 3vmin #3a8bff88); transition: opacity .5s, filter .5s, translate .8s; }
 .hj-scene, .hj-issue, .hj-titre{ z-index: 2; }
 .hj-issue small{ justify-self: center; padding: .6vmin 1.6vmin; border-radius: .8vmin; background: #05041acc; }
+
+/* =================== FLUIDITÉ =================== */
+/* entrée de page plus vive (le fondu natif entre pages bloque le chargement dans le cadre du site : pas utilisé) */
+main.page{ animation-duration: .45s; }
+.nav.provisoire{ pointer-events: auto; }
+.nav.provisoire .menu-deroulant{ display: none; }
+
+/* barre dorée pendant le chargement d'une page */
+#barre-chargement{ position: fixed; top: 0; left: 0; height: 3px; width: 100%; z-index: 9999; pointer-events: none; transform-origin: 0 50%; scale: 0 1; opacity: 0;
+  background: linear-gradient(90deg, #a9802a, #ffe6a8, #d8b25a); box-shadow: 0 0 10px #d8b25a, 0 0 2px #fff; }
+#barre-chargement.part{ opacity: 1; animation: barre-part 2.4s cubic-bezier(.1,.7,.3,1) forwards; }
+@keyframes barre-part{ 0%{ scale: 0 1; } 30%{ scale: .55 1; } 100%{ scale: .92 1; } }
+
+/* onde lumineuse au clic */
+.onglets button, .puce{ position: relative; overflow: hidden; }
+.onde{ position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff6 0, #ffe6a833 40%, transparent 70%); scale: 0; animation: onde .55s ease-out forwards; }
+@keyframes onde{ to{ scale: 1; opacity: 0; } }
+
+/* images en fondu */
+img.img-attend{ opacity: 0; }
+main img{ transition: opacity .35s ease; }
+
+/* onglets, liens du menu, menus : tout glisse au lieu de sauter */
+.onglets button{ transition: color .2s, background .2s, border-color .2s, translate .2s, box-shadow .2s; }
+.onglets button:hover{ translate: 0 -1px; color: var(--texte); border-color: #d8b25a55; }
+.onglets button.actif{ box-shadow: 0 0 14px #d8b25a33, inset 0 -2px 0 var(--or); }
+.nav .liens a{ position: relative; transition: background .2s, color .2s; }
+.nav .liens a .ic{ transition: translate .25s cubic-bezier(.3,1.6,.5,1), rotate .25s; }
+.nav .liens a:hover .ic{ translate: 0 -2px; rotate: -6deg; }
+.menu-compte.ouvert .menu-deroulant > *{ animation: menu-item .28s cubic-bezier(.2,.8,.2,1) backwards; }
+.menu-compte.ouvert .menu-deroulant > :nth-child(2){ animation-delay: .03s; } .menu-compte.ouvert .menu-deroulant > :nth-child(3){ animation-delay: .06s; }
+.menu-compte.ouvert .menu-deroulant > :nth-child(4){ animation-delay: .09s; } .menu-compte.ouvert .menu-deroulant > :nth-child(n+5){ animation-delay: .12s; }
+@keyframes menu-item{ from{ opacity: 0; translate: 8px 0; } }
+.menu-deroulant a, .menu-deroulant button{ transition: background .15s, color .15s, padding-left .2s; }
+.menu-deroulant a:hover, .menu-deroulant button:hover{ padding-left: 16px; }
+#toast{ transition: transform .45s cubic-bezier(.3,1.5,.5,1), opacity .3s; }
+
+/* un onglet qui s'affiche glisse doucement */
+[data-p]:not(.cache), [id^="o-"]:not(.cache){ animation: volet-entre .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes volet-entre{ from{ opacity: 0; translate: 0 8px; } }
+
+/* liens et champs : retours visuels doux */
+a, button, input, select, textarea{ -webkit-tap-highlight-color: transparent; }
+input, select, textarea{ transition: border-color .2s, box-shadow .2s, background .2s; }
+input:focus, select:focus, textarea:focus{ box-shadow: 0 0 0 3px #d8b25a2e; }
+.panneau{ transition: border-color .3s, box-shadow .3s; }
+
+html.reduit #barre-chargement{ animation: none; scale: .9 1; }
+html.reduit .onde{ display: none; }

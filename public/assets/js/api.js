@@ -37,8 +37,19 @@ if(DANS_COQUILLE){
   }, true);
 }
 
+/* Fluidité : la barre de menu de la page précédente s'affiche tout de suite, en attendant la vraie
+   (qui demande au serveur qui est connecté). Plus de page qui saute quand le menu arrive. */
+const CLE_NAV = "grimoiresNav";
+if(!COQUILLE){
+  import("./fluide.js");
+  addEventListener("pagehide", () => { try{
+    const n = document.querySelector(".nav:not(.provisoire)");
+    if(n) sessionStorage.setItem(CLE_NAV, n.outerHTML); else if(!localStorage.getItem(CLE)) sessionStorage.removeItem(CLE_NAV);
+  }catch{} });
+}
+
 export const jeton = () => localStorage.getItem(CLE);
-export const deconnecter = () => { localStorage.removeItem(CLE); location.href = "/"; };
+export const deconnecter = () => { localStorage.removeItem(CLE); try{ sessionStorage.removeItem(CLE_NAV); }catch{} location.href = "/"; };
 export const enregistrerJeton = (t) => localStorage.setItem(CLE, t);
 
 export async function api(chemin, { methode = "GET", corps } = {}){
@@ -183,7 +194,9 @@ export async function initPage({ actif, exige } = {}){
            </div>`
         : `<a class="btn petit btn-steam" href="/auth/steam"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.96 9.06l5.36 2.22a2.83 2.83 0 0 1 1.6-.5l2.4-3.47v-.05a3.79 3.79 0 1 1 3.79 3.79h-.09l-3.420 2.44a2.84 2.84 0 0 1-5.62.6L2.3 14.5A10 10 0 1 0 12 2Zm-4.7 15.17-1.23-.51a2.13 2.13 0 1 0 1.16-2.9l1.27.53a1.570 1.570 0 1 1-1.2 2.88Zm9.13-6.53a2.52 2.52 0 1 0-2.52-2.52 2.52 2.52 0 0 0 2.52 2.52Z"/></svg>Connexion Steam</a>`}</div>
     </div>`;
-  document.body.prepend(nav);
+  const provisoire = document.querySelector(".nav.provisoire");
+  if(provisoire){ nav.classList.add(...[...provisoire.classList].filter(c => ["serre", "icones"].includes(c))); provisoire.replaceWith(nav); }
+  else document.body.prepend(nav);
   nav.querySelector("#deco")?.addEventListener("click", deconnecter);
   if(moi) obtenirChampion().then(ch => { if(ch?.steamId === moi.steamId) nav.querySelector(".avatar-bouton")?.classList.add("est-champion"); });
   nav.querySelector(".burger").addEventListener("click", () => nav.classList.toggle("ouvert"));
