@@ -980,7 +980,7 @@ const FX_FUSION = {
   lave:    { c2: "#ff3b00", glyphes: ["▲", "✹", "◆"], sens: "monte",  impact: "flammes" }
 };
 /* Les démons se détestent entre eux ; seul Mal'Zahareth les tient tous. */
-const FUSIONS_RIVALES = new Set(["superieurs", "intermediaires"]);
+const FUSIONS_RIVALES = new Set(["superieurs", "intermediaires", "intendance"]);
 const FUSIONS_MAITRE = new Set(["gouffres"]);
 async function animerFusion(l){
   const reduit = document.documentElement.classList.contains("reduit");
