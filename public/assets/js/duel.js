@@ -980,6 +980,10 @@ async function animerFusion(l){
   const carteHtml = (id, nom, cls) => { const c = parId[id] || {};
     return `<div class="fz-carte ${cls}"><div class="fz-art">${c.image ? `<img src="${echapper(c.image)}" alt=""${styleCadrage(c.cadrage)}>` : `<span>${fac(c.faction).embleme}</span>`}</div><b>${echapper(nom || c.nom || "")}</b></div>`; };
   const [r1, r2] = l.repliques || [];
+  /* la carte combinée de la fusion (illustration à deux), préchargée pendant le dialogue */
+  let combo = false;
+  const imgCombo = l.fusion ? Object.assign(new Image(), { src: `/assets/img/fusions/${l.fusion}.webp` }) : null;
+  if(imgCombo) imgCombo.onload = () => { combo = true; };
   const v = document.createElement("div");
   v.className = `fz-ecran fx-${l.effet || "lumiere"} ${l.cote === "j" ? "f-moi" : "f-adv"}`;
   v.style.setProperty("--lc", lc); v.style.setProperty("--lc2", fx.c2);
@@ -988,8 +992,9 @@ async function animerFusion(l){
     ${carteHtml(l.ids?.[0], r1?.nom, "g")}${carteHtml(l.ids?.[1], r2?.nom, "d")}
     ${l.troisieme ? carteHtml(l.troisieme.id, l.troisieme.nom, "h") : ""}
     <div class="fz-bulle g"></div><div class="fz-bulle d"></div>${l.troisieme ? '<div class="fz-bulle h"></div>' : ""}
+    ${imgCombo ? `<div class="fz-combo"><img src="${imgCombo.src}" alt=""><i class="fz-reflet"></i></div>` : ""}
     <div class="fz-impact ${fx.impact}"></div><div class="fz-onde"></div><div class="fz-onde o2"></div><div class="fz-onde o3"></div><div class="fz-flash"></div>
-    <div class="fz-titre"><b>${echapper(l.nom || "").split("").map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : ch}</span>`).join("")}</b>${l.n ? `<em>${l.n} ⚔</em>` : ""}</div>
+    <div class="fz-titre"><b>${[...(l.nom || "")].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : echapper(ch)}</span>`).join("")}</b>${l.n ? `<em>${l.n} ⚔</em>` : ""}</div>
     <div class="fz-passer">Clique pour accélérer</div>`;
   v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
   document.body.append(v);
@@ -1024,14 +1029,15 @@ async function animerFusion(l){
   /* 3. charge */
   v.classList.add("charge");
   await attendre(650);
-  /* 4. impact */
+  /* 4. impact : les cartes se fondent en une seule carte combinée */
+  if(combo || imgCombo?.complete && imgCombo.naturalWidth) v.classList.add("avec-combo");
   v.classList.add("impact");
   const [x, y] = [innerWidth / 2, innerHeight * .46];
   explosion(x, y, { couleurs: [lc, fx.c2, "#ffffff", lc], nombre: reduit ? 60 : 170, force: 16, taille: 3.5 });
   setTimeout(() => explosion(x, y, { couleurs: [fx.c2, lc, "#ffffff"], nombre: reduit ? 30 : 90, force: 10 }), 220);
   secousse?.(1.6);
   ui.coup?.();
-  await attendre(1900);
+  await attendre(v.classList.contains("avec-combo") ? 2700 : 1900);
   v.classList.add("sort");
   await pause(450);
   v.remove();
@@ -1043,7 +1049,7 @@ async function animerFusion(l){
 function apercuFusion(L){
   /* la version du personnage qui a une illustration */
   const [a, b, c] = L.fusion.repliques.map(r => ({ ...r, id: r.ids.find(id => parId[id]?.image) || r.ids[0] }));
-  return animerFusion({ cote: "j", nom: L.fusion.nom, couleur: L.couleur, effet: L.fusion.effet, ids: [a.id, b.id],
+  return animerFusion({ cote: "j", fusion: L.id, nom: L.fusion.nom, couleur: L.couleur, effet: L.fusion.effet, ids: [a.id, b.id],
     repliques: [a, b], troisieme: c || null, apercu: true });
 }
 
