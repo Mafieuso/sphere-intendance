@@ -63,12 +63,12 @@ export const LIENS = [
     fusion: { nom: "Fosse du Fossoyeur", recharge: null, effet: "tombe",
       texte: "Ils frappent ensemble (attaques additionnées) ; si la carte frappée survit avec 4 🛡 ou moins, Xonnoth l'enterre : elle est bannie. Une fois par partie.",
       repliques: { voxaris: "Xonnoth, creuse une tombe de plus.", xonnoth: "Elle est déjà prête, Majesté." } } },
-  { id: "couronne", nom: "La Couronne de Clover", faction: "clover", couleur: "#fff1b0", membres: ["charles", "lancelot"],
-    texte: "Le roi et son chevalier : Lancelot gagne +2 ⚔.",
-    bonus: { lancelot: { atk: 2 } },
-    fusion: { nom: "Charge royale", recharge: null, effet: "lumiere",
-      texte: "Le roi charge avec son chevalier (attaques additionnées, les dégâts en trop passent au joueur adverse), puis toutes vos cartes Clover retrouvent leur défense. Une fois par partie.",
-      repliques: { charles: "Lancelot ! Pour la Couronne !", lancelot: "Ma lame est la vôtre, mon roi !" } } },
+  { id: "couronne", nom: "La Couronne de Clover", faction: "clover", couleur: "#fff1b0", membres: ["charles", "rosalie"],
+    texte: "Le roi et son intendante gèrent ensemble le royaume et ses dépenses : Charles gagne +1 ⚔ et +1 🛡, Rosalie +1 🛡.",
+    bonus: { charles: { atk: 1, def: 1 }, rosalie: { def: 1 } },
+    fusion: { nom: "Décret du Trésor", recharge: null, effet: "lumiere",
+      texte: "Le roi décrète, l'intendante finance : ils frappent ensemble (attaques additionnées, les dégâts en trop passent au joueur adverse), puis le trésor remet sur pied toutes vos cartes Clover, qui retrouvent leur défense. Une fois par partie.",
+      repliques: { charles: "Rosalie, ouvre les caisses. Cette guerre, le royaume la paiera jusqu'au dernier sou.", rosalie: "Les comptes sont prêts, Majesté. Chaque pièce dépensée frappera juste." } } },
   { id: "conseil", nom: "Le Conseil de l'Empereur", faction: "clover", couleur: "#9fd8ff", membres: ["rowan", "illyasviel"],
     texte: "Les deux conseillers : Rowan gagne +2 ⚔ et Illyasviel gagne épines 2 (2 dégâts à qui la frappe).",
     bonus: { rowan: { atk: 2 } }, kit: { illyasviel: { epines: 2 } },
@@ -82,11 +82,11 @@ export const LIENS = [
       texte: "Ils frappent ensemble (attaques additionnées), puis toutes vos cartes Clover gagnent +1 ⚔ pour toute la partie. Une fois par partie.",
       repliques: { novice: "Je suis prêt ! Enfin… je crois !", chevalierMage: "Tiens ta position. On frappe ensemble.", jester: "Chevaliers Mages ! En formation !" } } },
   { id: "intendance", nom: "L'Intendance du royaume", faction: "clover", couleur: "#e9c46a", membres: ["rosalie", "jester"],
-    texte: "L'intendante et le Grand Chevalier Mage : Jester gagne +1 🛡 et Rosalie +1 ⚔.",
+    texte: "L'intendante et le Grand Chevalier Mage se détestent, mais servent le même royaume : Jester gagne +1 🛡 et Rosalie +1 ⚔.",
     bonus: { rosalie: { atk: 1 }, jester: { def: 1 } },
     fusion: { nom: "Trésor du royaume", recharge: 4, effet: "or",
       texte: "Ils frappent ensemble (attaques additionnées), puis votre joueur récupère 5 PV et vous piochez 1 carte. Se recharge en 4 tours.",
-      repliques: { rosalie: "Jester, les comptes du royaume ont besoin d'un coup de main.", jester: "Compris. Je m'occupe de leur facture." } } },
+      repliques: { rosalie: "Tu coûtes plus cher au royaume que tu ne lui rapportes, Jester. Frappe, pour une fois que tu sers à quelque chose.", jester: "Garde tes leçons pour tes registres, Rosalie. Et ne te mets plus jamais dans mes pattes." } } },
   { id: "renegats", nom: "Les Renégats", faction: "spade", couleur: "#c0392b", membres: ["asdrael", "dechu"],
     texte: "Deux traîtres à Clover : Asdrael et le Chevalier déchu gagnent chacun +2 ⚔.",
     bonus: { asdrael: { atk: 2 }, dechu: { atk: 2 } },
@@ -175,16 +175,18 @@ export function fusionDe(J, c, tour){
   if(!c || c.rang !== 0 || c.glitch) return null;
   const f = famille(c.id);
   if(!f) return null;
+  /* une carte peut appartenir à plusieurs liens (Rosalie : Couronne et Intendance) : on préfère une fusion prête */
+  const possibles = [];
   for(const L of LIENS){
     if(!L.fusion || !L.membres.includes(f)) continue;
     const partenaire = J.terrain.find(x => x !== c && !x.glitch && x.ligne === c.ligne && x.rang > 0 && L.membres.includes(famille(x.id)) && famille(x.id) !== f);
     if(!partenaire) continue;
     const dernier = J.fusions?.[L.id];
     const prete = dernier == null || (L.fusion.recharge != null && tour - dernier >= L.fusion.recharge * 2);
-    return { lien: L, partenaire, prete, utilisee: !prete && L.fusion.recharge == null,
-      dans: prete || L.fusion.recharge == null ? 0 : Math.ceil((L.fusion.recharge * 2 - (tour - dernier)) / 2) };
+    possibles.push({ lien: L, partenaire, prete, utilisee: !prete && L.fusion.recharge == null,
+      dans: prete || L.fusion.recharge == null ? 0 : Math.ceil((L.fusion.recharge * 2 - (tour - dernier)) / 2) });
   }
-  return null;
+  return possibles.find(p => p.prete) || possibles.find(p => !p.utilisee) || possibles[0] || null;
 }
 
 /* Liste publique, pour le salon de duel et la page deck. */
