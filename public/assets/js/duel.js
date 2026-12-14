@@ -256,7 +256,7 @@ function montrerRegles(){
     <span class="regles-sur">Avant de commencer</span>
     <h2>Les règles du duel</h2>
     <ol class="regles-liste">
-      <li><b>♥ But :</b> fais tomber les <b>25 points de vie</b> de ${echapper(P.adversaire.nom)}.</li>
+      <li><b>♥ But :</b> fais tomber les <b>35 points de vie</b> de ${echapper(P.adversaire.nom)}.</li>
       <li><b>◆ Mana :</b> +1 cristal à chaque tour (10 au plus). Chaque carte coûte son nombre de cristaux.</li>
       <li><b>▦ La table :</b> 3 colonnes de 3 cases de ton côté. La case la plus proche du centre est le <b>front</b>.</li>
       <li><b>⚔ Les frappes :</b> à la fin de ton tour, seul le personnage au front de chaque colonne frappe. Il touche le front d'en face, ou directement l'adversaire si la colonne d'en face est vide. Un personnage frappe à partir du tour suivant sa pose.</li>
@@ -316,8 +316,8 @@ function entreeVS(p){
     !jcj && niveau?.nom ? `<span>${echapper(niveau.nom)}</span>` : ""
   ].join("");
   const [icone, enjeu] = jcj
-    ? (p.mode === "classe" ? ["♛", "Partie classée : <b>ta cote est en jeu</b>. Gagne pour grimper au classement."] : ["⚔", "Partie amicale : la victoire rapporte de la <b>poussière de grimoire</b> et de l'XP de passe."])
-    : ["✦", `Entraînement contre l'IA${niveau?.nom ? ` · <b>${echapper(niveau.nom)}</b>` : ""}. Fais tomber ses <b>25 points de vie</b>.`];
+    ? (p.mode === "classe" ? ["♛", "Partie classée : <b>ta cote est en jeu</b>. Une défaite coûte 1,5 fois ce qu’aurait rapporté la victoire, sauf face à une carte Hacker ou Dev."] : ["⚔", "Partie amicale : la victoire rapporte de la <b>poussière de grimoire</b> et de l'XP de passe."])
+    : ["✦", `Entraînement contre l'IA${niveau?.nom ? ` · <b>${echapper(niveau.nom)}</b>` : ""}. Fais tomber ses <b>35 points de vie</b>.`];
   const el = document.createElement("div");
   el.className = "ch-ecran duel-vs";
   el.style.setProperty("--cc", cc);

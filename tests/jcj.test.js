@@ -73,7 +73,7 @@ test("le classé exige son propre deck et fait bouger la cote", async () => {
   const b = banc();
   for(const id of ["C", "D"]){
     const collection = Object.fromEntries(b.cat.map(c => [`${c._id}|normale`, 2]));
-    const sansHacker = b.cat.filter(c => c.rarete !== "hacker");
+    const sansHacker = b.cat.filter(c => !["hacker", "dev"].includes(c.rarete));
     await b.col("joueurs").put({ _id: id, nom: id, collection, deck: deckAuto(sansHacker, Object.fromEntries(sansHacker.map(c => [c._id, 2]))) });
   }
   await b.col("joueurs").put({ _id: "E", nom: "E", collection: {} });
@@ -107,8 +107,25 @@ test("un joueur absent perd après trois tours dépassés", async () => {
 
 test("cote Elo et rangs", () => {
   assert.equal(nouvelleCote(1000, 1000, 1, 20), 1016);
-  assert.equal(nouvelleCote(1000, 1000, 0, 20), 984);
+  assert.equal(nouvelleCote(1000, 1000, 0, 20), 976, "une défaite coûte 1,5 fois le gain");
   assert.ok(nouvelleCote(1000, 1400, 1, 20) - 1000 > 16, "battre plus fort rapporte plus");
   assert.equal(rangDe(1000).nom, "Bronze");
   assert.equal(rangDe(1720).nom, "Légende");
+});
+
+test("face à une carte Dev, le perdant ne perd pas de points", async () => {
+  const b = banc();
+  const sans = b.cat.filter(c => !["hacker", "dev"].includes(c.rarete));
+  for(const id of ["F", "G"]){
+    const collection = Object.fromEntries(b.cat.map(c => [`${c._id}|normale`, 2]));
+    let deck = deckAuto(sans, Object.fromEntries(sans.map(c => [c._id, 2])));
+    if(id === "G") deck = [...deck.slice(0, -1), "hanma-hord"];
+    await b.col("joueurs").put({ _id: id, nom: id, collection, deck });
+  }
+  await b.appel("POST", "/api/jcj/file", "F", { mode: "classe" });
+  await b.appel("POST", "/api/jcj/file", "G", { mode: "classe" });
+  await b.appel("POST", "/api/jcj/action", "F", { type: "abandon" });
+  const f = await b.col("joueurs").get("F"), g = await b.col("joueurs").get("G");
+  assert.equal(f.classe.elo, 1000, "F a affronté Hanma Hord : pas de perte");
+  assert.ok(g.classe.elo > 1000);
 });

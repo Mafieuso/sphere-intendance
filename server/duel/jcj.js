@@ -24,9 +24,13 @@ export const rangDe = (elo) => [...RANGS_CLASSE].reverse().find(r => elo >= r.mi
 export const COTE_DEPART = 1000;
 
 /* Nouvelle cote après une partie. K plus fort pendant les 10 premières parties. */
+/* Gagner rapporte ce que prévoit l'Elo. Perdre coûte 1,5 fois ce que la victoire aurait rapporté :
+   on perd plus vite qu'on ne monte, il faut vraiment mériter son rang. */
+export const MULTIPLICATEUR_PERTE = 1.5;
 export function nouvelleCote(a, b, score, joues = 99){
   const attendu = 1 / (1 + 10 ** ((b - a) / 400));
   const k = joues < 10 ? 48 : 32;
+  if(score === 0) return Math.round(a - MULTIPLICATEUR_PERTE * k * (1 - attendu));
   return Math.round(a + k * (score - attendu));
 }
 
@@ -158,8 +162,8 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
           const k = j.classe = classeDe(j);
           const ancien = k.elo;
           k.elo = Math.max(0, nouvelleCote(ancien, avant[autre(c)], gagne ? 1 : egal ? .5 : 0, k.joues));
-          /* un Hacker dans la partie : personne ne perd de points */
-          if(e.hacker) k.elo = Math.max(ancien, k.elo);
+          /* un Hacker dans la partie, ou un Hacker ou un Dev dans le deck d'en face : on ne perd pas de points */
+          if(e.hacker || e.sansPerte?.[c]) k.elo = Math.max(ancien, k.elo);
           k.joues++;
           if(gagne){ k.gagnes++; k.serie = (k.serie || 0) + 1; } else k.serie = 0;
           k.pic = Math.max(k.pic || COTE_DEPART, k.elo);

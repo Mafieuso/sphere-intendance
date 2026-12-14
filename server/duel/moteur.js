@@ -10,11 +10,11 @@
    - Magies et Lieux se posent derrière (rangs 1 et 2). Une Magie se dissipe au début du 2e tour suivant
      de son propriétaire (elle agit donc pendant deux de ses tours) ; un Lieu reste. Ils agissent tant qu'ils sont en jeu :
      une Magie renforce l'avant de sa colonne ou affaiblit l'avant d'en face, un Lieu renforce sa faction.
-   - 25 points de vie, deck de 20, mana +1 par tour (10 au plus), fatigue quand la pioche est vide. */
+   - 35 points de vie, deck de 20, mana +1 par tour (10 au plus), fatigue quand la pioche est vide. */
 import { RARETES } from "../regles.js";
 import { liensActifs, bonusLien, fusionDe, kitLien, famille } from "./liens.js";
 
-export const LIMITES = { pv: 25, mana: 10, main: 8, tourMax: 80 };
+export const LIMITES = { pv: 35, mana: 10, main: 8, tourMax: 80 };
 export const MANCHE_DOUBLE_PIOCHE = 5;
 /* temps des grandes cinématiques (plein écran), rendu au joueur sur son chrono */
 const CINEMATIQUES = { "eveil-secret": 9000, "hanma-entree": 10000, "hanma-jeu": 6500, "hanma-contre": 7000, "xelor-jeu": 5000, fusion: 6000 };
@@ -92,7 +92,7 @@ function rafraichirLiens(e){
   for(const cote of ["j", "ia"]){ const J = e.joueurs[cote]; for(const x of J.terrain) x.kitLien = kitLien(J, x); }
 }
 const melanger = (t, alea = Math.random) => { for(let i = t.length - 1; i > 0; i--){ const k = Math.floor(alea() * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; } return t; };
-/* un soin plafonne à 25 PV, mais ne fait jamais baisser des PV déjà au-dessus (phase 3 de Xelor) */
+/* un soin plafonne à 35 PV, mais ne fait jamais baisser des PV déjà au-dessus (phase 3 de Xelor) */
 const soigner = (J, n) => { J.pv = Math.max(J.pv, Math.min(LIMITES.pv, J.pv + n)); };
 const noter = (e, texte, extra = {}) => { e.journal.push({ t: texte, tour: e.tour, ...extra }); if(e.journal.length > 60) e.journal.shift(); };
 
@@ -1212,6 +1212,9 @@ const XELOR_PV_PHASE3 = 35;
 export function armerXelor(e, cartes){
   const tout = ["j", "ia"].flatMap(k => [...e.joueurs[k].pioche, ...e.joueurs[k].main]);
   e.hacker = tout.some(c => c.rarete === "hacker");
+  /* affronter une carte Hacker ou Dev : le perdant ne perd pas de points de classé */
+  const deckDe = (k) => [...e.joueurs[k].pioche, ...e.joueurs[k].main];
+  e.sansPerte = { j: deckDe("ia").some(c => ["hacker", "dev"].includes(c.rarete)), ia: deckDe("j").some(c => ["hacker", "dev"].includes(c.rarete)) };
   if(e.hacker) e.arsenal = cartes.filter(c => (c.type || "personnage") === "personnage" && !["hacker", "secret", "dev"].includes(c.rarete) && c.actif !== false).map(fiche);
 }
 const nomCode = (n) => n.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_");

@@ -923,6 +923,13 @@ export async function demarrer(){
     for(const id of ids){ const j = await col("joueurs").get(id); if(!j) continue; j.stats ||= {}; j.stats.championRegnes = Math.max(1, j.stats.championRegnes || 0); await col("joueurs").put(j); }
     await col("reglages").put({ _id: "champion-badges-1", le: Date.now() });
   }
+  /* une seule fois : remise à zéro du classé pour tout le monde (14/12/2026), avec le nouveau barème */
+  if(!(await col("reglages").get("classe-reset-1"))){
+    let n = 0;
+    for(const j of await col("joueurs").find()){ if(!j.classe) continue; delete j.classe; await col("joueurs").put(j); n++; }
+    await col("reglages").put({ _id: "classe-reset-1", le: Date.now(), joueurs: n });
+    console.log(`Classé remis à zéro pour ${n} joueur(s).`);
+  }
   /* une seule fois chacun : annule un vol du titre fait en test entre Voxaris et Merydvia (14/12/2026).
      Ne fait rien si le titre a changé de main depuis : on ne touche qu'à ce vol précis. */
   for(const [cle, quand] of [["champion-restaure-1", 1797258319135], ["champion-restaure-2", 1797259291889]]){
