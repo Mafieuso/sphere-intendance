@@ -106,6 +106,17 @@ async function secretsConnus(req){
   const secretes = (await col("cartes").find()).filter(c => RARETES_SECRETES.includes(c.rarete));
   return new Set(secretes.filter(c => ids.has(c._id)).map(c => c.rarete).concat(secretes.filter(c => ids.has(c._id)).map(c => c._id)));
 }
+/* Rareté voilée (Secret) : la rareté est connue de tous, mais ses cartes restent voilées
+   (ni image, ni nom, ni texte) tant que le joueur ne les a pas obtenues. */
+const RARETES_VOILEES = ["secret"];
+async function voileesConnues(req){
+  if(!req.session) return new Set();
+  const voilees = (await col("cartes").find()).filter(c => RARETES_VOILEES.includes(c.rarete)).map(c => c._id);
+  if(req.role === "admin") return new Set(voilees);
+  const j = await col("joueurs").get(req.session.steamId);
+  const ids = new Set(Object.entries(j?.collection || {}).filter(([, n]) => n > 0).map(([k]) => k.split("|")[0]));
+  return new Set(voilees.filter(id => ids.has(id)));
+}
 const sansSecret = (objet, connus) => Object.fromEntries(Object.entries(objet).filter(([r]) => !RARETES_SECRETES.includes(r) || connus.has(r)));
 
 app.get("/api/regles", asyncRoute(async (req, res) => {
@@ -119,10 +130,16 @@ app.get("/api/regles", asyncRoute(async (req, res) => {
 app.get("/api/cartes", asyncRoute(async (req, res) => {
   const tout = req.role === "admin" && req.query.tout === "1";
   const connus = tout ? null : await secretsConnus(req);
+  const vus = tout ? null : await voileesConnues(req);
   const cartes = (await col("cartes").find()).filter(c => tout || c.actif);
   cartes.sort((a, b) => a.numero - b.numero);
   const liste = [];
   for(const { _id, ...c } of cartes){
+    if(!tout && RARETES_VOILEES.includes(c.rarete) && !vus.has(_id)){
+      /* carte Secret pas encore obtenue : le Codex n'en montre qu'une silhouette voilée */
+      if(req.query.codex === "1") liste.push({ id: "voilee-" + c.numero, voilee: true, numero: c.numero, nom: "???", titre: "Carte Secret", type: "personnage", faction: "scellee", rarete: c.rarete, serie: c.serie, edition: c.edition });
+      continue;
+    }
     if(tout || !RARETES_SECRETES.includes(c.rarete) || connus.has(_id)) liste.push({ id: _id, ...c });
     /* le Codex garde une place scellée, sans rien dévoiler de la carte */
     else if(req.query.codex === "1") liste.push({ id: "scellee-" + liste.length, secrete: true, numero: 9999, nom: "???", titre: "Carte scellée", type: "personnage", faction: "scellee", rarete: "scellee" });
@@ -169,7 +186,8 @@ app.post("/api/demo/ouvrir", asyncRoute(async (req, res) => {
   const n = (demoCompteur.get(ip) || 0) + 1;
   demoCompteur.set(ip, n);
   if(n > 30) return erreur(res, 429, "Doucement ! Réessaie dans une minute.");
-  const actives = await col("cartes").find({ actif: true });
+  /* la démo ne tire jamais de carte Hacker ou Secret : elle les dévoilerait */
+  const actives = (await col("cartes").find({ actif: true })).filter(c => !RARETES_SECRETES.includes(c.rarete) && !RARETES_VOILEES.includes(c.rarete));
   if(!actives.length) return erreur(res, 400, "Le catalogue est vide pour l'instant.");
   res.json({ cartes: ouvrirBooster(actives) });
 }));
@@ -177,7 +195,7 @@ app.post("/api/demo/ouvrir", asyncRoute(async (req, res) => {
 /* Fil des belles ouvertures (Légendaire et Mythique) pour la page d'accueil. */
 app.get("/api/tirages-recents", asyncRoute(async (req, res) => {
   /* une carte secrète ne s'affiche jamais dans les tirages publics */
-  const docs = (await col("grandsTirages").find()).filter(d => !RARETES_SECRETES.includes(d.rarete));
+  const docs = (await col("grandsTirages").find()).filter(d => !RARETES_SECRETES.includes(d.rarete) && !RARETES_VOILEES.includes(d.rarete));
   docs.sort((a, b) => b.le - a.le);
   res.json(docs.slice(0, 12).map(({ _id, ...d }) => d));
 }));

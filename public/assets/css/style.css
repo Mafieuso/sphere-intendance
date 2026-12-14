@@ -3119,3 +3119,22 @@ html.reduit .carte.r-secret .c-aura::after, html.reduit .carte.r-hacker.carte .c
 /* Secret : le sceau brisé occupe le milieu du bandeau ; le nom passe juste sous lui, en haut de l'illustration, sur un voile sombre */
 .carte.r-secret .c-noms{ top: 14.4%; height: 8%; left: 12%; right: 12%; padding-top: .4cqw;
   background: linear-gradient(#000d, #0008 60%, transparent); border-radius: 1.6cqw 1.6cqw 0 0; }
+
+/* ---------- carte Secret voilée (Codex, tant qu'on ne l'a pas obtenue) ----------
+   À peine visible : le cadre se devine dans le noir, une serrure de braise bat doucement. */
+.carte.voilee{ position: relative; overflow: hidden; cursor: default; background: #030101; border-radius: 3.6cqw; box-shadow: 0 2cqw 6cqw #000c, 0 0 0 .3cqw #1a0b06; }
+.vo-cadre{ position: absolute; inset: 0; background: url(/assets/img/cadres/secret.webp) center / 100% 100% no-repeat; filter: brightness(.22) saturate(.5) blur(.25cqw); }
+.vo-brume{ position: absolute; inset: -20%; background:
+  radial-gradient(ellipse 60% 40% at 30% 35%, #000e, transparent 70%), radial-gradient(ellipse 55% 45% at 70% 65%, #000d, transparent 70%),
+  radial-gradient(circle at 50% 45%, #ff4a1c14, transparent 45%);
+  animation: vo-brume 9s ease-in-out infinite alternate; }
+@keyframes vo-brume{ to{ transform: translate(4%, -3%) rotate(6deg); } }
+.vo-serrure{ position: absolute; left: 50%; top: 40%; width: 22cqw; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  border: .5cqw solid #5a3a1655; box-shadow: 0 0 6cqw #ff4a1c22, inset 0 0 4cqw #000; animation: vo-bat 3.2s ease-in-out infinite; }
+.vo-serrure i{ position: absolute; left: 50%; top: 50%; width: 5.4cqw; height: 11cqw; translate: -50% -38%; background: #ff4a1c66;
+  clip-path: polygon(50% 0, 78% 12%, 86% 36%, 70% 56%, 82% 100%, 18% 100%, 30% 56%, 14% 36%, 22% 12%); filter: blur(.15cqw); }
+@keyframes vo-bat{ 0%, 100%{ opacity: .45; } 12%{ opacity: .9; } 24%{ opacity: .5; } 36%{ opacity: .8; } }
+.vo-nom, .vo-texte{ position: absolute; left: 10%; right: 10%; text-align: center; }
+.vo-nom{ top: 60%; font: 700 5.4cqw "Cinzel", serif; letter-spacing: .25em; text-transform: uppercase; color: #6a3a26; }
+.vo-texte{ top: 68%; font-size: 3.6cqw; font-style: italic; color: #4d3a33; }
+html.reduit .vo-brume, html.reduit .vo-serrure{ animation: none; }

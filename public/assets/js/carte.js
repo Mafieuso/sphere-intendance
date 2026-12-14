@@ -23,8 +23,19 @@ function carteScellee(){
   return el;
 }
 
+/* carte Secret pas encore obtenue : un cadre noyé dans l'ombre, rien de la carte ne se devine */
+function carteVoilee(){
+  const el = document.createElement("div");
+  el.className = "carte voilee";
+  el.innerHTML = `<div class="vo-cadre" aria-hidden="true"></div><div class="vo-brume"></div>
+    <div class="vo-serrure" aria-hidden="true"><i></i></div>
+    <div class="vo-nom">Carte Secret</div><div class="vo-texte">Elle ne se dévoile qu'à celui qui l'obtient.</div>`;
+  return el;
+}
+
 export function creerCarte(c, regles, { finition = "normale", compte = 0, absente = false, inclinaison = true } = {}){
   if(c.secrete) return carteScellee();
+  if(c.voilee) return carteVoilee();
   const rarete = regles.RARETES.find(r => r.id === c.rarete) || regles.RARETES[0];
   const faction = regles.FACTIONS.find(f => f.id === c.faction) || regles.FACTIONS.at(-1);
   const fin = regles.FINITIONS.find(f => f.id === finition);
