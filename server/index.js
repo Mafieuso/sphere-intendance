@@ -382,10 +382,16 @@ function kitPropre(k){
     if(bannir && t.bannir) o.bannir = true;
     if(t.geler) o.geler = true;
     if(t.gelerTous) o.gelerTous = true;
+    if(t.empoisonnerTous) o.empoisonnerTous = true;
     return Object.keys(o).length ? o : null;
   };
   const r = {};
   for(const cle of ["charge", "percee", "volVie", "pacifiste"]) if(k[cle]) r[cle] = true;
+  /* chances (esquive, gel au début du tour) et mana en plus : à garder aussi quand l'Admin enregistre */
+  const p = (v) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.min(Math.round(x * 100) / 100, .75) : 0; };
+  if(p(k.esquive)) r.esquive = p(k.esquive);
+  if(p(k.gelChance)) r.gelChance = p(k.gelChance);
+  if(n(k.manaTour, 3)) r.manaTour = n(k.manaTour, 3);
   if(n(k.epines, 5)) r.epines = n(k.epines, 5);
   if(n(k.froid, 3)) r.froid = n(k.froid, 3);
   if(k.aura && factionIds.includes(k.aura.faction) && (n(k.aura.atk, 3) || n(k.aura.def, 3))) r.aura = { faction: k.aura.faction, ...(n(k.aura.atk, 3) ? { atk: n(k.aura.atk, 3) } : {}), ...(n(k.aura.def, 3) ? { def: n(k.aura.def, 3) } : {}) };
@@ -563,6 +569,32 @@ export async function demarrer(){
   if(xelor && xelor.attaque === 9 && xelor.defense === 30){
     await col("cartes").put({ ...xelor, attaque: 7, defense: 20, capacite: { ...xelor.capacite, texte: "Glitch 2 tours, intouchable. Puis prend le contrôle : vous à 1 PV, l'adversaire à 50, et il joue avec toutes les cartes du jeu. Le battre une fois ne suffit pas." } });
     console.log("Xelor Mordriss rééquilibré.");
+  }
+  /* Démons rééquilibrés après leur passage en Divine (Karthuun, Sylvareth, Dorgathul) et Mythique (Grizzak),
+     seulement s'ils ont encore leurs anciennes stats */
+  const NERFS = { karthuun: [8, 9, 6], sylvareth: [7, 6, 5], dorgathul: [8, 5, 13], grizzak: [3, 2, 3] };
+  for(const [id, [cout, attaque, defense]] of Object.entries(NERFS)){
+    const actuelle = await col("cartes").get(id), neuve = CARTES_ORIGINE.find(x => x._id === id);
+    if(!actuelle || !neuve || actuelle.cout !== cout || actuelle.attaque !== attaque || actuelle.defense !== defense) continue;
+    await col("cartes").put({ ...actuelle, cout: neuve.cout, attaque: neuve.attaque, defense: neuve.defense, kit: neuve.kit,
+      capacite: { ...actuelle.capacite, texte: neuve.capacite.texte } });
+    console.log(`${actuelle.nom} rééquilibré.`);
+  }
+  /* pouvoirs que l'Admin effaçait en enregistrant (esquive, gel au hasard, mana, poison) : on les rend aux cartes du site */
+  for(const neuve of CARTES_ORIGINE){
+    if(!neuve.kit) continue;
+    const perdus = ["esquive", "gelChance", "manaTour"].filter(k => neuve.kit[k]);
+    const poison = neuve.kit.entree?.empoisonnerTous;
+    if(!perdus.length && !poison) continue;
+    const actuelle = await col("cartes").get(neuve._id);
+    if(!actuelle?.kit) continue;
+    const manque = perdus.filter(k => actuelle.kit[k] === undefined);
+    if(!manque.length && (!poison || actuelle.kit.entree?.empoisonnerTous)) continue;
+    const kit = { ...actuelle.kit };
+    for(const k of manque) kit[k] = neuve.kit[k];
+    if(poison) kit.entree = { ...(kit.entree || {}), empoisonnerTous: true };
+    await col("cartes").put({ ...actuelle, kit });
+    console.log(`${actuelle.nom} : pouvoirs rendus (${[...manque, ...(poison && !actuelle.kit.entree?.empoisonnerTous ? ["poison"] : [])].join(", ")}).`);
   }
   /* cartes créées dans l'Admin : vrais textes et vrais pouvoirs, seulement si elles ont encore leur texte d'origine */
   const REECRITURES = {
