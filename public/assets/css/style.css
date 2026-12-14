@@ -3674,3 +3674,9 @@ input:focus, select:focus, textarea:focus{ box-shadow: 0 0 0 3px #d8b25a2e; }
 
 html.reduit #barre-chargement{ animation: none; scale: .9 1; }
 html.reduit .onde{ display: none; }
+
+/* =================== PERFORMANCE =================== */
+/* étincelles invisibles (opacité 0) : on ne les anime pas pour rien */
+.carte.fin-normale:not(.r-legendaire):not(.r-mythique):not(.r-divine):not(.r-interdite):not(.r-secret):not(.r-hacker):not(.r-dev) .c-aura::after{ display: none; }
+/* une carte hors de l'écran met ses effets en pause (fluide.js la marque) */
+.carte.hors-vue, .carte.hors-vue *, .carte.hors-vue *::before, .carte.hors-vue *::after, .carte.hors-vue::before, .carte.hors-vue::after{ animation-play-state: paused !important; }

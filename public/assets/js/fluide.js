@@ -86,3 +86,18 @@ document.addEventListener("pointerdown", (e) => {
   b.append(o);
   o.addEventListener("animationend", () => o.remove(), { once: true });
 }, { passive: true });
+
+/* ---------- économie : les cartes hors de l'écran mettent leurs effets en pause ----------
+   Les auras (étincelles, reflets, couleurs holo) redessinent la carte à chaque image :
+   inutile pour celles qu'on ne voit pas, et c'est ce qui faisait ramer les grandes grilles. */
+const vue = "IntersectionObserver" in window ? new IntersectionObserver((entrees) => {
+  for(const e of entrees) e.target.classList.toggle("hors-vue", !e.isIntersecting);
+}, { rootMargin: "150px" }) : null;
+const suivreCartes = (racine) => {
+  if(!vue) return;
+  if(racine.classList?.contains("carte")) vue.observe(racine);
+  racine.querySelectorAll?.(".carte").forEach(c => vue.observe(c));
+};
+suivreCartes(document.body);
+new MutationObserver((muts) => { for(const m of muts) for(const n of m.addedNodes) if(n.nodeType === 1) suivreCartes(n); })
+  .observe(document.body, { childList: true, subtree: true });

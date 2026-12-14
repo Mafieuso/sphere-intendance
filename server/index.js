@@ -935,6 +935,39 @@ export async function demarrer(){
     await col("reglages").put({ _id: "classe-reset-1", le: Date.now(), joueurs: n });
     console.log(`Classé remis à zéro pour ${n} joueur(s).`);
   }
+  /* une seule fois : on rend à chacun la cote qu'il avait avant la remise à zéro (14/12/2026), reconstruite
+     depuis l'historique des parties classées, plus ce qu'il a gagné ou perdu depuis.
+     Merydvia et Voxaris gardent leur cote d'après la remise à zéro. */
+  const remise = await col("reglages").get("classe-reset-1");
+  if(remise && !(await col("reglages").get("classe-restaure-1"))){
+    const EXCLUS = ["76561198435054977", "76561199161160614"];
+    const parties = (await col("jcj").find())
+      .filter(m => m.mode === "classe" && m.e?.fini && m.e.recompenses && (m.finLe || m.cree) < remise.le)
+      .sort((x, y) => (x.finLe || x.cree) - (y.finLe || y.cree));
+    const avant = {};
+    for(const m of parties) for(const c of ["j", "ia"]){
+      const id = c === "j" ? m.a : m.b, r = m.e.recompenses[c]?.classe;
+      if(!id || !r || typeof r.apres !== "number") continue;
+      const k = avant[id] ||= { elo: 1000, joues: 0, gagnes: 0, serie: 0, pic: 1000 };
+      const gagne = m.e.gagnant === c;
+      k.elo = r.apres; k.joues++; if(gagne){ k.gagnes++; k.serie++; } else k.serie = 0;
+      k.pic = Math.max(k.pic, r.apres);
+    }
+    const rendus = [];
+    for(const [id, k] of Object.entries(avant)){
+      if(EXCLUS.includes(id)) continue;
+      const j = await col("joueurs").get(id);
+      if(!j) continue;
+      const now = j.classe;
+      const elo = Math.max(0, k.elo + (now ? now.elo - 1000 : 0));
+      j.classe = { elo, joues: k.joues + (now?.joues || 0), gagnes: k.gagnes + (now?.gagnes || 0),
+        serie: now?.joues ? now.serie : k.serie, pic: Math.max(k.pic, now?.pic || 0, elo) };
+      await col("joueurs").put(j);
+      rendus.push({ id, nom: j.nom, avant: k.elo, maintenant: elo });
+    }
+    await col("reglages").put({ _id: "classe-restaure-1", le: Date.now(), rendus });
+    console.log(`Classé restauré pour ${rendus.length} joueur(s) :`, rendus.map(r => `${r.nom} ${r.maintenant}`).join(", "));
+  }
   /* une seule fois chacun : annule un vol du titre fait en test entre Voxaris et Merydvia (14/12/2026).
      Ne fait rien si le titre a changé de main depuis : on ne touche qu'à ce vol précis. */
   for(const [cle, quand] of [["champion-restaure-1", 1797258319135], ["champion-restaure-2", 1797259291889]]){
