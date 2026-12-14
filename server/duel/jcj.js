@@ -5,6 +5,7 @@
    Chaque navigateur interroge /api/jcj/etat toutes les secondes et demie ;
    le serveur termine lui-même le tour d'un joueur qui dépasse 15 secondes. */
 import { creerDuel, action, vue, fiche, observerEtapes, finirTour, colonnesValides, avecFinitions, finitionsDeck, armerXelor, marqueJournal, tempsCinematiques } from "./moteur.js";
+import { estCache } from "../auth.js";
 import { exemplaires, verifierDeck, deckInitiation } from "./decks.js";
 import { progresser, jourDe } from "../progression.js";
 import { tourXelor } from "./ia.js";
@@ -305,7 +306,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
   }));
 
   app.get("/api/jcj/classement", asyncRoute(async (req, res) => {
-    const tous = (await col("joueurs").find()).filter(j => j.classe?.joues > 0);
+    const tous = (await col("joueurs").find()).filter(j => j.classe?.joues > 0 && !estCache(j._id));
     tous.sort((a, b) => b.classe.elo - a.classe.elo);
     res.json({ classement: tous.slice(0, 25).map((j, i) => ({ place: i + 1, steamId: j._id, nom: j.nom || "Inconnu", elo: j.classe.elo,
       rang: rangDe(j.classe.elo), joues: j.classe.joues, gagnes: j.classe.gagnes })) });

@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 import { randomUUID } from "crypto";
 
 import { initStockage, col } from "./stockage.js";
-import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis, tresorerie } from "./auth.js";
+import { lireSession, roleDe, estProprietaire, proprietaires, boostersInfinis, tresorerie, estCache } from "./auth.js";
 import { routesSteam } from "./steam.js";
 import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL , CARTES_JOUEURS_1 } from "./textes-cartes.js";
@@ -562,7 +562,8 @@ app.post("/api/admin/donner", admin, asyncRoute(async (req, res) => {
 
 /* Recensement : combien d'exemplaires de chaque carte existent, dans quelles finitions, et qui les possède */
 app.get("/api/admin/recensement", admin, asyncRoute(async (req, res) => {
-  const [tous, catalogue] = await Promise.all([col("joueurs").find(), col("cartes").find()]);
+  const [tousBruts, catalogue] = await Promise.all([col("joueurs").find(), col("cartes").find()]);
+  const tous = tousBruts.filter(j => !estCache(j._id));   /* les comptes cachés n'apparaissent jamais */
   /* les comptes à boosters infinis (Voxaris, Merydvia…) faussent les chiffres : ils sont exclus, sauf demande */
   const avecInfinis = req.query.infinis === "1";
   const exclus = avecInfinis ? [] : tous.filter(j => boostersInfinis(j._id));
@@ -602,8 +603,9 @@ app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
 }));
 
 app.get("/api/admin/stats", admin, asyncRoute(async (req, res) => {
-  const [joueurs, toutes, commandes] = await Promise.all([col("joueurs").find(), col("ventes").find(), col("commandes").find()]);
-  const ventes = toutes.filter(v => !tresorerie(v.steamId));
+  const [tousJ, toutes, commandes] = await Promise.all([col("joueurs").find(), col("ventes").find(), col("commandes").find()]);
+  const joueurs = tousJ.filter(j => !estCache(j._id));
+  const ventes = toutes.filter(v => !tresorerie(v.steamId) && !estCache(v.steamId));
   res.json({
     joueurs: joueurs.length,
     boostersVendus: ventes.reduce((s, v) => s + (v.boosters || 0) + (v.boostersNoel || 0), 0),

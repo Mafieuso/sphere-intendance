@@ -5,7 +5,7 @@
 import { randomUUID, randomInt, createHash } from "crypto";
 import { RARETES, FINITIONS, FACTIONS, BOOSTER, GRANDES, rareteIds, finitionIds, ouvrirBooster } from "./regles.js";
 import { gagnerXP, XP_GAINS } from "./passe.js";
-import { boostersInfinis } from "./auth.js";
+import { boostersInfinis, estCache } from "./auth.js";
 
 /* ---------- économie de la poussière ---------- */
 export const POUSSIERE = {
@@ -233,7 +233,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
       const notifs = progresser(j, "pioche");
       await col("joueurs").put(j);
       const carte = parId[t.carteId];
-      if(GRANDES.includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition))
+      if(!estCache(j._id) && (GRANDES.includes(carte.rarete) || ["or", "obsidienne"].includes(t.finition)))
         await evenement({ type: "pioche", joueur: j.nom || "Un joueur", carteId: carte._id, carteNom: carte.nom, rarete: carte.rarete, finition: t.finition });
       return { choix: p.choix, options: p.options, nouvelle, notifs, joueur: joueurPublic(j) };
     });
@@ -327,7 +327,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
       stat(j, "fabriques");
       const notifs = progresser(j, "fabriquer");
       await col("joueurs").put(j);
-      if(rareteIds.indexOf(carte.rarete) >= rareteIds.indexOf("epique"))
+      if(!estCache(j._id) && rareteIds.indexOf(carte.rarete) >= rareteIds.indexOf("epique"))
         await evenement({ type: "fabrication", joueur: j.nom || "Un joueur", carteId: carte._id, carteNom: carte.nom, rarete: carte.rarete, finition: "normale" });
       return { carteId: carte._id, cout, nouvelle, notifs, joueur: joueurPublic(j) };
     });
@@ -338,7 +338,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
   /* ---------- profils, vitrine et classement ---------- */
   app.get("/api/joueurs", asyncRoute(async (req, res) => {
     const q = texte(req.query.q, 40).toLowerCase();
-    const tous = (await col("joueurs").find()).filter(j => j.nom && (!q || j.nom.toLowerCase().includes(q)));
+    const tous = (await col("joueurs").find()).filter(j => j.nom && !estCache(j._id) && (!q || j.nom.toLowerCase().includes(q)));
     tous.sort((a, b) => (b.ouverts || 0) - (a.ouverts || 0));
     res.json(tous.slice(0, 20).map(j => ({ steamId: j._id, nom: j.nom, ouverts: j.ouverts || 0 })));
   }));
@@ -415,6 +415,8 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
     const { a, donne = [], demande = [] } = req.body || {};
     if(!lotValide(donne) || !lotValide(demande) || !(donne.length + demande.length)) return erreur(res, 400, "Choisis au moins une carte (6 maximum de chaque côté).");
     if(a === req.session.steamId) return erreur(res, 400, "Tu ne peux pas échanger avec toi-même.");
+    if(estCache(req.session.steamId)) return erreur(res, 403, "Ce compte ne peut pas faire d'échanges.");
+    if(estCache(a)) return erreur(res, 403, "Ce joueur ne fait pas d'échanges.");
     const secretes = new Set((await col("cartes").find()).filter(c => c.rarete === "hacker" || c.rarete === "dev").map(c => c._id));
     if([...donne, ...demande].some(cle => secretes.has(cle.split("|")[0]))) return erreur(res, 400, "Cette carte ne s'échange pas.");
     const cible = await col("joueurs").get(texte(a, 20));
@@ -442,6 +444,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
     if(!e0) return erreur(res, 404, "Échange introuvable.");
     const moi = req.session.steamId;
     if(action === "annuler" ? e0.de !== moi : e0.a !== moi) return erreur(res, 403, "Ce n'est pas ton échange.");
+    if(action === "accepter" && (estCache(e0.de) || estCache(e0.a))) return erreur(res, 403, "Ce compte ne peut pas faire d'échanges.");
     const [x, y] = [e0.de, e0.a].sort();
     const r = await sousVerrou(x, () => sousVerrou(y, async () => {
       const e = await col("echanges").get(req.params.id);

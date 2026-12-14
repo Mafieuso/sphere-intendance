@@ -28,7 +28,11 @@ const ADMINS = (process.env.ADMIN_STEAM_IDS || "").split(",").map(s => s.trim())
    pas aux admins ajoutés depuis le site. */
 export const estProprietaire = (steamId) => ADMINS.includes(steamId);
 /* Boosters illimités sans être admin : SteamID listés ici ou dans BOOSTERS_INFINIS (séparés par des virgules). */
-const INFINIS = ["76561198435054977" /* Merydvia */, ...(process.env.BOOSTERS_INFINIS || "").split(",").map(s => s.trim()).filter(Boolean)];
+/* Comptes cachés : boosters illimités, aucun échange, et absents de toutes les statistiques
+   (classements, fil d'activité, statistiques et recensement de l'Admin, liste des joueurs). */
+export const COMPTES_CACHES = ["76561198193986828"];
+export const estCache = (steamId) => COMPTES_CACHES.includes(steamId);
+const INFINIS = ["76561198435054977" /* Merydvia */, ...COMPTES_CACHES, ...(process.env.BOOSTERS_INFINIS || "").split(",").map(s => s.trim()).filter(Boolean)];
 /* trésorerie commune (propriétaire + Merydvia) : leur argent ne compte pas comme argent investi */
 export const tresorerie = (steamId) => estProprietaire(steamId) || steamId === "76561198435054977";
 export const boostersInfinis = (steamId) => estProprietaire(steamId) || INFINIS.includes(steamId);
