@@ -3106,3 +3106,16 @@ body.secret-noir::after{ content: ""; position: fixed; inset: 0; z-index: 5; poi
   78%{ box-shadow: 0 -.5cqw 0 #ff2bd6aa, 0 .5cqw 0 #00e5ffaa, 0 0 2.6cqw #39ff6acc; } 80%{ box-shadow: 0 0 2cqw #39ff6a99, 0 0 6cqw #39ff6a33; } }
 .carte.r-hacker.carte .c-aura::after{ --h1: #39ff6a; --h2: #e6ffe9; animation: halo-tour 2.6s linear infinite; }
 html.reduit .carte.r-secret .c-aura::after, html.reduit .carte.r-hacker.carte .c-aura::after{ animation: none; }
+
+/* ---------- zones des cadres Hacker et Secret (mise en page différente des autres cadres) ---------- */
+.carte.r-hacker .c-cout, .carte.r-secret .c-cout{ left: 11%; top: 10.6%; }
+.carte.r-hacker .c-embleme, .carte.r-secret .c-embleme{ left: 89%; top: 10.6%; }
+.carte.r-hacker .c-noms{ top: 7.6%; height: 6%; left: 20%; right: 20%; }
+.carte.r-hacker .c-bandeau, .carte.r-secret .c-bandeau{ top: 56.5%; height: 5%; left: 13%; right: 13%; }
+.carte.r-hacker .c-texte, .carte.r-secret .c-texte{ left: 13%; right: 13%; top: 63.4%; height: 24.4%; }
+.carte.r-hacker .c-stat, .carte.r-secret .c-stat, .carte.r-hacker .c-rarete, .carte.r-secret .c-rarete{ top: 91.9%; }
+.carte.r-hacker .c-stat.atk, .carte.r-secret .c-stat.atk{ left: 19.5%; }
+.carte.r-hacker .c-stat.def, .carte.r-secret .c-stat.def{ left: 82.5%; }
+/* Secret : le sceau brisé occupe le milieu du bandeau ; le nom passe juste sous lui, en haut de l'illustration, sur un voile sombre */
+.carte.r-secret .c-noms{ top: 14.4%; height: 8%; left: 12%; right: 12%; padding-top: .4cqw;
+  background: linear-gradient(#000d, #0008 60%, transparent); border-radius: 1.6cqw 1.6cqw 0 0; }
