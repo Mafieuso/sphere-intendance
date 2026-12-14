@@ -569,6 +569,7 @@ function dessinerMain(){
     w.dataset.index = i;
     const el = creerCarte({ ...base, cout: c.coutActuel, attaque: c.attaque, defense: c.defense }, R, { inclinaison: false, finition: c.finition || "normale" });
     if(c.coutActuel < c.cout) el.classList.add("cout-reduit");
+    if(c.cadeau){ w.classList.add("cadeau-xelor"); w.insertAdjacentHTML("beforeend", `<span class="etiquette-cadeau" title="Posée : elle te trahira au prochain tour de Xelor. Gardée : elle t'explosera dans la main.">🎁 Cadeau de Xelor</span>`); }
     w.append(el);
     m.append(w);
   });
@@ -600,6 +601,12 @@ function dessiner(){
   dessinerChat();
   $("plateau").classList.toggle("pilote", P.xelor === "moi" && !P.fini);
   $("plateau").classList.toggle("xelor-p2", P.xelorPhase === 2 && !P.fini);
+  $("plateau").classList.toggle("xelor-actif", !!P.xelorPhase && !P.fini);
+  if(P.xelorPhase === 2 && !P.fini && !$("plateau").querySelector(".p2-pluie")){
+    const z = document.createElement("div"); z.className = "p2-pluie xj-pluie"; $("plateau").prepend(z);
+    pluieDeCode(z, document.documentElement.classList.contains("reduit") ? 8 : 26);
+  }
+  if((P.fini || P.xelorPhase !== 2)) $("plateau").querySelector(".p2-pluie")?.remove();
   if(!P.fini) ambiance(P.xelorPhase === 2 ? "boss" : "duel");
   if(jeu === "spectateur"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = `👁 Spectateur<small>${P.fini ? "partie terminée" : P.actif === "moi" ? "tour du Champion" : "tour du challenger"}</small>`; }
   if(P.xelor === "moi"){ $("fin-tour").disabled = true; $("fin-tour").innerHTML = monTour ? "Xelor joue…<small>tu n'as plus rien à faire</small>" : P.fini ? "Terminé" : "Tour adverse…"; }
@@ -1171,8 +1178,158 @@ function apercuFusion(L){
     repliques: [a, b], troisieme: c || null, apercu: true });
 }
 
+/* ================= les jeux de Xelor : mise en scène plein écran =================
+   Un terminal corrompu s'ouvre par-dessus la table ; chaque jeu a sa propre animation. */
+const imgCarte = (id) => parId[id]?.image ? `<img src="${echapper(parId[id].image)}" alt="" draggable="false">` : `<span class="xj-vide">⌬</span>`;
+const TITRES_JEU = {
+  scan: ["scan --main --cible", "Analyse de ta main"], piece: ["coinflip --truque=peut-etre", "Pile ou face"],
+  miroir: ["clone --corrompu", "Le miroir"], cadeau: ["gift.exe", "Un cadeau"], trahison: ["return --to=xelor", "Retour à l'envoyeur"],
+  explosion: ["gift.exe : délai expiré", "Boum"], roulette: ["roulette --chambres=6 --balles=1", "Roulette"]
+};
+async function animerJeuXelor(l){
+  const reduit = document.documentElement.classList.contains("reduit");
+  const moiVictime = l.cote !== "j";
+  const victime = moiVictime ? "toi" : echapper(P?.adversaire?.nom || "ta victime");
+  const [cmd, titre] = TITRES_JEU[l.jeu] || ["xelor.exe", "Xelor"];
+  let vite = false;
+  const attendre = (ms) => pause(vite ? Math.min(ms, 80) : reduit ? ms * .5 : ms);
+  const v = document.createElement("div");
+  v.className = `xj-ecran xj-jeu-${l.jeu}${moiVictime ? " xj-victime" : ""}`;
+  v.innerHTML = `<div class="xj-pluie"></div><div class="xj-crt"></div>
+    <div class="xj-terminal"><div class="xj-barre"><i></i><i></i><i></i><span>XELOR_MORDRISS.exe</span></div><p class="xj-cmd">&gt; <span></span><b class="xj-curseur">█</b></p></div>
+    <h2 class="xj-titre" data-t="${echapper(titre)}">${echapper(titre)}</h2>
+    <div class="xj-scene"></div>
+    <p class="xj-issue"></p>
+    <div class="xj-passer">Clique pour accélérer</div>`;
+  v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
+  document.body.append(v);
+  pluieDeCode(v.querySelector(".xj-pluie"), reduit ? 12 : 34);
+  requestAnimationFrame(() => v.classList.add("ouvert"));
+  ui.xelorJeu?.("ouvre");
+  const span = v.querySelector(".xj-cmd span");
+  for(let i = 1; i <= cmd.length; i++){ span.textContent = cmd.slice(0, i); if(!vite && !reduit) await pause(18); }
+  await attendre(250);
+  v.classList.add("titre");
+  glitchTable(500);
+  await attendre(500);
+  const scene = v.querySelector(".xj-scene"), issue = v.querySelector(".xj-issue");
+  const dire = async (html, cls = "") => { issue.className = "xj-issue " + cls; issue.innerHTML = html; issue.classList.remove("voit"); void issue.offsetWidth; issue.classList.add("voit"); };
+
+  if(l.jeu === "scan"){
+    const cartes = l.cartes || [];
+    scene.innerHTML = `<div class="xj-main">${cartes.map((c, i) => `<div class="xj-carte" style="--i:${i}">${imgCarte(c.id)}<b>${echapper(c.nom)}</b><small>analyse…</small></div>`).join("") || `<p class="xj-rien">main vide</p>`}</div><div class="xj-faisceau"></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.("scan");
+    const el = [...scene.querySelectorAll(".xj-carte")];
+    for(const [i, c] of el.entries()){
+      await attendre(260);
+      c.classList.add("lue");
+      const menace = cartes[i].nom === l.menace;
+      c.querySelector("small").textContent = menace ? "MENACE : faible" : ["inutile", "prévisible", "déjà contré", "sans intérêt"][i % 4];
+      if(menace) c.classList.add("menace");
+    }
+    await attendre(500);
+    await dire(moiVictime ? "Il connaît toute ta main." : `Tu vois toute la main de ${victime}.`);
+  }
+
+  if(l.jeu === "piece"){
+    const pile = l.issue === "pile";
+    scene.innerHTML = `<div class="xj-piece-zone"><div class="xj-piece ${pile ? "pile" : "face"}"><i class="xj-f-pile">⌬<small>PILE</small></i><i class="xj-f-face">☠<small>FACE</small></i></div><div class="xj-ombre"></div></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.("lance");
+    await attendre(2300);
+    ui.xelorJeu?.(pile ? "perdu" : "gagne");
+    secousse?.(pile ? 1.2 : .5);
+    const r = scene.querySelector(".xj-piece").getBoundingClientRect();
+    explosion(r.left + r.width / 2, r.top + r.height / 2, { couleurs: pile ? ["#39ff6a", "#ff2bd6", "#fff"] : ["#ffd47a", "#fff"], nombre: reduit ? 30 : 110, force: 10 });
+    v.classList.add(pile ? "issue-mal" : "issue-bien");
+    if(pile && l.carte){ scene.insertAdjacentHTML("beforeend", `<div class="xj-vol">${imgCarte(l.carteId)}<b>${echapper(l.carte)}</b></div>`); }
+    await dire(pile ? (l.carte ? `PILE. ${echapper(l.carte)} passe dans le camp de Xelor.` : "PILE.") : `FACE. ${moiVictime ? "Tu pioches" : victime + " pioche"} deux cartes.`, pile ? "mal" : "bien");
+  }
+
+  if(l.jeu === "miroir"){
+    scene.innerHTML = `<div class="xj-miroir"><div class="xj-orig">${imgCarte(l.carteId)}</div><div class="xj-clone">${imgCarte(l.carteId)}</div><div class="xj-fente"></div></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.("miroir");
+    await attendre(1700);
+    secousse?.(.7);
+    await dire(`${echapper(l.carte)}.exe copié. La copie corrompue rejoint Xelor.`, "mal");
+  }
+
+  if(l.jeu === "cadeau"){
+    scene.innerHTML = `<div class="xj-boite"><div class="xj-couvercle"></div><div class="xj-paquet"></div><div class="xj-don">${imgCarte(l.carteId)}<b>${echapper(l.carte)}</b></div></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.("cadeau");
+    await attendre(1500);
+    v.classList.add("ouvre");
+    const r = scene.querySelector(".xj-boite").getBoundingClientRect();
+    explosion(r.left + r.width / 2, r.top + r.height * .3, { couleurs: ["#ff2bd6", "#39ff6a", "#ffd47a", "#fff"], nombre: reduit ? 30 : 120, force: 9 });
+    await attendre(900);
+    await dire(moiVictime ? "<b>Pose-la</b> : elle te trahira au prochain tour de Xelor.<br><b>Garde-la</b> : elle t'explosera dans la main (4 dégâts)." : `${victime} doit choisir : la poser (elle le trahira) ou la garder (elle explosera).`, "choix");
+  }
+
+  if(l.jeu === "trahison" || l.jeu === "explosion"){
+    const boum = l.jeu === "explosion";
+    scene.innerHTML = `<div class="xj-traitre ${boum ? "boum" : ""}">${imgCarte(l.carteId)}<b>${echapper(l.carte)}</b></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.(boum ? "bang" : "perdu");
+    await attendre(boum ? 700 : 1100);
+    if(boum){
+      v.classList.add("flash-rouge"); secousse?.(2);
+      const r = scene.firstElementChild.getBoundingClientRect();
+      explosion(r.left + r.width / 2, r.top + r.height / 2, { couleurs: ["#ff2b2b", "#ffb000", "#fff"], nombre: reduit ? 40 : 180, force: 14 });
+    }else secousse?.(1);
+    await dire(boum ? `Le cadeau explose : ${moiVictime ? "tu perds" : victime + " perd"} 4 PV.` : `${echapper(l.carte)} ${l.issue === "camp" ? "change de camp" : "est effacée"}. ${moiVictime ? "Il t'avait prévenu." : ""}`, "mal");
+  }
+
+  if(l.jeu === "roulette"){
+    const n = l.coups || 1;
+    scene.innerHTML = `<div class="xj-roulette">
+      <div class="xj-barillet">${Array.from({ length: 6 }, (_, i) => `<i style="--a:${i * 60}deg"></i>`).join("")}<b></b></div>
+      <div class="xj-cibles"><span class="xj-c-vic">${moiVictime ? "TOI" : victime.toUpperCase()}</span><span class="xj-c-xel">XELOR</span></div>
+      <div class="xj-coups"></div></div>`;
+    v.classList.add("joue");
+    ui.xelorJeu?.("barillet");
+    await attendre(1300);
+    const bar = scene.querySelector(".xj-barillet"), coups = scene.querySelector(".xj-coups");
+    for(let k = 1; k <= n; k++){
+      const surVictime = k % 2 === 1;
+      scene.querySelector(".xj-c-vic").classList.toggle("vise", surVictime);
+      scene.querySelector(".xj-c-xel").classList.toggle("vise", !surVictime);
+      bar.style.setProperty("--tour", `${-k * 60}deg`);
+      await attendre(k === n ? 1100 : 620);
+      if(k < n){
+        coups.insertAdjacentHTML("beforeend", `<span>CLIC</span>`);
+        ui.xelorJeu?.("clic");
+        await attendre(380);
+      }
+    }
+    const touche = l.cible === "victime";
+    coups.insertAdjacentHTML("beforeend", `<span class="bang">BANG</span>`);
+    ui.xelorJeu?.("bang");
+    v.classList.add("flash-rouge"); secousse?.(2.4);
+    explosion(innerWidth / 2, innerHeight * .45, { couleurs: ["#ff2b2b", "#ffd47a", "#fff"], nombre: reduit ? 40 : 200, force: 16 });
+    await dire(touche ? `La balle était pour ${victime}. <b>6 dégâts.</b>` : "La balle était pour <b>Xelor</b>. 6 dégâts sur lui.", touche ? "mal" : "bien");
+  }
+
+  await attendre(2000);
+  v.classList.add("ferme");
+  await pause(450);
+  v.remove();
+}
+/* pluie de code verte, en colonnes de caractères */
+function pluieDeCode(zone, n){
+  const car = "01アカサタナ⌬#$%&<>/{}";
+  for(let i = 0; i < n; i++){
+    const c = document.createElement("i");
+    c.textContent = Array.from({ length: 12 + Math.floor(Math.random() * 14) }, () => car[Math.floor(Math.random() * car.length)]).join("\n");
+    c.style.cssText = `--x:${Math.random() * 100}%;--d:${2.5 + Math.random() * 4}s;--r:-${Math.random() * 6}s;--t:${.7 + Math.random() * .6}rem;opacity:${.25 + Math.random() * .5}`;
+    zone.append(c);
+  }
+}
+
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1229,6 +1386,7 @@ async function transition(suivant){
       glitchTable(2600);
       banniere(l.t, l.cote === "j" ? "moi" : "adv", "#ff2bd6"); await pause(1600);
     }
+    if(l.type === "xelor-jeu") await animerJeuXelor(l);
     if(l.type === "xelor-vol"){ banniere("⌬ " + l.t, l.cote === "j" ? "moi" : "adv", "#39ff6a"); await pause(900); }
     if(l.type === "piege"){ banniere("⛓ " + l.t, l.cote === "j" ? "moi" : "adv", "#d0435a"); await pause(700); }
     if(l.type === "lien"){

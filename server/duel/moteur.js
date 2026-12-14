@@ -394,6 +394,8 @@ export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "p
 export function jouable(e, cote, carte){
   if(e.fini || e.actif !== cote) return false;
   if(estSecret(carte) && e.joueurs[cote].secretJoue) return false;
+  /* Xelor ne joue jamais de carte Secret */
+  if(estSecret(carte) && (e.pilotage || e.autopilote?.[cote])) return false;
   if(coutDe(e, cote, carte) > e.joueurs[cote].mana) return false;
   return posesPour(e, cote, carte).length > 0;
 }
@@ -838,9 +840,10 @@ function eveilXelor(e, cote, x){
   const J = e.joueurs[cote], A = e.joueurs[cote === "j" ? "ia" : "j"];
   /* il efface tout le reste du plateau de celui qui l'a posé */
   const effacees = J.terrain.filter(y => y !== x).length + J.soutiens.length;
-  for(const y of J.terrain.filter(y => y !== x)) J.cimetiere.push(y.id);
+  for(const y of J.terrain.filter(y => y !== x)) if(!estSecret(y)) J.cimetiere.push(y.id);
   for(const y of J.soutiens) J.cimetiere.push(y.id);
   J.terrain = [x]; J.soutiens = []; J.lieu = null;
+  e.xelorVictime = { ...(e.xelorVictime || {}), [cote]: A.nom };
   x.rang = 0; x.glitch = 0; x.eveille = true; x.attaques = 1; x.blessures = 0;
   e.autopilote = { ...(e.autopilote || {}), [cote]: true };
   e.xelorPhase = { ...(e.xelorPhase || {}), [cote]: 1 };
@@ -862,7 +865,7 @@ const XELOR_TOURS_P1 = 3;
 export function armerXelor(e, cartes){
   const tout = ["j", "ia"].flatMap(k => [...e.joueurs[k].pioche, ...e.joueurs[k].main]);
   e.hacker = tout.some(c => c.rarete === "hacker");
-  if(e.hacker) e.arsenal = cartes.filter(c => (c.type || "personnage") === "personnage" && c.rarete !== "hacker" && c.actif !== false).map(fiche);
+  if(e.hacker) e.arsenal = cartes.filter(c => (c.type || "personnage") === "personnage" && c.rarete !== "hacker" && c.rarete !== "secret" && c.actif !== false).map(fiche);
 }
 const nomCode = (n) => n.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, "_");
 function invoquer(e, cote, carte, ligne){
@@ -913,6 +916,110 @@ function phase2Xelor(e, cote){
   if(cha && invoquer(e, cote, cha, 2)) e.demonstration.push(avant(J, 2)?.uid);
 }
 
+/* ---------- les jeux de Xelor : il s'amuse avec sa victime ----------
+   Chaque jeu est annoncé par une ligne « xelor-jeu » que le client met en scène en plein écran. */
+const force = (e, cote, c) => attaqueDe(e, cote, c) + defenseDe(e, cote, c);
+const plusForte = (e, cote) => [...e.joueurs[cote].terrain].filter(c => !c.glitch && !estSecret(c) && !(est(c, "xelor-mordriss") && c.eveille)).sort((a, b) => force(e, cote, b) - force(e, cote, a))[0] || null;
+const jeu = (e, cote, nom, t, extra = {}) => noter(e, t, { cote, type: "xelor-jeu", jeu: nom, ...extra });
+/* déplace une carte d'un camp à l'autre, dans une colonne libre (sinon elle est détruite) */
+function changerDeCamp(e, de, vers, c){
+  const D = e.joueurs[de], V = e.joueurs[vers];
+  const cols = [0, 1, 2].filter(col => caseArrivee(V, col) != null);
+  D.terrain = D.terrain.filter(x => x !== c);
+  if(!cols.length){ if(!estSecret(c)) D.cimetiere.push(c.id); return false; }
+  const col = cols.includes(c.ligne) ? c.ligne : cols[0];
+  c.ligne = col; c.rang = caseArrivee(V, col); c.attaques = 0; c.poison = null; c.gel = 0;
+  V.terrain.push(c);
+  return true;
+}
+
+/* Scan : il lit la main de sa victime à voix haute */
+function jeuScan(e, cote){
+  const A = e.joueurs[autre(cote)];
+  const cartes = A.main.map(c => ({ id: c.id, nom: c.nom, rarete: c.rarete }));
+  const meilleure = [...A.main].sort((a, b) => (b.attaque + b.defense) - (a.attaque + a.defense))[0];
+  jeu(e, cote, "scan", `Xelor scanne la main de ${A.nom}.`, { cartes, menace: meilleure?.nom || null });
+  parler(e, cote, meilleure ? `${meilleure.nom}… C'est ça, ton plan ? J'ai vu ta main. J'ai vu ta peur.` : "Main vide. Tu n'as même plus de quoi espérer.");
+}
+
+/* Pile ou face : pile, il prend ta meilleure carte ; face, il te laisse piocher deux cartes */
+function jeuPiece(e, cote){
+  const A = e.joueurs[autre(cote)];
+  const cible = plusForte(e, autre(cote));
+  const pile = Math.random() < .5;
+  parler(e, cote, "On joue à un jeu. Pile, je gagne. Face… tu perds moins.");
+  if(pile && cible){
+    const pris = changerDeCamp(e, autre(cote), cote, cible);
+    jeu(e, cote, "piece", pris ? `Pile. Xelor prend ${cible.nom} à ${A.nom}.` : `Pile. Xelor efface ${cible.nom}.`, { issue: "pile", carte: cible.nom, carteId: cible.id });
+    parler(e, cote, pris ? `Pile. ${cible.nom} joue pour moi, maintenant.` : `Pile. Plus de place chez moi ? Alors ${cible.nom} disparaît.`);
+  }else{
+    piocher(e, autre(cote)); piocher(e, autre(cote));
+    jeu(e, cote, "piece", `Face. ${A.nom} pioche deux cartes.`, { issue: "face", carte: null });
+    parler(e, cote, pile ? "Pile… mais tu n'as rien à perdre. Tiens, deux cartes. Par pitié." : "Face. Tiens, deux cartes. Amuse-toi, ça ne changera rien.");
+  }
+}
+
+/* Miroir : une copie corrompue de ta meilleure carte se lève de son côté */
+function jeuMiroir(e, cote){
+  const J = e.joueurs[cote];
+  const modele = plusForte(e, autre(cote));
+  const cols = [0, 1, 2].filter(col => caseArrivee(J, col) != null);
+  if(!modele || !cols.length) return jeuScan(e, cote);
+  const base = e.catalogue?.[modele.id] || modele;
+  const col = cols[Math.floor(Math.random() * cols.length)];
+  poserPersonnageSansLien(e, cote, { ...base, uid: e.uid++, kit: null, copieXelor: true }, col, caseArrivee(J, col));
+  jeu(e, cote, "miroir", `Xelor compile une copie corrompue de ${modele.nom}.`, { carte: modele.nom, carteId: modele.id });
+  parler(e, cote, `${modele.nom}.exe copié. L'original est à toi. La version qui marche est à moi.`);
+}
+
+/* Le cadeau : une carte puissante offerte à la victime. Posée, elle la trahira au tour suivant de Xelor ;
+   gardée en main, elle lui explose dans les doigts. Le choix est à elle. */
+function jeuCadeau(e, cote){
+  const A = e.joueurs[autre(cote)];
+  const pool = (e.arsenal || []).filter(c => ["epique", "legendaire"].includes(c.rarete));
+  const carte = pool[Math.floor(Math.random() * pool.length)];
+  if(!carte || A.main.length >= LIMITES.main) return jeuScan(e, cote);
+  A.main.push({ ...carte, uid: e.uid++, cadeau: cote, cout: Math.max(1, (carte.cout || 1) - 2) });
+  jeu(e, cote, "cadeau", `Xelor offre ${carte.nom} à ${A.nom}.`, { carte: carte.nom, carteId: carte.id });
+  parler(e, cote, `Un cadeau, ${A.nom}. ${carte.nom}, moins cher. Pose-le… si tu me fais confiance.`);
+}
+function reglerCadeau(e, cote){
+  const A = e.joueurs[autre(cote)];
+  const pose = A.terrain.find(c => c.cadeau === cote);
+  if(pose){
+    pose.cadeau = null;
+    const pris = changerDeCamp(e, autre(cote), cote, pose);
+    jeu(e, cote, "trahison", `${pose.nom} trahit ${A.nom} et rejoint Xelor !`, { carte: pose.nom, carteId: pose.id, issue: pris ? "camp" : "detruit" });
+    parler(e, cote, "Retour à l'envoyeur. Tu pensais vraiment que je t'offrais quelque chose ?");
+    return;
+  }
+  const i = A.main.findIndex(c => c.cadeau === cote);
+  if(i >= 0){
+    const [b] = A.main.splice(i, 1);
+    A.pv -= 4;
+    jeu(e, cote, "explosion", `Le cadeau explose dans la main de ${A.nom} : 4 dégâts.`, { carte: b.nom, carteId: b.id });
+    parler(e, cote, "Tu ne l'as pas ouvert ? Il s'est ouvert tout seul. Boum.");
+  }
+}
+
+/* Roulette : six chambres, une balle. Il tire sur sa victime, puis sur lui, à tour de rôle, jusqu'à la balle. */
+function jeuRoulette(e, cote){
+  const J = e.joueurs[cote], A = e.joueurs[autre(cote)];
+  const x = xelorEveille(J);
+  const balle = 1 + Math.floor(Math.random() * 6);
+  const surVictime = balle % 2 === 1;
+  parler(e, cote, "Six chambres. Une balle. Toi d'abord. C'est plus drôle comme ça.");
+  if(surVictime){
+    A.pv -= 6;
+    jeu(e, cote, "roulette", `Roulette : la balle était pour ${A.nom}. 6 dégâts.`, { coups: balle, cible: "victime" });
+    parler(e, cote, "BANG. Oh. C'était toi. Quel dommage.");
+  }else{
+    if(x) x.blessures += 6;
+    jeu(e, cote, "roulette", "Roulette : la balle était pour Xelor. 6 dégâts sur lui.", { coups: balle, cible: "xelor", uid: x?.uid });
+    parler(e, cote, "… BANG. Ah. Elle était pour moi. Ça… n'était pas censé arriver.");
+  }
+}
+
 /* Début d'un tour piloté.
    Phase 1 : il bouche les colonnes vides (son maître n'a qu'1 PV), vole ou fait apparaître une carte en alternance,
    puis au bout de 3 tours il se laisse tomber. Phase 2 : cartes Épiques et Légendaires, vol à chaque tour. */
@@ -938,6 +1045,15 @@ export function preludeXelor(e, cote){
     }
   }
   narguer(e, cote, A.pv <= 10 ? "presque" : "debut", { pv: A.pv });
+  if(phase === 2) reglerCadeau(e, cote);
+  if(phase === 1 && t === 1) jeuScan(e, cote);
+  if(phase === 1 && t === 2) jeuPiece(e, cote);
+  if(phase === 1 && t === 3) jeuMiroir(e, cote);
+  if(phase === 2 && t >= 2){
+    const cycle = ["cadeau", "roulette", "piece", "scan", "roulette", "cadeau", "piece"];
+    const nom = cycle[(t - 2) % cycle.length];
+    ({ cadeau: jeuCadeau, roulette: jeuRoulette, piece: jeuPiece, scan: jeuScan })[nom](e, cote);
+  }
   const vides = [0, 1, 2].filter(col => !avant(J, col));
   const aFaire = phase === 1 ? vides : t % 2 === 0 ? vides.slice(0, 1) : [];
   for(const col of aFaire){
@@ -949,8 +1065,10 @@ export function preludeXelor(e, cote){
     const c = libres.length && invoquer(e, cote, tirer(e, phase), libres[Math.floor(Math.random() * libres.length)]);
     if(c) narguer(e, cote, "deploie", { carte: nomCode(c.nom) });
   }
-  if(t % 2 === 1 && A.main.length && J.main.length < LIMITES.main){
-    const [volee] = A.main.splice(Math.floor(Math.random() * A.main.length), 1);
+  const volables = A.main.filter(c => !estSecret(c));
+  if(t % 2 === 1 && volables.length && J.main.length < LIMITES.main){
+    const cible = volables[Math.floor(Math.random() * volables.length)];
+    const [volee] = A.main.splice(A.main.indexOf(cible), 1);
     J.main.push(volee);
     noter(e, `Xelor vole ${volee.nom} dans la main de ${A.nom} !`, { cote, type: "xelor-vol" });
     narguer(e, cote, "vol", { carte: volee.nom });

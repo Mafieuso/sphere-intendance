@@ -226,6 +226,19 @@ export const ui = {
     (S[effet] || S.lumiere)();
   },
   /* carte Secret posée : un cœur qui bat, le sceau qui se brise, puis un chœur grave */
+  /* les jeux de Xelor : bips de terminal, pièce, barillet, détonation */
+  xelorJeu(quoi){
+    if(quoi === "ouvre"){ for(let i = 0; i < 6; i++) ton(900 + Math.random() * 1600, i * .045, .04, { type: "square", vol: .03 }); souffle(.35, { vol: .06, filtre: 4200, q: 3 }); ton(55, 0, .6, { type: "sawtooth", vol: .06, glisse: 38 }); }
+    if(quoi === "scan"){ for(let i = 0; i < 10; i++) ton(1200 + i * 90, i * .13, .06, { type: "square", vol: .025 }); }
+    if(quoi === "lance"){ ton(2800, 0, .12, { type: "triangle", vol: .08 }); for(let i = 0; i < 18; i++) ton(3200 + (i % 2) * 400, .08 + i * .1, .025, { type: "sine", vol: .03 }); ton(1800, 2.05, .3, { type: "triangle", vol: .09, glisse: 1500 }); ton(1600, 2.18, .2, { type: "triangle", vol: .05 }); }
+    if(quoi === "gagne"){ [523, 659, 784].forEach((f, i) => ton(f, i * .09, .35, { type: "triangle", vol: .07 })); }
+    if(quoi === "perdu"){ [392, 311, 233, 155].forEach((f, i) => ton(f, i * .14, .5, { type: "sawtooth", vol: .06 })); souffle(.6, { vol: .05, filtre: 300, debut: .4 }); }
+    if(quoi === "miroir"){ ton(220, 0, 1.4, { type: "sine", vol: .06, glisse: 880 }); ton(225, 0, 1.4, { type: "sine", vol: .05, glisse: 870 }); souffle(.2, { vol: .1, filtre: 5000, debut: .65 }); ton(1320, .66, .5, { type: "triangle", vol: .06 }); }
+    if(quoi === "cadeau"){ [784, 988, 1175, 1568].forEach((f, i) => ton(f, i * .12, .3, { type: "triangle", vol: .05 })); ton(1568, .6, .6, { type: "sine", vol: .04, glisse: 1480 }); souffle(.3, { vol: .08, filtre: 2500, debut: 1.5 }); }
+    if(quoi === "barillet"){ for(let i = 0; i < 14; i++) ton(2200, i * (.03 + i * .006), .02, { type: "square", vol: .05 }); ton(160, 1.1, .12, { type: "square", vol: .08 }); }
+    if(quoi === "clic"){ ton(2600, 0, .03, { type: "square", vol: .09 }); ton(900, .02, .05, { type: "square", vol: .05 }); }
+    if(quoi === "bang"){ souffle(.9, { vol: .45, filtre: 900, q: .5 }); souffle(.15, { vol: .4, filtre: 4000 }); ton(90, 0, .8, { type: "sine", vol: .3, glisse: 30 }); }
+  },
   secret(id){
     const base = { pandemonium: 49, "voxaris-forme-finale": 55, "charles-roi-dechu": 62, "xonnoth-en-crise": 58 }[id] || 55;
     /* trois battements, la montée, l'explosion du sceau (≈ 3 s), puis le chœur */
