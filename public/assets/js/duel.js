@@ -971,6 +971,9 @@ const FX_FUSION = {
   miroir:  { c2: "#d8e6ff", glyphes: ["◇", "◈", "✧"], sens: "tourne", impact: "eclats" },
   lave:    { c2: "#ff3b00", glyphes: ["▲", "✹", "◆"], sens: "monte",  impact: "flammes" }
 };
+/* Les démons se détestent entre eux ; seul Mal'Zahareth les tient tous. */
+const FUSIONS_RIVALES = new Set(["superieurs", "intermediaires"]);
+const FUSIONS_MAITRE = new Set(["gouffres"]);
 async function animerFusion(l){
   const reduit = document.documentElement.classList.contains("reduit");
   const fx = FX_FUSION[l.effet] || FX_FUSION.lumiere;
@@ -978,17 +981,18 @@ async function animerFusion(l){
   let vite = false;
   const attendre = (ms) => pause(vite ? Math.min(ms, 120) : reduit ? ms * .5 : ms);
   const carteHtml = (id, nom, cls) => { const c = parId[id] || {};
-    return `<div class="fz-carte ${cls}"><div class="fz-art">${c.image ? `<img src="${echapper(c.image)}" alt=""${styleCadrage(c.cadrage)}>` : `<span>${fac(c.faction).embleme}</span>`}</div><b>${echapper(nom || c.nom || "")}</b></div>`; };
+    return `<div class="fz-carte ${cls}${/zahareth/.test(id || "") ? " demon-maitre" : ""}"><div class="fz-art">${c.image ? `<img src="${echapper(c.image)}" alt=""${styleCadrage(c.cadrage)}>` : `<span>${fac(c.faction).embleme}</span>`}</div><b>${echapper(nom || c.nom || "")}</b></div>`; };
   const [r1, r2] = l.repliques || [];
   /* la carte combinée de la fusion (illustration à deux), préchargée pendant le dialogue */
   let combo = false;
   const imgCombo = l.fusion ? Object.assign(new Image(), { src: `/assets/img/fusions/${l.fusion}.webp` }) : null;
   if(imgCombo) imgCombo.onload = () => { combo = true; };
   const v = document.createElement("div");
-  v.className = `fz-ecran fx-${l.effet || "lumiere"} ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+  const rivaux = FUSIONS_RIVALES.has(l.fusion), maitre = FUSIONS_MAITRE.has(l.fusion);
+  v.className = `fz-ecran fx-${l.effet || "lumiere"} ent-${fx.sens} ${l.cote === "j" ? "f-moi" : "f-adv"}${rivaux ? " rivaux" : ""}${maitre ? " maitre" : ""}`;
   v.style.setProperty("--lc", lc); v.style.setProperty("--lc2", fx.c2);
   v.innerHTML = `<div class="fz-fond"></div><div class="fz-rayons"></div><div class="fz-particules"></div>
-    <div class="fz-annonce">${l.cote === "j" ? "Attaque fusion" : "Attaque fusion adverse"}</div>
+    <div class="fz-annonce">${rivaux ? "Alliance forcée" : maitre ? "Sur l'ordre de Mal'Zahareth" : l.cote === "j" ? "Attaque fusion" : "Attaque fusion adverse"}</div>
     ${carteHtml(l.ids?.[0], r1?.nom, "g")}${carteHtml(l.ids?.[1], r2?.nom, "d")}
     ${l.troisieme ? carteHtml(l.troisieme.id, l.troisieme.nom, "h") : ""}
     <div class="fz-bulle g"></div><div class="fz-bulle d"></div>${l.troisieme ? '<div class="fz-bulle h"></div>' : ""}
@@ -1008,7 +1012,7 @@ async function animerFusion(l){
     p.style.cssText = `--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${3 + Math.random() * 4}s;--r:${Math.random() * 360}deg;--t:${.7 + Math.random() * 1.6}rem;animation-delay:-${Math.random() * 6}s`;
     part.append(p);
   }
-  ui.fusion?.();
+  ui.fusionEntree?.();
   /* 1. entrée des cartes */
   requestAnimationFrame(() => v.classList.add("entree"));
   await attendre(800);
@@ -1028,6 +1032,7 @@ async function animerFusion(l){
   if(l.troisieme) await parler("h", l.troisieme);
   /* 3. charge */
   v.classList.add("charge");
+  ui.fusionCharge?.(l.effet);
   await attendre(650);
   /* 4. impact : les cartes se fondent en une seule carte combinée */
   if(combo || imgCombo?.complete && imgCombo.naturalWidth) v.classList.add("avec-combo");
@@ -1036,7 +1041,7 @@ async function animerFusion(l){
   explosion(x, y, { couleurs: [lc, fx.c2, "#ffffff", lc], nombre: reduit ? 60 : 170, force: 16, taille: 3.5 });
   setTimeout(() => explosion(x, y, { couleurs: [fx.c2, lc, "#ffffff"], nombre: reduit ? 30 : 90, force: 10 }), 220);
   secousse?.(1.6);
-  ui.coup?.();
+  ui.fusionImpact?.(l.effet);
   await attendre(v.classList.contains("avec-combo") ? 2700 : 1900);
   v.classList.add("sort");
   await pause(450);

@@ -110,13 +110,13 @@ export const LIENS = [
     bonus: {}, kit: { nhyrkassel: { epines: 1 }, ozmarvhel: { epines: 1 } },
     fusion: { nom: "Sentence des Fléaux", recharge: null, effet: "fleau",
       texte: "Ils frappent ensemble (attaques additionnées), puis toutes les cartes adverses sont empoisonnées. Une fois par partie.",
-      repliques: { nhyrkassel: "Juge… laisse le temps faire son œuvre.", ozmarvhel: "Et que la sentence tombe avec lui." } } },
+      repliques: { nhyrkassel: "Reste hors de mon chemin, Juge. Tes balances rouilleront comme le reste.", ozmarvhel: "Ta couronne d'os est déjà inscrite à mon registre, Reine. Frappe, et tais-toi." } } },
   { id: "intermediaires", nom: "Les Démons Intermédiaires", faction: "spade", couleur: "#c86bff", membres: ["karthuun", "sylvareth", "dorgathul"],
     texte: "La Lame, l'Ensorceleuse et le Gardien ensemble : Karthuun gagne +2 ⚔, Dorgathul +2 🛡 et Sylvareth +1 ⚔ +1 🛡.",
     bonus: { karthuun: { atk: 2 }, dorgathul: { def: 2 }, sylvareth: { atk: 1, def: 1 } },
     fusion: { nom: "Assaut des Démons", recharge: null, effet: "acier",
       texte: "Ils frappent ensemble (attaques additionnées) chaque carte de la colonne d'en face, à l'avant comme à l'arrière. Une fois par partie.",
-      repliques: { karthuun: "Face à moi, et sans fuir.", sylvareth: "Face à toi ? Lequel de mes reflets ?", dorgathul: "… Personne ne passera." } } },
+      repliques: { karthuun: "Je me bats à côté de vous, pas avec vous. Une trahison, et je vous abats en face.", sylvareth: "Me trahir, moi ? Tu ne saurais même pas lequel de mes reflets t'a poignardé.", dorgathul: "… Entretuez-vous plus tard. Aujourd'hui, ils passent par ma porte." } } },
   { id: "miroirs", nom: "Le Brasier des Miroirs", faction: "spade", couleur: "#e0529c", membres: ["merydvia", "sylvareth"],
     texte: "Merydvia et Sylvareth sont liées : Merydvia gagne +2 ⚔ et Sylvareth +2 🛡.",
     bonus: { merydvia: { atk: 2 }, sylvareth: { def: 2 } },
@@ -128,7 +128,7 @@ export const LIENS = [
     bonus: { dorgathul: { def: 3 } },
     fusion: { nom: "Les Gouffres s'ouvrent", recharge: null, effet: "lave",
       texte: "Ils frappent ensemble (attaques additionnées, les dégâts en trop passent au joueur adverse), puis toutes les autres cartes adverses sont gelées. Une fois par partie.",
-      repliques: { malzahareth: "Gardien… ouvre la porte.", dorgathul: "… Comme la première fois." } } }
+      repliques: { malzahareth: "Gardien. Ouvre.", dorgathul: "… Oui, Maître. Cette porte n'a jamais été qu'à vous." } } }
 ];
 
 const familleDe = {};

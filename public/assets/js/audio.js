@@ -199,6 +199,32 @@ export const ui = {
   forge(){ souffle(.15, { vol: .25, filtre: 900, q: 3 }); ton(1568, .02, .9, { vol: .05, type: "triangle" }); ton(2349, .02, .7, { vol: .03 }); },
   melange(){ for(let i = 0; i < 8; i++) souffle(.08, { vol: .06, filtre: 2500 + i * 200, debut: i * .07 }); },
   fusion(){ ton(140, 0, .95, { vol: .06, type: "sawtooth", glisse: 620 }); souffle(.9, { vol: .06, filtre: 1400 }); ton(90, .95, .9, { vol: .12, type: "square", glisse: 45 }); souffle(.7, { vol: .22, filtre: 700, debut: .95 }); [523, 659, 784, 1047].forEach((f, i) => ton(f, 1.05 + i * .06, .7, { vol: .05, type: "triangle" })); },
+  /* attaques fusion : l'arrivée des cartes, la charge, puis un impact propre à chaque fusion */
+  fusionEntree(){ souffle(.6, { vol: .09, filtre: 900, q: .6 }); ton(110, 0, .7, { vol: .05, type: "sawtooth", glisse: 220 }); },
+  fusionCharge(effet){ const b = { ombre: 55, tombe: 70, fleau: 80, lave: 60, rituel: 65 }[effet] || 140;
+    ton(b, 0, .7, { vol: .07, type: "sawtooth", glisse: b * 5 }); ton(b * 1.5, 0, .7, { vol: .04, type: "square", glisse: b * 7 }); souffle(.7, { vol: .1, filtre: 2200, q: .5 }); },
+  fusionImpact(effet){
+    const boum = (f = 90, v = .14) => { ton(f, 0, .9, { vol: v, type: "square", glisse: f / 2 }); souffle(.6, { vol: .22, filtre: 600 }); };
+    const alea = (n, f0, f1, d, o = {}) => { for(let i = 0; i < n; i++) ton(f0 + Math.random() * (f1 - f0), Math.random() * d, .12 + Math.random() * .2, { vol: .03, type: "triangle", ...o }); };
+    const S = {
+      lame(){ [0, .16].forEach(t => { souffle(.18, { vol: .3, filtre: 5200, q: 4, debut: t }); ton(2600, t, .35, { vol: .05, type: "triangle", glisse: 900 }); }); boum(110, .08); },
+      feu(){ souffle(1.8, { vol: .32, filtre: 380, q: .6 }); ton(110, 0, 1.4, { vol: .1, type: "sawtooth", glisse: 50 }); for(let i = 0; i < 14; i++) souffle(.04, { vol: .12, filtre: 3000 + Math.random() * 3000, q: 2, debut: .1 + Math.random() * 1.3 }); },
+      ombre(){ ton(60, 0, 2.2, { vol: .26, glisse: 22 }); ton(233, 0, 1.6, { vol: .04, type: "sawtooth", glisse: 116 }); ton(330, 0, 1.6, { vol: .04, type: "sawtooth", glisse: 165 }); souffle(1.6, { vol: .12, filtre: 200, q: .5 }); },
+      tombe(){ boum(70, .18); [0, .9].forEach(t => { ton(196, .2 + t, 2.2, { vol: .07 }); ton(392.5, .2 + t, 1.6, { vol: .025 }); ton(588, .2 + t, 1, { vol: .015 }); }); },
+      lumiere(){ [392, 494, 587, 784].forEach((f, i) => ton(f, i * .05, 1.3, { vol: .045, type: "sawtooth", attaque: .04 })); ton(1568, .25, 1.2, { vol: .03, type: "triangle" }); souffle(1.2, { vol: .1, filtre: 6500, q: .4, debut: .05 }); boum(98, .08); },
+      foudre(){ souffle(.12, { vol: .45, filtre: 3200, q: .4 }); souffle(2.2, { vol: .22, filtre: 160, q: .5, debut: .1 }); [0, .12, .3].forEach(t => ton(1900, t, .14, { vol: .05, type: "square", glisse: 180 })); },
+      mana(){ [[523, 659, 784], [587, 740, 880], [659, 831, 1047]].forEach((acc, i) => acc.forEach(f => ton(f, i * .22, 1.2, { vol: .035, attaque: .06 }))); alea(10, 2000, 3500, 1.2, { type: "sine" }); },
+      or(){ alea(26, 2500, 4800, 1.1); [523, 659, 784, 1047].forEach((f, i) => ton(f, .05 + i * .08, .8, { vol: .05, type: "triangle" })); boum(120, .06); },
+      sang(){ ton(1800, 0, .5, { vol: .07, type: "square", glisse: 1700 }); ton(2350, 0, .45, { vol: .05, type: "square" }); souffle(.1, { vol: .3, filtre: 4500, q: 3 }); [.35, .62].forEach(t => ton(62, t, .22, { vol: .22, glisse: 40 })); },
+      rituel(){ ton(98, 0, 2.6, { vol: .12, glisse: 92 }); ton(110, .1, 2.2, { vol: .04, type: "sawtooth" }); ton(165, .1, 2.2, { vol: .03, type: "sawtooth" }); ton(147, .4, 2, { vol: .025, type: "sawtooth" }); souffle(1.4, { vol: .08, filtre: 500, q: 2 }); },
+      chaine(){ for(let i = 0; i < 18; i++) souffle(.05, { vol: .16, filtre: 3800 + Math.random() * 2500, q: 9, debut: i * .045 + Math.random() * .02 }); ton(120, .85, .5, { vol: .2, type: "square", glisse: 55 }); souffle(.2, { vol: .3, filtre: 500, debut: .85 }); },
+      fleau(){ ton(180, 0, 2, { vol: .05, type: "sawtooth" }); ton(187, 0, 2, { vol: .05, type: "sawtooth" }); ton(193, .2, 1.8, { vol: .04, type: "sawtooth" }); ton(620, .1, 1.6, { vol: .04, glisse: 190 }); souffle(1.8, { vol: .07, filtre: 1100, q: 6 }); },
+      acier(){ [0, .14, .28].forEach((t, i) => { ton(1500 + i * 300, t, .45, { vol: .06, type: "square", glisse: 1300 + i * 280 }); souffle(.08, { vol: .28, filtre: 5000, q: 3, debut: t }); }); [.45, .62, .79].forEach(t => ton(75, t, .25, { vol: .2, glisse: 45 })); },
+      miroir(){ alea(34, 3000, 7000, .7, { type: "triangle" }); souffle(.5, { vol: .2, filtre: 7500, q: 1 }); ton(1320, 0, 1.2, { vol: .03, glisse: 1250 }); },
+      lave(){ souffle(2.4, { vol: .35, filtre: 140, q: .5 }); ton(90, 0, 1.8, { vol: .07, type: "sawtooth", glisse: 55 }); for(let i = 0; i < 12; i++) ton(80 + Math.random() * 90, .2 + Math.random() * 1.6, .18, { vol: .09, glisse: 200 }); }
+    };
+    (S[effet] || S.lumiere)();
+  },
   mystere(){ ton(220, 0, 1.4, { vol: .05, type: "sine", glisse: 330 }); ton(277, .2, 1.2, { vol: .04 }); }
 };
 
