@@ -1845,9 +1845,7 @@ html.reduit .pion.arrive, html.reduit .pion.meurt, html.reduit .fleche-visee pat
 .fin-promo{ font: 700 1.2rem "Cinzel"; color: #fff3c8; text-shadow: 0 0 14px #ffd47a; animation: regles-entre .5s; }
 
 /* ================= RARETÉ HACKER ET XELOR MORDRISS ================= */
-.r-hacker .c-cadre-img{ background:
-  repeating-linear-gradient(0deg, #39ff6a0d 0 2px, transparent 2px 4px),
-  linear-gradient(135deg, #021a0b, #000 40%, #04210f 60%, #000); }
+.r-hacker .c-cadre-img{ background-image: url(/assets/img/cadres/hacker.webp); }
 .carte.r-hacker{ --rc: #39ff6a; box-shadow: 0 0 0 .5cqw #39ff6a, 0 0 0 1cqw #000, 0 0 0 1.3cqw #ff2bd6aa, 0 0 12cqw #39ff6a88, 0 2cqw 6cqw #000c; animation: hacker-flicker 4s steps(1) infinite; }
 .carte.r-hacker .c-nom{ color: #c9ffd8; font-family: "Courier New", monospace; text-shadow: .3cqw 0 #ff2bd6, -.3cqw 0 #00e5ff, 0 0 2cqw #39ff6a; animation: glitch 1.8s steps(1) infinite; }
 .carte.r-hacker .c-texte, .carte.r-hacker .c-titre{ color: #b8ffcb; }
@@ -1972,11 +1970,8 @@ html.reduit .c-aura, html.reduit .c-aura::before{ animation: none; }
 .table .pion.fin-obsidienne{ box-shadow: 0 0 0 2px #05020a, 0 0 0 3px #b88cff, 0 0 20px #8a4bff; }
 .pion.fin-or .pion-fin{ color: #ffcf5a; } .pion.fin-obsidienne .pion-fin{ color: #b88cff; } .pion.fin-holo .pion-fin{ color: #8ff6ff; }
 
-/* cadre Hacker : un fond noir à scanlines derrière le texte, une fenêtre transparente sur l'illustration */
-.carte.r-hacker .c-cadre-img{ background:
-  linear-gradient(transparent 0 9%, #0000 9% 52%, transparent 52%),
-  repeating-linear-gradient(0deg, #39ff6a0d 0 2px, transparent 2px 4px);
-  box-shadow: inset 0 0 0 .8cqw #39ff6a, inset 0 0 0 1.4cqw #000, inset 0 0 0 1.8cqw #ff2bd666; }
+/* cadre Hacker : image Gemini (circuit vert, bords en glitch), fenêtre transparente sur l'illustration */
+.carte.r-hacker .c-cadre-img{ background: url(/assets/img/cadres/hacker.webp) center / 100% 100% no-repeat; }
 .carte.r-hacker .c-cadre{ background: linear-gradient(135deg, #021a0b, #000 40%, #04210f 60%, #000); }
 .carte.r-hacker .c-art img{ filter: saturate(1.1) contrast(1.05); }
 
@@ -2896,10 +2891,7 @@ html.reduit .ch-fond, html.reduit .ch-couronne, html.reduit .ch-xelor{ animation
 @keyframes secret-pouls{ 0%, 100%{ box-shadow: 0 0 0 .5cqw #d4af37, 0 0 0 1cqw #0a0303, 0 0 0 1.4cqw #ff4a1caa, 0 0 12cqw #ff4a1c66, 0 2cqw 6cqw #000c; }
   50%{ box-shadow: 0 0 0 .5cqw #ffe7a0, 0 0 0 1cqw #0a0303, 0 0 0 1.4cqw #ff4a1c, 0 0 18cqw #ff4a1caa, 0 2cqw 6cqw #000c; } }
 .carte.r-secret .c-cadre{ background: radial-gradient(circle at 50% 28%, #2d0904, #090202 62%, #000); }
-.carte.r-secret .c-cadre-img{ background:
-  conic-gradient(from 0deg at 50% 50%, transparent 0 20%, #d4af3722 25%, transparent 30% 70%, #ff4a1c22 75%, transparent 80%),
-  repeating-linear-gradient(135deg, #ff4a1c08 0 3px, transparent 3px 9px);
-  box-shadow: inset 0 0 0 .8cqw #d4af37, inset 0 0 0 1.4cqw #000, inset 0 0 0 1.8cqw #ff4a1c77, inset 0 0 8cqw #ff4a1c33; }
+.carte.r-secret .c-cadre-img{ background-image: url(/assets/img/cadres/secret.webp); }
 .carte.r-secret .c-nom{ color: #ffe7c2; text-shadow: 0 0 1.5cqw #ff4a1c, 0 0 4cqw #d4af37; }
 .carte.r-secret .c-titre, .carte.r-secret .c-texte, .carte.r-secret .c-bandeau, .carte.r-secret .c-rarete{ color: #ffd9c2; }
 .carte.r-secret .c-rarete{ text-shadow: 0 0 1.4cqw #ff4a1c; letter-spacing: .2em; }
