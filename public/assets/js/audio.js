@@ -225,6 +225,20 @@ export const ui = {
     };
     (S[effet] || S.lumiere)();
   },
+  /* carte Secret posée : un cœur qui bat, le sceau qui se brise, puis un chœur grave */
+  secret(id){
+    const base = { pandemonium: 49, "voxaris-forme-finale": 55, "charles-roi-dechu": 62, "xonnoth-en-crise": 58 }[id] || 55;
+    /* trois battements, la montée, l'explosion du sceau (≈ 3 s), puis le chœur */
+    [.6, 1.12, 1.64].forEach((t, i) => { ton(60, t, .22, { vol: .26 + i * .05, glisse: 38 }); ton(48, t + .12, .2, { vol: .18, glisse: 32 }); });
+    ton(base * 2, 2.05, 1, { vol: .08, type: "sawtooth", glisse: base * 9 }); souffle(1, { vol: .14, filtre: 2600, q: .5, debut: 2.05 });
+    ton(base, 3, 3, { vol: .32, glisse: base * .55 }); souffle(1.7, { vol: .36, filtre: 420, debut: 3 });
+    for(let i = 0; i < 18; i++) ton(2400 + Math.random() * 3600, 3 + Math.random() * .5, .3, { vol: .025, type: "triangle" });
+    [1, 1.5, 2, 2.4, 3].forEach((m, i) => ton(base * 4 * m, 3.3 + i * .08, 2.6, { vol: .03, type: i % 2 ? "triangle" : "sawtooth", attaque: .25 }));
+    if(id === "xonnoth-en-crise") for(let i = 0; i < 8; i++) ton(700 + i * 90, 4 + i * .3, .25, { vol: .03, type: "square", glisse: 300 });
+    if(id === "charles-roi-dechu"){ ton(1047, 4.1, 2, { vol: .05, glisse: 520 }); for(let i = 0; i < 8; i++) ton(3000 + Math.random() * 2500, 4.15 + Math.random() * .2, .4, { vol: .03, type: "triangle" }); }
+    if(id === "voxaris-forme-finale") [3.5, 4.3, 5.1].forEach(t => souffle(.5, { vol: .22, filtre: 5000, q: .3, debut: t }));
+    if(id === "pandemonium") for(let i = 0; i < 7; i++) ton(base * (1 + i * .12), 3.1 + i * .09, .5, { vol: .06, type: "sawtooth", glisse: base * .7 });
+  },
   mystere(){ ton(220, 0, 1.4, { vol: .05, type: "sine", glisse: 330 }); ton(277, .2, 1.2, { vol: .04 }); }
 };
 

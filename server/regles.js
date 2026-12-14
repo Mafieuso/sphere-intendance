@@ -20,8 +20,12 @@ export const RARETES = [
   { id: "mythique",    nom: "Mythique",    couleur: "#ff2d55", ordre: 7 },
   { id: "divine",      nom: "Divine",      couleur: "#fff1b0", ordre: 8 },
   { id: "interdite",   nom: "Interdite",   couleur: "#ff3cf0", ordre: 9 },
-  { id: "hacker",      nom: "Hacker",      couleur: "#39ff6a", ordre: 10 }
+  { id: "secret",      nom: "Secret",      couleur: "#ff4a1c", ordre: 10 },
+  { id: "hacker",      nom: "Hacker",      couleur: "#39ff6a", ordre: 11 }
 ];
+/* Rareté Secret : hors des tirages normaux. 5 chances sur 10 000 par booster classique
+   (0,05 %, une sur 2 000) de remplacer la carte vedette. */
+export const CHANCE_SECRET = { sur: 10_000, chances: 5 };
 /* Rareté Hacker : hors des tirages normaux. Une chance sur 200 000 par booster
    (0,0005 %) de remplacer la carte vedette, si une telle carte existe. */
 export const CHANCE_HACKER = { sur: 1_000_000, chances: 5 };
@@ -79,7 +83,7 @@ export const BOOSTER = {
   emplacements: [BASE, BASE, BASE, BASE, AVANCE, AVANCE, VEDETTE],
   garantie: 20
 };
-export const GRANDES = ["legendaire", "mythique", "divine", "interdite"];
+export const GRANDES = ["legendaire", "mythique", "divine", "interdite", "secret"];
 
 /* Booster limité de Noël 2026 : 7 cartes de Noël exclusives (décembre 2026 : plus aucune carte classique dedans).
    Les cartes d'une édition limitée (champ « edition ») ne sortent jamais des boosters normaux. */
@@ -137,7 +141,8 @@ export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" 
   cartesActives = cartesActives.filter(c => !c.edition);
   if(type === "noel" && exclusives.length) return ouvrirNoel(cartesActives, exclusives, { garanti, grouper });
   const hackers = cartesActives.filter(c => c.rarete === "hacker");
-  cartesActives = cartesActives.filter(c => c.rarete !== "hacker");
+  const secrets = cartesActives.filter(c => c.rarete === "secret");
+  cartesActives = cartesActives.filter(c => c.rarete !== "hacker" && c.rarete !== "secret");
   const persos = cartesActives.filter(c => typeDe(c) === "personnage");
   const autres = cartesActives.filter(c => typeDe(c) !== "personnage");
   const lots = {
@@ -148,8 +153,10 @@ export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" 
   const dernier = BOOSTER.emplacements.length - 1;
 
   const glitch = hackers.length && randomInt(CHANCE_HACKER.sur) < CHANCE_HACKER.chances;
+  const sceau = !glitch && secrets.length && randomInt(CHANCE_SECRET.sur) < CHANCE_SECRET.chances;
   return BOOSTER.emplacements.map((poids, i) => {
     if(glitch && i === dernier) return { carteId: hackers[randomInt(hackers.length)]._id, finition: "obsidienne" };
+    if(sceau && i === dernier) return { carteId: secrets[randomInt(secrets.length)]._id, finition: tirage(poidsFinition) };
     if(garanti && i === dernier) poids = GARANTIE;
     const part = i === dernier ? PART_AUTRES.vedette : poids === BASE ? PART_AUTRES.base : PART_AUTRES.avance;
     const parRarete = lots.autres && randomInt(1000) < part * 1000 ? lots.autres : lots.persos;
@@ -161,7 +168,7 @@ export function ouvrirBooster(cartesActives, { garanti = false, type = "normal" 
 }
 
 function ouvrirNoel(normales, exclusives, { garanti, grouper }){
-  const persos = normales.filter(c => typeDe(c) === "personnage" && c.rarete !== "hacker");
+  const persos = normales.filter(c => typeDe(c) === "personnage" && c.rarete !== "hacker" && c.rarete !== "secret");
   const lots = { normal: grouper(persos), noel: grouper(exclusives) };
   const poidsFinition = Object.fromEntries(FINITIONS.map(f => [f.id, f.poids]));
   const dernier = BOOSTER_NOEL.emplacements.length - 1;
@@ -194,6 +201,7 @@ export function chancesExactes(){
     res[r] = 1 - aucune;
   }
   res.hacker = CHANCE_HACKER.chances / CHANCE_HACKER.sur;
+  res.secret = CHANCE_SECRET.chances / CHANCE_SECRET.sur;
   return res;
 }
 
@@ -207,5 +215,6 @@ export function chancesAffichees(){
     res[r] = Math.round((1 - aucune) * 1000) / 10;
   }
   res.hacker = CHANCE_HACKER.chances / CHANCE_HACKER.sur * 100;
+  res.secret = CHANCE_SECRET.chances / CHANCE_SECRET.sur * 100;
   return res;
 }

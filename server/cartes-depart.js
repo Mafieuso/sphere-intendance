@@ -238,6 +238,26 @@ CARTES_ORIGINE.push(c(0, "xelor-mordriss", "Xelor Mordriss", "Le Code derrière 
   "Glitch 2 tours, intouchable. Puis prend le contrôle : vous à 1 PV, l'adversaire à 50, et il joue avec toutes les cartes du jeu. Le battre une fois ne suffit pas.",
   "Vous jouez aux cartes. Moi, j'ai écrit le jeu."));
 
+/* Les Secrets du Royaume (décembre 2026) : rareté Secret, une chance sur 2 000 par booster classique.
+   Très fortes, mais chacune fait payer un prix à celui qui la joue ; une seule carte Secret par partie,
+   et elle ne revient jamais (ni cimetière, ni retour en main). Leurs pouvoirs sont dans le moteur de duel. */
+const secret = (numero, id, nom, titre, faction, magie, cout, attaque, defense, capacite, texte, citation, kit = null) =>
+  ({ ...c(numero, id, nom, titre, faction, "secret", magie, cout, attaque, defense, capacite, texte, citation), serie: "Les Secrets du Royaume", kit });
+CARTES_ORIGINE.push(
+  secret(401, "pandemonium", "Pandémonium", "Les Démons de Spade ne font qu'un", "spade", "Démoniaque", 10, 11, 13, "Sept voix, une faim",
+    "Secret : une seule par partie, elle ne revient jamais. Entrée en jeu : dévore toutes vos autres cartes, puis 3 dégâts et le poison à chaque carte adverse. Épines : 2 dégâts. Au début de chacun de vos tours : 1 dégât à chaque carte adverse, et la Dette coûte 2 PV à votre joueur.",
+    "Sept voix. Une seule faim.", { epines: 2, chaqueTour: { degatsTous: 1 } }),
+  secret(402, "voxaris-forme-finale", "Voxaris Zogratis", "Forme Finale", "spade", "Pacte démoniaque", 10, 13, 9, "Éclipse finale",
+    "Secret : une seule par partie, elle ne revient jamais. Entrée en jeu : la carte d'en face est anéantie et 3 dégâts frappent chaque autre carte adverse. Frappe dès qu'il est posé. Percée. Vol de vie. Prix : votre joueur perd la moitié de ses PV, et la forme se consume au début de votre 3e tour suivant.",
+    "Regarde bien. C'est la dernière chose que tu verras.", { charge: true, percee: true, volVie: true }),
+  secret(403, "charles-roi-dechu", "Charles Kira Clover", "Le Roi Déchu", "clover", "—", 8, 8, 9, "La couronne jetée",
+    "Secret : une seule par partie, elle ne revient jamais. Entrée en jeu : défaussez toute votre main, chaque carte jetée inflige 2 dégâts au joueur adverse. Froid : les cartes d'en face perdent 2 d'attaque. Au début de chacun de vos tours : Cruauté, il brise votre carte la plus faible et gagne +2 d'attaque et +2 de défense ; s'il est seul, votre joueur subit 2 dégâts.",
+    "Ils m'ont tout pris. Je vais le leur rendre au centuple.", { froid: 2 }),
+  secret(404, "xonnoth-en-crise", "Xonnoth", "En crise", "spade", "Funéraire", 7, 9, 7, "La ville rayée",
+    "Secret : une seule par partie, elle ne revient jamais. Entrée en jeu : 4 dégâts à toutes les autres cartes du plateau, les vôtres comprises. Passif : +2 d'attaque à chaque carte détruite. Au début de chacun de vos tours : incontrôlable, il blesse votre joueur (2 dégâts).",
+    "Ha… haha… Il n'en reste plus un seul. Pourquoi ça ne s'arrête pas ?")
+);
+
 export const CARTES_DEPART = CARTES_ORIGINE.map(c => {
   const t = TEXTES_V2[c._id];
   return t ? { ...c, capacite: { nom: t[0], texte: t[1] }, citation: t[2] } : c;

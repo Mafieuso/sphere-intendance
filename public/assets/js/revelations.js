@@ -212,6 +212,53 @@ export const SCENES = {
   }
 };
 
+/* Rareté Secret : la carte est scellée. Le noir se fait, un cœur bat, un sceau de runes
+   apparaît autour d'elle et se fissure… puis il vole en éclats dans une colonne de braise et d'or. */
+SCENES.secret = {
+  async avant(s, { x, y }){
+    document.body.classList.add("assombri", "secret-noir");
+    s.classList.add("suspense", "fort");
+    const sceau = document.createElement("div");
+    sceau.className = "sceau-secret";
+    sceau.innerHTML = "<i></i><i></i><b>SECRET</b>";
+    /* posé par-dessus la carte (pas dedans : elle est encore retournée) */
+    const b = s.getBoundingClientRect();
+    sceau.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;width:${b.width * 1.45}px`;
+    document.body.append(sceau);
+    sonFx.coeur();
+    for(const [t, f] of [[0, .4], [900, .7], [1800, 1]]){ setTimeout(() => { secousse(f); sceau.classList.add("bat"); setTimeout(() => sceau.classList.remove("bat"), 260); }, t); }
+    await attendre(2100);
+    sceau.classList.add("fissure");
+    fissures(x, y, "#ff4a1c");
+    sonFx.aspiration();
+    vortex(x, y, ["#ff4a1c", "#d4af37", "#000", "#ffe7c2"], { nombre: 220, rayon: 520, duree: 70 });
+    await attendre(1300);
+    sceau.classList.add("brise");
+    setTimeout(() => sceau.remove(), 700);
+    s.classList.remove("suspense", "fort");
+  },
+  tour: "tour-secret",
+  async apres(s, { x, y, rar }){
+    son.rarete(9);
+    sonFx.gong();
+    setTimeout(() => sonFx.choeur(), 250);
+    secousse(4);
+    flash("#000", 200);
+    setTimeout(() => flash("#ff4a1c", 500), 180);
+    setTimeout(() => flash("#d4af37", 400), 650);
+    pilier(s, "#ff4a1c", 4200);
+    rayons(s, "#d4af37", { duree: 5200, intensite: 1 });
+    ["#ff4a1c", "#d4af37", "#ffe7c2", "#7a1200"].forEach((c, i) => onde(x, y, c, { taille: 2100 - i * 300, duree: 1500, epaisseur: 22 - i * 4, delai: i * 170 }));
+    explosion(x, y, { couleurs: ["#ff4a1c", "#d4af37", "#ffe7c2", "#ffffff"], nombre: 200, force: 20, etoiles: .5, taille: 5 });
+    flammes(s.getBoundingClientRect(), ["#ff4a1c", "#ffb000", "#7a1200", "#d4af37"], { nombre: 200, hauteur: 1.4, taille: 7 });
+    eclairs(x, y, "#d4af37", 7);
+    pluie(["#d4af37", "#ff4a1c", "#ffe7c2"], { nombre: 90, forme: "eclat", vitesse: 2.5 });
+    annonceStyle((rar?.nom || "Secret").toUpperCase(), "#ff4a1c", "a-secret");
+    await attendre(1700);
+    document.body.classList.remove("assombri", "secret-noir");
+  }
+};
+
 /* Effet de la finition, joué après celui de la rareté. */
 export const FINITIONS_FX = {
   holo(s, { x, y }){
@@ -250,16 +297,16 @@ export async function jouerRevelation(s, { rarete, finition, couleur, rar, rapid
   if(!rapide && scene.avant) await scene.avant(s, ctx());
   s.classList.add(scene.tour, "visible");
   son.retourne();
-  await attendre(rapide ? 120 : scene.tour === "tour-divin" ? 1300 : scene.tour === "tour-epique" || scene.tour === "tour-mythique" ? 800 : 380);
+  await attendre(rapide ? 120 : scene.tour === "tour-divin" || scene.tour === "tour-secret" ? 1300 : scene.tour === "tour-epique" || scene.tour === "tour-mythique" ? 800 : 380);
   if(rapide){
     const { x, y } = ctx();
     explosion(x, y, { couleurs: [couleur, "#fff"], nombre: 25, force: 6 });
     return;
   }
   await scene.apres(s, ctx());
-  const halo = { super_rare: 50, epique: 80, legendaire: 110, mythique: 130, divine: 140, interdite: 150 }[rarete];
+  const halo = { super_rare: 50, epique: 80, legendaire: 110, mythique: 130, divine: 140, interdite: 150, secret: 170 }[rarete];
   if(halo){
-    const cs = rarete === "divine" ? ["#fff", "#fff1b0", "#ffe9a8"] : rarete === "interdite" ? ["#ff3cf0", "#5fe1ff", "#fff"] : rarete === "mythique" ? ["#ff2d55", "#ffb21f", "#fff"] : [couleur, "#fff"];
+    const cs = rarete === "secret" ? ["#ff4a1c", "#d4af37", "#fff"] : rarete === "divine" ? ["#fff", "#fff1b0", "#ffe9a8"] : rarete === "interdite" ? ["#ff3cf0", "#5fe1ff", "#fff"] : rarete === "mythique" ? ["#ff2d55", "#ffb21f", "#fff"] : [couleur, "#fff"];
     contour(s, cs, { nombre: halo, force: 1.8, etoiles: .45, taille: 2.8 });
     setTimeout(() => contour(s, cs, { nombre: Math.round(halo * .6), force: 1.2, etoiles: .5, taille: 2.4 }), 700);
   }

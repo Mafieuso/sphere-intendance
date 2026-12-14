@@ -1,7 +1,7 @@
 /* Page de duel : salon (choix du deck et de l'adversaire) puis plateau. */
 import { initPage, obtenirRegles, api, toast, echapper, majCompte, afficherNotifs } from "/assets/js/api.js";
 import { creerCarte, agrandir, miseEnForme, styleCadrage } from "/assets/js/carte.js";
-import { explosion, secousse } from "/assets/js/fx.js";
+import { explosion, secousse, fissures } from "/assets/js/fx.js";
 import { ui, ambiance, jingle } from "/assets/js/audio.js";
 
 await initPage({ actif: "duel", exige: "joueur" });
@@ -998,7 +998,7 @@ async function animerFusion(l){
     <div class="fz-bulle g"></div><div class="fz-bulle d"></div>${l.troisieme ? '<div class="fz-bulle h"></div>' : ""}
     ${imgCombo ? `<div class="fz-combo"><img src="${imgCombo.src}" alt=""><i class="fz-reflet"></i></div>` : ""}
     <div class="fz-impact ${fx.impact}"></div><div class="fz-onde"></div><div class="fz-onde o2"></div><div class="fz-onde o3"></div><div class="fz-flash"></div>
-    <div class="fz-titre"><b>${[...(l.nom || "")].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : echapper(ch)}</span>`).join("")}</b>${l.n ? `<em>${l.n} ⚔</em>` : ""}</div>
+    <div class="fz-titre"><b style="--n:${[...(l.nom || "")].length}">${[...(l.nom || "")].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : echapper(ch)}</span>`).join("")}</b>${l.n ? `<em>${l.n} ⚔</em>` : ""}</div>
     <div class="fz-passer">Clique pour accélérer</div>`;
   v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
   document.body.append(v);
@@ -1050,6 +1050,119 @@ async function animerFusion(l){
   for(const u of [l.uid, l.partenaire]) document.querySelector(`.pion[data-uid="${u}"]`)?.classList.add("lien-flash");
 }
 
+/* ---------- Carte Secret posée : le sceau se brise et la carte envahit l'écran ---------- */
+const THEMES_SECRET = {
+  pandemonium:            { c: "#ff3b00", c2: "#d4af37", glyphes: ["✹", "☠", "▲", "✶"], sens: "monte", annonce: "Les sept démons s'éveillent" },
+  "voxaris-forme-finale": { c: "#ff2d55", c2: "#7fd0ff", glyphes: ["ϟ", "✦", "●"], sens: "tombe", annonce: "La forme finale" },
+  "charles-roi-dechu":    { c: "#a855f7", c2: "#d4af37", glyphes: ["✧", "·", "❖"], sens: "tombe", annonce: "La chute d'un roi" },
+  "xonnoth-en-crise":     { c: "#ff2200", c2: "#ffb000", glyphes: ["✹", "♦", "✶"], sens: "monte", annonce: "Il n'y a plus de ville",
+    rires: ["Ha…", "HAHA", "ha… ha…", "HAHAHA", "Encore.", "ENCORE", "haha…", "Pourquoi ?"] }
+};
+/* Entrée en scène d'une carte Secret : cinématique en 5 actes.
+   1. les bandes noires tombent, la carte enchaînée sous un sceau bat comme un cœur
+   2. les chaînes rougissent, le sceau se fissure, la lumière fuit
+   3. tout vole en éclats
+   4. révélation propre à chaque carte (7 tranches, déchirure d'éclair, couronne brisée, glitch)
+   5. le nom tombe, la citation s'écrit, le tampon « une seule par partie » frappe */
+async function animerSecret(l){
+  const reduit = document.documentElement.classList.contains("reduit");
+  const th = THEMES_SECRET[l.id] || { c: "#ff4a1c", c2: "#d4af37", glyphes: ["✦"], sens: "monte", annonce: "Carte Secret" };
+  let vite = false;
+  const attendre = (ms) => pause(vite ? Math.min(ms, 90) : reduit ? ms * .5 : ms);
+  const id = echapper(l.id), base = parId[l.id];
+  const img = (cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="/assets/img/secret/${id}.webp" alt="" draggable="false" onerror="this.onerror=null;this.src='/assets/img/cartes/${id}.webp'">`;
+  let art = img();
+  if(l.id === "pandemonium") art = Array.from({ length: 7 }, (_, i) => `<div class="secx-tranche" style="--i:${i};--s:${i % 2 ? -1 : 1};--k:${Math.abs(i - 3)}">${img()}</div>`).join("");
+  if(l.id === "xonnoth-en-crise") art = img("secx-fond") + Array.from({ length: 8 }, (_, i) => `<div class="secx-bande" style="--i:${i};--h:${Math.round(Math.random() * 80)}">${img()}</div>`).join("");
+  if(l.id === "voxaris-forme-finale") art = `<div class="secx-dechire">${img()}</div><svg class="secx-foudre" viewBox="0 0 100 1000" preserveAspectRatio="none"><polyline points="50,0 42,120 58,210 38,340 61,450 44,560 57,680 40,800 55,900 48,1000"/></svg>`;
+  if(l.id === "charles-roi-dechu") art = img() + `<svg class="secx-couronne" viewBox="0 0 200 150"><defs><linearGradient id="secx-or" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".35" stop-color="#e8c55a"/><stop offset=".7" stop-color="#a87a1c"/><stop offset="1" stop-color="#5a3e0c"/></linearGradient></defs><path d="M18 128 L8 38 L58 82 L100 14 L142 82 L192 38 L182 128 Z" fill="url(#secx-or)" stroke="#3a2806" stroke-width="4" stroke-linejoin="round"/><rect x="16" y="118" width="168" height="22" rx="5" fill="url(#secx-or)" stroke="#3a2806" stroke-width="4"/><circle cx="8" cy="36" r="9" fill="#e8c55a" stroke="#3a2806" stroke-width="3"/><circle cx="100" cy="12" r="10" fill="#e8c55a" stroke="#3a2806" stroke-width="3"/><circle cx="192" cy="36" r="9" fill="#e8c55a" stroke="#3a2806" stroke-width="3"/><circle cx="100" cy="129" r="7" fill="#a855f7"/><circle cx="58" cy="129" r="5" fill="#c0283c"/><circle cx="142" cy="129" r="5" fill="#c0283c"/><path d="M100 50 l10 22 -10 14 -10 -14 z" fill="#a855f7" stroke="#3a2806" stroke-width="2"/></svg>`;
+  const v = document.createElement("div");
+  v.className = `secx-ecran secx-${id} ${l.cote === "j" ? "f-moi" : "f-adv"}`;
+  v.style.setProperty("--sc", th.c); v.style.setProperty("--sc2", th.c2);
+  v.innerHTML = `<div class="secx-pouls"></div>
+    <div class="secx-rayons"></div>
+    <div class="secx-sceau"><i></i><i></i><i></i><b>SECRET</b></div>
+    <div class="secx-scene">
+      <div class="secx-carte">${base?.image ? `<img src="${echapper(base.image)}" alt="" draggable="false">` : ""}<span>?</span></div>
+      <div class="secx-chaines"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="secx-art">${art}</div>
+    <div class="secx-voile"></div><div class="secx-particules"></div>
+    <div class="secx-eclats">${Array.from({ length: 22 }, (_, i) => `<span style="--a:${i * 360 / 22 + Math.random() * 10}deg;--d:${.55 + Math.random() * .6};--s:${.6 + Math.random() * .9}"></span>`).join("")}</div>
+    <div class="secx-flash"></div>
+    <div class="secx-bandes"><i></i><i></i></div>
+    <div class="secx-annonce"><span>${l.cote === "j" ? "Carte Secret" : "Carte Secret adverse"}</span>${echapper(th.annonce)}</div>
+    <div class="secx-texte">
+      <small>${echapper(l.titre || "")}</small>
+      <b>${[...(l.nom || "")].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : echapper(ch)}</span>`).join("")}</b>
+      ${l.capacite ? `<em>✦ ${echapper(l.capacite)}</em>` : ""}
+      <p class="secx-citation"></p>
+    </div>
+    <div class="secx-tampon">Une seule par partie<small>elle ne reviendra jamais</small></div>
+    <div class="secx-rires"></div>
+    <div class="secx-passer">Clique pour accélérer</div>`;
+  v.addEventListener("click", () => { vite = true; v.classList.add("vite"); });
+  document.body.append(v);
+  document.body.classList.add("fusion-active");
+  const part = v.querySelector(".secx-particules");
+  for(let i = 0; i < (reduit ? 10 : 36); i++){
+    const p = document.createElement("i");
+    p.textContent = th.glyphes[i % th.glyphes.length];
+    p.className = "fz-p " + th.sens;
+    p.style.cssText = `--x:${Math.random() * 100}%;--y:${Math.random() * 100}%;--d:${3 + Math.random() * 4}s;--r:${Math.random() * 360}deg;--t:${.6 + Math.random() * 1.6}rem;animation-delay:-${Math.random() * 6}s;color:${i % 2 ? th.c : th.c2}`;
+    part.append(p);
+  }
+  ui.secret?.(l.id);
+  const cx = innerWidth / 2, cy = innerHeight * .46;
+  /* acte 1 : bandes noires, sceau et carte enchaînée ; trois battements */
+  requestAnimationFrame(() => v.classList.add("ph1"));
+  await attendre(600);
+  for(let k = 0; k < 3; k++){
+    v.classList.remove("bat"); void v.offsetWidth; v.classList.add("bat");
+    secousse?.(.25 + k * .2);
+    await attendre(k < 2 ? 520 : 400);
+  }
+  /* acte 2 : les chaînes rougissent, le sceau se fissure */
+  v.classList.add("ph2");
+  if(!reduit){ fissures(cx, cy, th.c); setTimeout(() => !vite && fissures(cx, cy, th.c2), 420); }
+  secousse?.(.8);
+  await attendre(950);
+  /* acte 3 : tout vole en éclats */
+  v.classList.add("ph3");
+  explosion(cx, cy, { couleurs: [th.c, th.c2, "#ffffff", "#1a0000"], nombre: reduit ? 70 : 260, force: 22, taille: 4 });
+  setTimeout(() => explosion(cx, cy, { couleurs: [th.c2, th.c, "#fff"], nombre: reduit ? 30 : 120, force: 12 }), 220);
+  secousse?.(l.id === "pandemonium" ? 2.8 : 2.2);
+  await attendre(330);
+  /* acte 4 : la révélation propre à la carte */
+  v.classList.add("ph4");
+  if(l.id === "charles-roi-dechu") setTimeout(() => { if(vite) return; secousse?.(1.4); explosion(cx, innerHeight * .42, { couleurs: ["#d4af37", "#fff2b0", "#a855f7"], nombre: reduit ? 30 : 110, force: 11 }); }, reduit ? 900 : 1820);
+  if(l.id === "voxaris-forme-finale") [500, 1300, 2100].forEach((t, i) => setTimeout(() => { if(!vite){ secousse?.(.9 - i * .2); v.classList.remove("eclair"); void v.offsetWidth; v.classList.add("eclair"); } }, t));
+  if(th.rires && !reduit){
+    const zone = v.querySelector(".secx-rires");
+    th.rires.forEach((r, i) => setTimeout(() => {
+      const s = document.createElement("span"); s.textContent = r;
+      s.style.cssText = `--x:${6 + Math.random() * 78}%;--y:${8 + Math.random() * 62}%;--t:${1 + i * .38}rem;--r:${(Math.random() - .5) * 34}deg`;
+      zone.append(s); secousse?.(.35 + i * .12);
+    }, 700 + i * 300));
+  }
+  await attendre(1300);
+  const cit = v.querySelector(".secx-citation");
+  const t = l.citation ? `« ${l.citation} »` : "";
+  for(let i = 1; i <= t.length; i++){ cit.textContent = t.slice(0, i); if(!vite && !reduit) await pause(30); }
+  cit.textContent = t;
+  /* acte 5 : le tampon frappe */
+  await attendre(350);
+  v.classList.add("ph5");
+  secousse?.(.7);
+  await attendre(2300);
+  /* fin : l'écran se coupe comme une vieille télé */
+  v.classList.add("sort");
+  await pause(reduit ? 250 : 650);
+  v.remove();
+  document.body.classList.remove("fusion-active");
+  document.querySelector(`.pion[data-uid="${l.uid}"]`)?.classList.add("lien-flash");
+}
+
 /* Aperçu d'une attaque fusion depuis le salon (aucun effet sur une partie) */
 function apercuFusion(L){
   /* la version du personnage qui a une illustration */
@@ -1059,7 +1172,7 @@ function apercuFusion(L){
 }
 
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1077,6 +1190,7 @@ async function transition(suivant){
   /* frappes : le personnage s'élance vers sa cible */
   for(const l of nouvellesLignes){
     if(l.type === "fusion"){ await animerFusion(l); continue; }
+    if(l.type === "eveil-secret"){ await animerSecret(l); continue; }
     if(!["combat", "frappe"].includes(l.type)) continue;
     const a = document.querySelector(`.pion[data-uid="${l.uid}"]`);
     const c = l.cible === "heros" ? (l.cote === "j" ? $("heros-adv").querySelector(".portrait") : $("heros-moi").querySelector(".portrait")) : document.querySelector(`.pion[data-uid="${l.cible}"]`);

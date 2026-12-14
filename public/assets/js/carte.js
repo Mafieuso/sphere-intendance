@@ -3,7 +3,7 @@
 import { echapper } from "./api.js";
 
 /* Effet d'une carte : mots-clés en étiquette, nombres d'attaque, de défense et de dégâts colorés. */
-const MOTS_CLES = ["Entrée en jeu", "Passif", "Dernier souffle", "Une fois par tour", "Une fois par partie", "En renfort", "Épines", "Froid", "Percée", "Vol de vie", "Esquive", "Au début de chacun de vos tours", "À chacun de vos tours"];
+const MOTS_CLES = ["Secret", "Prix", "Entrée en jeu", "Passif", "Dernier souffle", "Une fois par tour", "Une fois par partie", "En renfort", "Épines", "Froid", "Percée", "Vol de vie", "Esquive", "Au début de chacun de vos tours", "À chacun de vos tours"];
 /* style du cadrage choisi dans l'Admin (position et zoom de l'illustration) */
 export const styleCadrage = (k) => k ? ` style="object-position:${+k.x}% ${+k.y}%;transform:scale(${+k.z});transform-origin:${+k.x}% ${+k.y}%"` : "";
 export function miseEnForme(texte){

@@ -8,7 +8,7 @@ import { gagnerXP, XP_GAINS } from "./passe.js";
 
 /* ---------- économie de la poussière ---------- */
 export const POUSSIERE = {
-  recyclage: { commune: 5, peu_commune: 10, rare: 25, super_rare: 60, epique: 150, legendaire: 400, mythique: 1000, divine: 2500, interdite: 6000, hacker: 0 },
+  recyclage: { commune: 5, peu_commune: 10, rare: 25, super_rare: 60, epique: 150, legendaire: 400, mythique: 1000, divine: 2500, interdite: 6000, secret: 15000, hacker: 0 },
   multiplicateur: { normale: 1, holo: 2, inversee: 3, arcenciel: 5, or: 10, obsidienne: 25 },
   /* fabriquer coûte 5 fois ce que rapporte le recyclage ; Divine et Interdite ne se fabriquent pas */
   fabrication: { commune: 25, peu_commune: 50, rare: 125, super_rare: 300, epique: 750, legendaire: 2000, mythique: 5000 }
@@ -77,7 +77,7 @@ const retirer = (j, cle, n = 1) => { j.collection[cle] -= n; if(j.collection[cle
 const ajouter = (j, cle, n = 1) => { j.collection ||= {}; j.collection[cle] = (j.collection[cle] || 0) + n; };
 
 /* points de collection : chaque carte différente selon sa rareté, plus un bonus par finition spéciale */
-const POINTS_RARETE = { commune: 1, peu_commune: 2, rare: 4, super_rare: 8, epique: 15, legendaire: 30, mythique: 60, divine: 120, interdite: 250, hacker: 1000 };
+const POINTS_RARETE = { commune: 1, peu_commune: 2, rare: 4, super_rare: 8, epique: 15, legendaire: 30, mythique: 60, divine: 120, interdite: 250, secret: 500, hacker: 1000 };
 const POINTS_FINITION = { holo: 1, inversee: 2, arcenciel: 4, or: 8, obsidienne: 20 };
 export function scoreDe(j, parId){
   let score = 0;
@@ -106,6 +106,7 @@ export function badgesDe(j, actives){
     ["mythique", "🔥", "Mythe vivant", "Obtenir une carte Mythique", raretes.has("mythique")],
     ["divine", "😇", "Touché par la grâce", "Obtenir une carte Divine", raretes.has("divine")],
     ["interdite", "👁", "Savoir interdit", "Obtenir une carte Interdite", raretes.has("interdite")],
+    ["secret", "🗝", "Le sceau brisé", "Obtenir une carte Secret", raretes.has("secret")],
     ["arcenciel", "🌈", "Prisme", "Obtenir une finition Arc-en-ciel", finitions.has("arcenciel")],
     ["or", "🪙", "Main d'or", "Obtenir une finition Éclat d'Or", finitions.has("or")],
     ["obsidienne", "🖤", "Cœur d'obsidienne", "Obtenir une finition Obsidienne", finitions.has("obsidienne")],

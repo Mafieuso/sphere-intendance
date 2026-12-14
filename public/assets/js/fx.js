@@ -466,7 +466,7 @@ export function voile(couleur, { montee = 800, tenue = 300, descente = 900 } = {
 
 /* Grand titre, avec une variante de style par rareté. */
 export function annonceStyle(texte, couleur, style = ""){
-  const duree = style === "a-interdite" || style === "a-divine" ? 2800 : 2100;
+  const duree = ["a-interdite", "a-divine", "a-secret"].includes(style) ? 2800 : 2100;
   const b = document.createElement("div");
   b.className = `annonce-bandeau ${style}`;
   b.style.setProperty("--c", couleur);

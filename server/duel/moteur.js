@@ -63,6 +63,8 @@ const etape = (e) => { if(e.observe && rappelEtape) rappelEtape(e); };
 const autre = (cote) => cote === "j" ? "ia" : "j";
 const est = (c, id) => !!c && c.id === id;
 const commence = (c, debut) => !!c && c.id.startsWith(debut);
+/* carte Secret : une seule par partie et par joueur, et elle ne revient jamais */
+const estSecret = (c) => c?.rarete === "secret";
 /* Effets réutilisables des cartes (champ « kit » du catalogue) :
    charge, percee, volVie, epines: n, aura: { faction, atk, def }, soutien: { atk, def } (depuis l'arrière de sa colonne),
    pacifiste (ne frappe jamais),
@@ -329,9 +331,12 @@ function trouver(e, uid){
 function retirerDuTerrain(e, cote, c, cause){
   const J = e.joueurs[cote];
   J.terrain = J.terrain.filter(x => x !== c);
-  J.cimetiere.push(c.id);
+  if(!estSecret(c)) J.cimetiere.push(c.id);
   noter(e, `${c.nom} est détruit${cause ? " " + cause : ""}.`, { cote, type: "mort", uid: c.uid });
-  for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain) if(est(x, "xonnoth")){ x.atk += 1; x.def += 1; }
+  for(const k of ["j", "ia"]) for(const x of e.joueurs[k].terrain){
+    if(est(x, "xonnoth")){ x.atk += 1; x.def += 1; }
+    if(est(x, "xonnoth-en-crise") && x !== c) x.atk += 2;
+  }
   const tueur = c.dernierCoup && trouver(e, c.dernierCoup.uid);
   if(est(c, "mal-zahareth") && tueur){
     infliger(e, tueur.cote, tueur.c, 3);
@@ -388,6 +393,7 @@ export const posesPour = (e, cote, carte) => (carte.type || "personnage") === "p
 
 export function jouable(e, cote, carte){
   if(e.fini || e.actif !== cote) return false;
+  if(estSecret(carte) && e.joueurs[cote].secretJoue) return false;
   if(coutDe(e, cote, carte) > e.joueurs[cote].mana) return false;
   return posesPour(e, cote, carte).length > 0;
 }
@@ -417,6 +423,7 @@ function poserPersonnageSansLien(e, cote, carte, ligne, rang){
   J.terrain.push(c);
   noter(e, `${J.nom} pose ${c.nom}${rang === 0 ? " au front" : " en renfort"}.`, { cote, type: "pose", uid: c.uid });
   if(e.autopilote?.[autre(cote)] && !e.pilotage && xelorEveille(A) && Math.random() < .6) narguer(e, autre(cote), "pose", { carte: c.nom });
+  if(estSecret(c)) eveilSecret(e, cote, c);
   if(est(A.lieu, "royaume-de-spade")){ c.blessures += 1; noter(e, `Terre maudite : ${c.nom} perd 1 de défense.`, { cote, type: "effet" }); }
 
   if(est(c, "xelor-mordriss")){
@@ -459,6 +466,63 @@ function poserPersonnageSansLien(e, cote, carte, ligne, rang){
       retirerDuTerrain(e, cote, servant, "en sacrifice");
       c.def += 2;
       noter(e, "Ferveur ardente : le Servant se sacrifie, +2 de défense.", { cote, type: "effet" });
+    }
+  }
+}
+
+/* ---------- cartes Secret ---------- */
+const intouchable = (f) => f.glitch || (est(f, "xelor-mordriss") && f.eveille);
+function eveilSecret(e, cote, c){
+  const J = e.joueurs[cote], ad = autre(cote), A = e.joueurs[ad];
+  J.secretJoue = c.id;
+  /* l'écran d'entrée en scène, côté navigateur */
+  noter(e, `${c.nom} — ${c.titre} : une carte Secret entre en jeu !`, { cote, type: "eveil-secret", uid: c.uid, id: c.id, nom: c.nom, titre: c.titre,
+    capacite: c.capacite?.nom || "", citation: c.citation || "" });
+  if(est(c, "pandemonium")){
+    for(const x of J.terrain.filter(x => x !== c && !intouchable(x))) retirerDuTerrain(e, cote, x, "dévoré par le Pandémonium");
+    for(const x of [...A.terrain]){ infliger(e, ad, x, 3, { source: c, coteSource: cote }); if(!x.glitch) x.poison = cote; }
+    noter(e, "Sept voix, une faim : vos cartes sont dévorées, chaque carte adverse subit 3 dégâts et le poison.", { cote, type: "effet", uid: c.uid });
+  }
+  if(est(c, "voxaris-forme-finale")){
+    const perte = Math.ceil(Math.max(0, J.pv) / 2);
+    J.pv -= perte;
+    const f = avant(A, c.ligne);
+    if(f && !intouchable(f)){ f.blessures += 999; noter(e, `Éclipse finale : ${f.nom} est anéanti.`, { cote, type: "effet", uid: f.uid }); }
+    for(const x of [...A.terrain]) if(x !== f) infliger(e, ad, x, 3, { source: c, coteSource: cote });
+    c.sursis = 3;
+    noter(e, `Le prix de la forme finale : ${J.nom} perd ${perte} PV. Elle ne tiendra que 3 tours.`, { cote, type: "effet", uid: c.uid });
+  }
+  if(est(c, "charles-roi-dechu")){
+    const jetees = J.main.splice(0);
+    for(const x of jetees) if(!estSecret(x)) J.cimetiere.push(x.id);
+    if(jetees.length) blesserHeros(e, ad, 2 * jetees.length);
+    noter(e, `La couronne jetée : ${jetees.length} carte${jetees.length > 1 ? "s" : ""} défaussée${jetees.length > 1 ? "s" : ""}, ${2 * jetees.length} dégâts à ${A.nom}.`, { cote, type: "effet", uid: c.uid });
+  }
+  if(est(c, "xonnoth-en-crise")){
+    for(const k of [cote, ad]) for(const x of [...e.joueurs[k].terrain]) if(x !== c) infliger(e, k, x, 4, { source: c, coteSource: cote });
+    noter(e, "La ville rayée : 4 dégâts à toutes les autres cartes du plateau.", { cote, type: "effet", uid: c.uid });
+  }
+}
+/* le prix à payer au début de chacun de vos tours */
+function prixSecrets(e, cote){
+  const J = e.joueurs[cote];
+  for(const c of [...J.terrain]){
+    if(!estSecret(c) || c.glitch) continue;
+    if(est(c, "pandemonium")){ blesserHeros(e, cote, 2); noter(e, `La Dette : ${J.nom} perd 2 PV.`, { cote, type: "effet", uid: c.uid }); }
+    if(est(c, "xonnoth-en-crise")){ blesserHeros(e, cote, 2); noter(e, `Xonnoth ne distingue plus personne : ${J.nom} subit 2 dégâts.`, { cote, type: "effet", uid: c.uid }); }
+    if(est(c, "voxaris-forme-finale") && c.sursis != null && --c.sursis <= 0){
+      J.terrain = J.terrain.filter(x => x !== c);
+      noter(e, "La forme finale se consume : Voxaris Zogratis disparaît.", { cote, type: "mort", uid: c.uid });
+      avancer(e);
+    }
+    if(est(c, "charles-roi-dechu")){
+      const autres = J.terrain.filter(x => x !== c && !intouchable(x));
+      if(autres.length){
+        const f = autres.reduce((m, x) => defenseDe(e, cote, x) < defenseDe(e, cote, m) ? x : m, autres[0]);
+        retirerDuTerrain(e, cote, f, "par la cruauté du Roi Déchu");
+        c.atk += 2; c.def += 2;
+        noter(e, `Cruauté : Charles brise ${f.nom} et gagne +2 d'attaque et +2 de défense.`, { cote, type: "effet", uid: c.uid });
+      }else{ blesserHeros(e, cote, 2); noter(e, `Plus personne à briser : ${J.nom} subit 2 dégâts.`, { cote, type: "effet", uid: c.uid }); }
     }
   }
 }
@@ -939,6 +1003,7 @@ function debutTour(e, cote){
     noter(e, x.glitch ? "▓▒░ X̷E̴L̵O̶R̷ ̸C̵H̷A̴R̸G̵E̶ ̸.̷.̴.̵ ░▒▓" : "▓▒░ S̷Y̴S̵T̶È̷M̸E̵ ̷C̴O̸M̵P̶R̸O̷M̴I̵S̶ ░▒▓", { cote, type: "xelor-glitch", uid: x.uid });
     if(!x.glitch) eveilXelor(e, cote, x);
   }
+  prixSecrets(e, cote);
   for(const x of [...J.terrain]) if(!x.glitch) effetKit(e, cote, x, kit(x).chaqueTour, "Début de tour");
   for(const x of [...J.terrain]) if(!x.glitch && kit(x).gelChance && Math.random() < kit(x).gelChance) effetKit(e, cote, x, { geler: true }, "Début de tour");
   for(const x of J.terrain){
