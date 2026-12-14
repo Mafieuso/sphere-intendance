@@ -291,7 +291,7 @@ export function revelation({ scene, tirage, catalogue, regles, onFin }){
 }
 
 /* Récapitulatif final, cartes qui arrivent en éventail. */
-export function recapitulatif(conteneur, resultat, regles, { pas = 90 } = {}){
+export function recapitulatif(conteneur, resultat, regles, { pas = 90, marquerMeilleure = true } = {}){
   conteneur.innerHTML = "";
   const rang = Object.fromEntries(regles.RARETES.map(r => [r.id, r.ordre]));
   const FIN = { holo: 1, inversee: 2, arcenciel: 3, or: 4, obsidienne: 5 };
@@ -299,7 +299,7 @@ export function recapitulatif(conteneur, resultat, regles, { pas = 90 } = {}){
   const meilleure = resultat.reduce((m, x) => (valeur(x) > valeur(m) ? x : m), resultat[0]);
   resultat.forEach(({ t, c }, i) => {
     const w = document.createElement("div");
-    w.className = "recap-carte" + (resultat[i] === meilleure && resultat.length > 1 && rang[c.rarete] >= 3 ? " meilleure" : "");
+    w.className = "recap-carte" + (marquerMeilleure && resultat[i] === meilleure && resultat.length > 1 && rang[c.rarete] >= 3 ? " meilleure" : "");
     w.style.animationDelay = `${i * pas}ms`;
     w.append(creerCarte(c, regles, { finition: t.finition }));
     if(t.nouvelle) w.insertAdjacentHTML("beforeend", `<span class="badge-nouvelle">NOUVELLE</span>`);

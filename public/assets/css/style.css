@@ -3697,3 +3697,12 @@ html.beaucoup-cartes #braises{ opacity: 0; }
 /* dans les grilles, les étincelles des cartes n'apparaissent qu'au survol, et la lueur ne « respire » plus */
 .grille-cartes .carte:not(:hover) .c-aura::after, #recap .carte:not(:hover) .c-aura::after, .vitrine .carte:not(:hover) .c-aura::after{ display: none; }
 .grille-cartes .carte:not(:hover) .c-aura::before, #recap .carte:not(:hover) .c-aura::before, .vitrine .carte:not(:hover) .c-aura::before{ animation: none; opacity: .85; }
+
+/* ouverture de beaucoup de boosters : les meilleures cartes, puis le reste sur demande */
+.recap-deployer-ligne{ flex-basis: 100%; display: flex; justify-content: center; margin-top: 10px; }
+.recap-deployer{ display: inline-flex; gap: 8px; align-items: baseline; }
+.recap-reste{ flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+.recap-reste .recap-carte{ animation: none; }
+.recap-reste .recap-carte .carte{ --w: 116px; }
+/* le codex : pas d'aura sur la grille, elle n'apparaît que sur la carte affichée en grand */
+.grille-sobre .carte .c-aura{ display: none; }

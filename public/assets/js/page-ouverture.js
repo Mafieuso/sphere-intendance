@@ -184,11 +184,32 @@ export async function pageOuverture({ racine, obtenirTirage, restants, apresOuve
         else groupes.set(k, { ...x, n: 1 });
       }
       const liste = [...groupes.values()];
-      recapitulatif($("recap"), liste, R, { pas: 30 });
-      progression(toutes);
-      $("recap").querySelectorAll(".recap-carte").forEach((el, i) => {
-        if(liste[i].n > 1) el.insertAdjacentHTML("beforeend", `<span class="badge-nombre">×${liste[i].n}</span>`);
+      /* beaucoup de cartes : seules les meilleures s'affichent (leurs effets font ramer à plusieurs centaines),
+         le reste se déploie sur demande */
+      const MONTREES = 12;
+      const tete = liste.slice(0, MONTREES), reste = liste.slice(MONTREES);
+      const badges = (racine, l) => racine.querySelectorAll(".recap-carte").forEach((el, i) => {
+        if(l[i].n > 1) el.insertAdjacentHTML("beforeend", `<span class="badge-nombre">×${l[i].n}</span>`);
       });
+      recapitulatif($("recap"), tete, R, { pas: 40 });
+      progression(toutes);
+      badges($("recap"), tete);
+      if(reste.length){
+        const nbReste = reste.reduce((t, x) => t + x.n, 0);
+        const bouton = document.createElement("button");
+        bouton.className = "btn sec recap-deployer";
+        bouton.innerHTML = `▾ Voir les ${reste.length} autres cartes <small class="pale">(${nbReste} exemplaires)</small>`;
+        const zoneReste = document.createElement("div");
+        zoneReste.className = "recap-reste";
+        bouton.addEventListener("click", () => {
+          if(zoneReste.childElementCount){ zoneReste.classList.toggle("cache"); }
+          else { recapitulatif(zoneReste, reste, R, { pas: 0, marquerMeilleure: false }); badges(zoneReste, reste); }
+          const ouvert = !zoneReste.classList.contains("cache");
+          bouton.innerHTML = ouvert ? "▴ Replier les autres cartes" : `▾ Voir les ${reste.length} autres cartes <small class="pale">(${nbReste} exemplaires)</small>`;
+        });
+        const ligne = document.createElement("div"); ligne.className = "recap-deployer-ligne"; ligne.append(bouton);
+        $("recap").append(ligne, zoneReste);
+      }
       $("recap").insertAdjacentHTML("afterbegin", `<div class="recap-resume">
         <span>✦ <b>${nouvelles}</b> nouvelle${nouvelles > 1 ? "s" : ""} carte${nouvelles > 1 ? "s" : ""}</span>
         <span>Meilleure : <b style="color:${R.RARETES.find(r => r.id === meilleure.c.rarete).couleur}">${echapper(meilleure.c.nom)}</b></span></div>`);
