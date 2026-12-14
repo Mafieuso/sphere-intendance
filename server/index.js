@@ -531,6 +531,29 @@ function detailVente(v){
 }
 
 /* Tous les paiements : boosters crédités par les vendeurs, et commandes de cartes payées. */
+/* L'administration se donne (ou donne à un joueur) une carte précise, ou toutes les cartes du catalogue. */
+app.post("/api/admin/donner", admin, asyncRoute(async (req, res) => {
+  const steamId = /^7656\d{13}$/.test(texte(req.body.steamId, 20)) ? texte(req.body.steamId, 20) : req.session.steamId;
+  const j = await col("joueurs").get(steamId);
+  if(!j) return erreur(res, 404, "Ce joueur ne s'est encore jamais connecté au site.");
+  const finition = FINITIONS.some(x => x.id === req.body.finition) ? req.body.finition : "normale";
+  const nombre = Math.min(99, Math.max(1, parseInt(req.body.nombre, 10) || 1));
+  const catalogue = await col("cartes").find();
+  let ids;
+  if(req.body.tout === true || req.body.tout === "1"){
+    const raretes = Array.isArray(req.body.raretes) ? req.body.raretes : null;
+    ids = catalogue.filter(c => c.actif && (!raretes || raretes.includes(c.rarete))).map(c => c._id);
+  }else{
+    const c = catalogue.find(x => x._id === req.body.carteId);
+    if(!c) return erreur(res, 404, "Carte introuvable.");
+    ids = [c._id];
+  }
+  j.collection ||= {};
+  for(const id of ids) j.collection[`${id}|${finition}`] = (j.collection[`${id}|${finition}`] || 0) + nombre;
+  await col("joueurs").put(j);
+  res.json({ ok: true, nom: j.nom || steamId, cartes: ids.length, exemplaires: ids.length * nombre, finition });
+}));
+
 app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
   let [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
   ventes = ventes.filter(v => !tresorerie(v.steamId)); commandes = commandes.filter(c => !tresorerie(c.steamId));

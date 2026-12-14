@@ -39,6 +39,7 @@
   .badge-booster{ display: inline-block; padding: 2px 9px; border-radius: 99px; font: 700 .72rem "Cinzel"; vertical-align: middle; background: #e9c46a22; color: #e9c46a; border: 1px solid #e9c46a55; }
   .badge-booster.noel{ background: #7cc8ff22; color: #9fd8ff; border-color: #7cc8ff66; }
   .resume-k{ width: 300px; font-size: .85rem; color: #cfc6b0; }
+  #don-carte option{ padding: 4px 6px; } #don-carte option:checked{ background: #6b4a16; color: #fff3d0; }
 </style>
 </head>
 <body>
@@ -50,6 +51,7 @@
     <button data-o="paiements">Paiements</button>
     <button data-o="reglages">Prix</button>
     <button data-o="staff">Équipe</button>
+    <button data-o="donner">Donner des cartes</button>
     <button data-o="decor">Décor</button>
   </div>
 
@@ -258,6 +260,32 @@
       </div>
     </div>
     <p class="pale">Les prompts Gemini de ces images sont dans docs/PROMPT-GEMINI.md. L'image est enregistrée dès qu'elle est choisie.</p>
+  </section>
+
+  <section data-p="donner" class="cache grille-2">
+    <form class="panneau" id="don">
+      <h2>Donner des cartes</h2>
+      <label>À qui</label>
+      <input id="don-q" placeholder="Vide = à moi. Sinon nom RP ou SteamID64" autocomplete="off">
+      <input type="hidden" name="steamId" id="don-id">
+      <div class="pale" id="don-choisi" style="font-size:.85rem;margin-top:4px">→ à moi</div>
+      <div id="don-liste" class="pv-liste"></div>
+      <label>Carte</label>
+      <input id="don-filtre" placeholder="Chercher une carte (nom, n°, rareté)…" autocomplete="off">
+      <select name="carteId" id="don-carte" size="8" style="width:100%;margin-top:6px"></select>
+      <div class="grille-2" style="gap:12px">
+        <div><label>Finition</label><select name="finition" id="don-fin"></select></div>
+        <div><label>Exemplaires</label><input name="nombre" type="number" min="1" max="99" value="1"></div>
+      </div>
+      <p style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="don-une">Donner cette carte</button>
+        <button class="btn secondaire" type="button" id="don-tout">Donner toutes les cartes</button>
+      </p>
+      <label>Limiter « toutes les cartes » à une rareté</label>
+      <select id="don-rarete"><option value="">Toutes les raretés</option></select>
+      <p class="pale" style="font-size:.85rem">« Toutes les cartes » donne le nombre d'exemplaires choisi de chaque carte active, dans la finition choisie.</p>
+    </form>
+    <div class="panneau"><h2>Aperçu</h2><div id="don-apercu" style="max-width:300px;margin:0 auto"></div></div>
   </section>
 
   <section data-p="staff" class="cache grille-2">
@@ -709,7 +737,61 @@ $("ajout-staff").addEventListener("submit", async (e) => {
   catch(err){ toast(err.message, true); }
 });
 
+/* ----- donner des cartes ----- */
+const DON_R = await api("/api/regles");
+$("don-fin").innerHTML = R.FINITIONS.map(f => `<option value="${f.id}">${f.nom}</option>`).join("");
+$("don-rarete").innerHTML += DON_R.RARETES.map(r => `<option value="${r.id}">${r.nom}</option>`).join("");
+const nomRarete = (id) => DON_R.RARETES.find(r => r.id === id)?.nom || id;
+function listerDon(){
+  const q = $("don-filtre").value.trim().toLowerCase();
+  const garde = $("don-carte").value;
+  $("don-carte").innerHTML = [...cartes].sort((a, b) => a.numero - b.numero)
+    .filter(c => !q || `${c.numero} ${c.nom} ${c.titre || ""} ${nomRarete(c.rarete)}`.toLowerCase().includes(q))
+    .map(c => `<option value="${c.id}">n° ${c.numero} · ${echapper(c.nom)} — ${nomRarete(c.rarete)}${c.actif ? "" : " (inactive)"}</option>`).join("");
+  if(garde) $("don-carte").value = garde;
+}
+function apercuDon(){
+  const c = cartes.find(x => x.id === $("don-carte").value);
+  $("don-apercu").innerHTML = "";
+  if(c) $("don-apercu").append(creerCarte(c, DON_R, { finition: $("don-fin").value, inclinaison: false }));
+}
+$("don-filtre").addEventListener("input", listerDon);
+$("don-carte").addEventListener("change", apercuDon);
+$("don-fin").addEventListener("change", apercuDon);
+let donMin;
+$("don-q").addEventListener("input", () => {
+  const v = $("don-q").value.trim();
+  $("don-id").value = /^7656\d{13}$/.test(v) ? v : "";
+  $("don-choisi").textContent = !v ? "→ à moi" : $("don-id").value ? "→ SteamID saisi" : "Choisis un joueur dans la liste";
+  clearTimeout(donMin); donMin = setTimeout(async () => {
+    if(!v){ $("don-liste").innerHTML = ""; return; }
+    const liste = await api(`/api/staff/joueurs?q=${encodeURIComponent(v)}`).catch(() => []);
+    $("don-liste").innerHTML = liste.slice(0, 8).map(j => `<button type="button" data-id="${j.steamId}" data-nom="${echapper(j.nom || "Sans nom")}"><b>${echapper(j.nom || "Sans nom")}</b><span class="pale">${j.steamId}</span></button>`).join("");
+  }, 220);
+});
+$("don-liste").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-id]");
+  if(!b) return;
+  $("don-id").value = b.dataset.id; $("don-q").value = b.dataset.nom; $("don-liste").innerHTML = "";
+  $("don-choisi").textContent = `→ ${b.dataset.nom} (${b.dataset.id})`;
+});
+async function donner(tout){
+  const f = Object.fromEntries(new FormData($("don")));
+  if($("don-q").value.trim() && !f.steamId) return toast("Choisis un joueur dans la liste (ou laisse vide pour toi).", true);
+  if(!tout && !f.carteId) return toast("Choisis une carte dans la liste.", true);
+  const qui = f.steamId ? $("don-q").value : "toi";
+  const rar = $("don-rarete").value;
+  if(tout && !confirm(`Donner ${f.nombre} exemplaire(s) de chaque carte${rar ? " " + nomRarete(rar) : ""} à ${qui} ?`)) return;
+  try{
+    const r = await api("/api/admin/donner", { methode: "POST", corps: { ...f, tout: tout ? "1" : "", raretes: tout && rar ? [rar] : undefined } });
+    toast(tout ? `${r.exemplaires} cartes données à ${r.nom} (${r.cartes} différentes).` : `${r.exemplaires} × ${cartes.find(c => c.id === f.carteId)?.nom} donné(s) à ${r.nom}.`);
+  }catch(err){ toast(err.message, true); }
+}
+$("don").addEventListener("submit", (e) => { e.preventDefault(); donner(false); });
+$("don-tout").addEventListener("click", () => donner(true));
+
 await chargerCartes();
+listerDon();
 /* on ouvre sur une carte vierge : pas de risque de modifier une carte existante par erreur */
 remplir(null);
 </script>
