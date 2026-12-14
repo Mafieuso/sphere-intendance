@@ -39,6 +39,29 @@
   .badge-booster{ display: inline-block; padding: 2px 9px; border-radius: 99px; font: 700 .72rem "Cinzel"; vertical-align: middle; background: #e9c46a22; color: #e9c46a; border: 1px solid #e9c46a55; }
   .badge-booster.noel{ background: #7cc8ff22; color: #9fd8ff; border-color: #7cc8ff66; }
   .resume-k{ width: 300px; font-size: .85rem; color: #cfc6b0; }
+  .rc-filtres{ display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0 14px; }
+  .rc-filtres input:not([type]), .rc-filtres select{ flex: 1 1 200px; margin: 0; }
+  .rc-coche{ display: flex; align-items: center; gap: 6px; margin: 0; color: #cfc6b0; font: 500 .85rem system-ui; letter-spacing: 0; text-transform: none; white-space: nowrap; cursor: pointer; }
+  .rc-coche input{ width: auto; margin: 0; }
+  .rc-liste{ display: grid; gap: 6px; }
+  .rc-carte{ border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff06; }
+  .rc-carte[open]{ border-color: #c9a64666; background: #c9a6460d; }
+  .rc-carte summary{ display: grid; grid-template-columns: 46px 54px 1fr auto auto; gap: 12px; align-items: center; padding: 8px 12px; cursor: pointer; list-style: none; }
+  .rc-carte summary::-webkit-details-marker{ display: none; }
+  .rc-vign{ width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: #0008; }
+  .rc-num{ font: 700 .8rem ui-monospace, Consolas, monospace; color: #b9ad90; }
+  .rc-nom b{ display: block; } .rc-nom small{ color: var(--rc, #b9ad90); font-weight: 700; }
+  .rc-total{ text-align: right; font: 800 1.25rem "Cinzel", serif; color: #ffd47a; line-height: 1; }
+  .rc-total small{ display: block; font: 600 .7rem system-ui; color: #b9ad90; }
+  .rc-zero .rc-total{ color: #6b6355; }
+  .rc-fins{ display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 260px; }
+  .rc-fin{ font-size: .7rem; padding: 2px 7px; border-radius: 99px; border: 1px solid #ffffff22; white-space: nowrap; }
+  .rc-fin.f-holo{ border-color: #6ff6ff88; color: #c8fbff; } .rc-fin.f-inversee{ border-color: #ff9df588; color: #ffd6fa; }
+  .rc-fin.f-arcenciel{ border-color: #b057ff88; color: #e4ccff; } .rc-fin.f-or{ border-color: #ffd47a; color: #ffe7a8; } .rc-fin.f-obsidienne{ border-color: #8a4bff; color: #d8c4ff; background: #12091e; }
+  .rc-proprios{ margin: 0; padding: 4px 12px 12px 124px; display: grid; gap: 4px; }
+  .rc-proprio{ display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 6px 10px; border-radius: 8px; background: #0000002e; }
+  .rc-proprio .pale{ font-size: .75rem; }
+  @media (max-width: 720px){ .rc-carte summary{ grid-template-columns: 40px 1fr auto; } .rc-num, .rc-fins{ display: none; } .rc-proprios{ padding-left: 12px; } }
   #don-carte option{ padding: 4px 6px; } #don-carte option:checked{ background: #6b4a16; color: #fff3d0; }
 </style>
 </head>
@@ -52,6 +75,7 @@
     <button data-o="reglages">Prix</button>
     <button data-o="staff">Équipe</button>
     <button data-o="donner">Donner des cartes</button>
+    <button data-o="recensement">Recensement</button>
     <button data-o="decor">Décor</button>
   </div>
 
@@ -288,6 +312,25 @@
     <div class="panneau"><h2>Aperçu</h2><div id="don-apercu" style="max-width:300px;margin:0 auto"></div></div>
   </section>
 
+  <section data-p="recensement" class="cache">
+    <div class="panneau">
+      <h2>Recensement des cartes</h2>
+      <p class="pale" id="rc-resume" style="margin-top:0">Chargement…</p>
+      <div class="rc-filtres">
+        <input id="rc-q" placeholder="Chercher une carte ou un joueur…" autocomplete="off">
+        <select id="rc-rarete"><option value="">Toutes les raretés</option></select>
+        <select id="rc-tri">
+          <option value="plus">Les plus répandues</option>
+          <option value="moins">Les plus rares en circulation</option>
+          <option value="numero">Par numéro</option>
+          <option value="proprios">Par nombre de propriétaires</option>
+        </select>
+        <label class="rc-coche"><input type="checkbox" id="rc-zero"> Montrer les non possédées</label>
+      </div>
+      <div id="rc-liste" class="rc-liste"></div>
+    </div>
+  </section>
+
   <section data-p="staff" class="cache grille-2">
     <form class="panneau" id="ajout-staff">
       <h2>Ajouter un membre</h2>
@@ -322,7 +365,7 @@ $("onglets").addEventListener("click", (e) => {
   if(!o) return;
   document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.o === o));
   document.querySelectorAll("[data-p]").forEach(s => s.classList.toggle("cache", s.dataset.p !== o));
-  ({ stats: chargerStats, paiements: chargerPaiements, reglages: chargerPrix, staff: chargerStaff })[o]?.();
+  ({ stats: chargerStats, paiements: chargerPaiements, reglages: chargerPrix, staff: chargerStaff, recensement: chargerRecensement })[o]?.();
 });
 
 /* ----- cartes ----- */
@@ -789,6 +832,43 @@ async function donner(tout){
 }
 $("don").addEventListener("submit", (e) => { e.preventDefault(); donner(false); });
 $("don-tout").addEventListener("click", () => donner(true));
+
+/* ----- recensement ----- */
+let recens = null;
+$("rc-rarete").innerHTML += DON_R.RARETES.map(r => `<option value="${r.id}">${r.nom}</option>`).join("");
+const ORDRE_FIN = R.FINITIONS.map(f => f.id);
+const nomFin = (id) => R.FINITIONS.find(f => f.id === id)?.nom || id;
+const pastilles = (fins) => ORDRE_FIN.filter(id => fins[id]).map(id => `<span class="rc-fin f-${id}">${fins[id]} × ${nomFin(id)}</span>`).join("");
+async function chargerRecensement(){
+  try{ recens = await api("/api/admin/recensement"); }catch(err){ $("rc-resume").textContent = err.message; return; }
+  afficherRecensement();
+}
+function afficherRecensement(){
+  if(!recens) return;
+  const parId = Object.fromEntries(cartes.map(c => [c.id, c]));
+  const q = $("rc-q").value.trim().toLowerCase(), rar = $("rc-rarete").value, tri = $("rc-tri").value, zero = $("rc-zero").checked;
+  let lignes = recens.cartes.map(r => ({ ...r, c: parId[r.id] || { id: r.id, nom: r.id, numero: 0, rarete: "" } }))
+    .filter(r => zero || r.total > 0)
+    .filter(r => !rar || r.c.rarete === rar)
+    .filter(r => !q || `${r.c.numero} ${r.c.nom} ${r.c.titre || ""}`.toLowerCase().includes(q) || r.proprietaires.some(p => `${p.nom} ${p.steamId}`.toLowerCase().includes(q)));
+  const cmp = { plus: (a, b) => b.total - a.total || a.c.numero - b.c.numero, moins: (a, b) => a.total - b.total || a.c.numero - b.c.numero,
+    numero: (a, b) => a.c.numero - b.c.numero, proprios: (a, b) => b.proprietaires.length - a.proprietaires.length || b.total - a.total }[tri];
+  lignes.sort(cmp);
+  const possedees = recens.cartes.filter(r => r.total > 0).length;
+  $("rc-resume").innerHTML = `<b>${recens.exemplaires.toLocaleString("fr-FR")}</b> exemplaires en circulation chez <b>${recens.joueurs}</b> joueurs · <b>${possedees}</b> cartes différentes possédées sur ${recens.cartes.length}. ${lignes.length} affichée${lignes.length > 1 ? "s" : ""}.`;
+  const couleur = (id) => DON_R.RARETES.find(r => r.id === id)?.couleur || "#b9ad90";
+  $("rc-liste").innerHTML = lignes.slice(0, 400).map(r => `<details class="rc-carte${r.total ? "" : " rc-zero"}">
+    <summary>
+      ${r.c.image ? `<img class="rc-vign" src="${echapper(r.c.image)}" alt="" loading="lazy">` : `<span class="rc-vign"></span>`}
+      <span class="rc-num">n° ${r.c.numero || "?"}</span>
+      <span class="rc-nom"><b>${echapper(r.c.nom)}${r.c.titre ? ` <span class="pale" style="font-weight:400">· ${echapper(r.c.titre)}</span>` : ""}</b><small style="--rc:${couleur(r.c.rarete)}">${nomRarete(r.c.rarete)}</small></span>
+      <span class="rc-fins">${pastilles(r.finitions)}</span>
+      <span class="rc-total">${r.total}<small>${r.proprietaires.length} propriétaire${r.proprietaires.length > 1 ? "s" : ""}</small></span>
+    </summary>
+    <div class="rc-proprios">${r.proprietaires.map(p => `<div class="rc-proprio"><span><b>${echapper(p.nom || "Sans nom")}</b> <span class="pale">${p.steamId}</span></span><span class="rc-fins">${pastilles(p.finitions)}</span><b>${p.total}</b></div>`).join("") || '<p class="pale" style="margin:4px 0">Personne ne possède cette carte.</p>'}</div>
+  </details>`).join("") || '<p class="pale">Aucune carte ne correspond.</p>';
+}
+for(const id of ["rc-q", "rc-rarete", "rc-tri", "rc-zero"]) $(id).addEventListener(id === "rc-q" ? "input" : "change", afficherRecensement);
 
 await chargerCartes();
 listerDon();

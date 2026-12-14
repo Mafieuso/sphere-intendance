@@ -554,6 +554,26 @@ app.post("/api/admin/donner", admin, asyncRoute(async (req, res) => {
   res.json({ ok: true, nom: j.nom || steamId, cartes: ids.length, exemplaires: ids.length * nombre, finition });
 }));
 
+/* Recensement : combien d'exemplaires de chaque carte existent, dans quelles finitions, et qui les possède */
+app.get("/api/admin/recensement", admin, asyncRoute(async (req, res) => {
+  const [joueurs, catalogue] = await Promise.all([col("joueurs").find(), col("cartes").find()]);
+  const parCarte = Object.fromEntries(catalogue.map(c => [c._id, { id: c._id, total: 0, finitions: {}, proprietaires: {} }]));
+  for(const j of joueurs){
+    for(const [cle, q] of Object.entries(j.collection || {})){
+      if(!(q > 0)) continue;
+      const [id, finition = "normale"] = cle.split("|");
+      const c = parCarte[id] ||= { id, total: 0, finitions: {}, proprietaires: {}, inconnue: true };
+      c.total += q;
+      c.finitions[finition] = (c.finitions[finition] || 0) + q;
+      const p = c.proprietaires[j._id] ||= { steamId: j._id, nom: j.nom || "", total: 0, finitions: {} };
+      p.total += q;
+      p.finitions[finition] = (p.finitions[finition] || 0) + q;
+    }
+  }
+  const cartes = Object.values(parCarte).map(c => ({ ...c, proprietaires: Object.values(c.proprietaires).sort((a, b) => b.total - a.total) }));
+  res.json({ joueurs: joueurs.length, exemplaires: cartes.reduce((t, c) => t + c.total, 0), cartes });
+}));
+
 app.get("/api/admin/paiements", admin, asyncRoute(async (req, res) => {
   let [ventes, commandes, joueurs] = await Promise.all([col("ventes").find(), col("commandes").find(), col("joueurs").find()]);
   ventes = ventes.filter(v => !tresorerie(v.steamId)); commandes = commandes.filter(c => !tresorerie(c.steamId));
