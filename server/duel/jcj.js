@@ -49,6 +49,7 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
   const vueJcj = (m, cote) => ({ ...vue(m.e, cote), id: m._id, mode: m.mode, seq: m.e.seq || 0,
     resteMs: m.e.actif === cote && !m.e.fini && m.e.limiteTour ? Math.max(0, Math.min(DUREE_TOUR, m.e.limiteTour - MARGE - Date.now())) : null,
     coteAdv: m.cotes?.[autre(cote)] ?? null,
+    spectateurs: m.public ? compteSpectateurs(m._id) : null,
     /* le Champion joue Xelor : son adversaire le sait, et sait ce qu'il risque de gagner */
     championAdv: m.champion?.cote === autre(cote), championMoi: m.champion?.cote === cote,
     champion: m.champion ? { ...m.champion, xelorDeck: !!m.xelor?.[m.champion.cote] } : null });
@@ -58,6 +59,20 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
      Une partie du Champion devient publique dès qu'une carte Voxaris (n'importe quelle version) est sur le plateau :
      tout le monde peut alors la regarder, sans voir les mains. */
   const SPECTACLE_FIN = 90_000;   /* la partie reste visible 90 s après la fin */
+  /* spectateurs : chaque navigateur qui regarde interroge la partie toutes les 1,5 s ; on compte ceux vus dans les 10 dernières s */
+  const vus = new Map();
+  function noterSpectateur(matchId, cle){
+    if(!vus.has(matchId)) vus.set(matchId, new Map());
+    vus.get(matchId).set(cle, Date.now());
+  }
+  function compteSpectateurs(matchId){
+    const m = vus.get(matchId);
+    if(!m) return 0;
+    const limite = Date.now() - 10_000;
+    for(const [k, t] of m) if(t < limite) m.delete(k);
+    if(!m.size) vus.delete(matchId);
+    return m.size;
+  }
   async function ouvrirSpectacle(m){
     if(m.public || !m.champion || m.e.fini) return;
     const voxaris = ["j", "ia"].some(c => m.e.joueurs[c].terrain.some(x => famille(x.id) === "voxaris"));
@@ -178,7 +193,12 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
     const ch = await championActuel(col);
     const estChampion = (cote) => !!ch && ids[cote] === ch.steamId;
     for(const cote of ["j", "ia"]) if(estChampion(cote) && xelorJoue(e, cote)) await compterPartieChampion(col, ids[cote]);
-    if(perdant && estChampion(perdant) && xelorJoue(e, perdant)){
+    /* gagner contre le Champion en jouant soi-même Xelor n'est pas légitime : pas de vol */
+    const xelorContre = perdant && estChampion(perdant) && xelorJoue(e, perdant) && xelorJoue(e, e.gagnant);
+    if(xelorContre){
+      await noterVol(col, { le: Date.now(), gagnantId: ids[e.gagnant], gagnant: e.joueurs[e.gagnant].nom, perdantId: ids[perdant], perdant: e.joueurs[perdant].nom, valide: false, raison: "Xelor joué contre le Champion", partie: m._id });
+      e.recompenses[e.gagnant].vol = { refuse: true };
+    }else if(perdant && estChampion(perdant) && xelorJoue(e, perdant)){
       const vol = await volerXelor({ col, obtenirJoueur, sousVerrou }, ids[perdant], ids[e.gagnant]);
       if(vol){
         await noterVol(col, { le: Date.now(), gagnantId: ids[e.gagnant], gagnant: vol.nomG, perdantId: ids[perdant], perdant: vol.nomP, valide: true, partie: m._id });
@@ -274,6 +294,8 @@ export function routesJcj(app, { col, obtenirJoueur, sousVerrou, connecte, erreu
   app.get("/api/jcj/regarder", asyncRoute(async (req, res) => {
     const m = await col("jcj").get(String(req.query.id || ""));
     if(!m?.public) return erreur(res, 404, "Cette partie n'est pas ouverte aux spectateurs.");
+    const moi = req.session?.steamId;
+    if(moi !== m.a && moi !== m.b) noterSpectateur(m._id, moi || `ip:${req.ip}`);
     res.json({ partie: vueSpectateur(m) });
   }));
 

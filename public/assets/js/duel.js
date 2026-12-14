@@ -184,7 +184,7 @@ function demarrerSondage(){
   sondage = setInterval(async () => {
     if(enCoursSondage || occupe) return;
     enCoursSondage = true;
-    try{ traiterEtat(await api("/api/jcj/etat")); }catch{}
+    try{ const r = await api("/api/jcj/etat"); traiterEtat(r); if(r?.partie && P?.id === r.partie.id) majSpectateurs(r.partie.spectateurs); }catch{}
     enCoursSondage = false;
   }, 1500);
 }
@@ -581,7 +581,20 @@ function dessinerJournal(){
   $("journal").scrollTop = 1e6;
 }
 
+function majSpectateurs(n){
+  let el = $("spectateurs");
+  if(n == null){ el?.remove(); return; }
+  if(!el){
+    el = document.createElement("span");
+    el.id = "spectateurs"; el.className = "indic-spectateurs";
+    $("tour").after(el);
+  }
+  el.classList.toggle("vide", !n);
+  el.title = n ? `${n} personne${n > 1 ? "s" : ""} regarde${n > 1 ? "nt" : ""} ce combat en direct` : "Combat ouvert aux spectateurs : personne ne regarde pour l'instant";
+  el.innerHTML = `<i>👁</i><b>${n}</b><span>spectateur${n > 1 ? "s" : ""}</span>`;
+}
 function dessiner(){
+  majSpectateurs(P.spectateurs);
   AURA_IDS = new Set([...P.moi.auras, ...P.adversaire.auras].map(a => a.id));
   $("tour").textContent = P.fini ? "Fin du duel" : `Tour ${Math.ceil(P.tour / 2)}`;
   dessinerCamp("adv");
@@ -1339,7 +1352,7 @@ function pluieDeCode(zone, n){
 }
 
 /* essai local de l'animation (uniquement en développement) */
-if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
+if(location.hostname === "localhost"){ window.essaiFusion = animerFusion; window.essaiChampion = entreeChampion; window.essaiVS = entreeVS; window.essaiSecret = animerSecret; window.essaiJeuXelor = animerJeuXelor; window.essaiSpectateurs = majSpectateurs; window.essaiPhase3 = async (l = { cote: "j", pv: 35, nom: "Victime" }) => { await brisFin(l); await annoncePhase3(l); }; }
 
 function banniere(texte, cote = "adv", couleur = null){
   const b = document.createElement("div");
@@ -1604,6 +1617,7 @@ function finDuel(partie, rec){
       ${rec.xp ? `<span class="fin-xp">⚜ ${rec.xp.gain ? `+${rec.xp.gain} XP de passe` : "Limite d'XP du jour atteinte"}${rec.xp.niveaux ? ` · <b>niveau ${rec.xp.niveau} atteint !</b>` : ""}</span>` : ""}
       ${rec.poussiere && rec.restantes != null ? `<span class="pale petit-texte">Encore ${rec.restantes} duel${rec.restantes > 1 ? "s" : ""} récompensé${rec.restantes > 1 ? "s" : ""} aujourd'hui.</span>` : ""}</div>` : ""}
     ${rec?.vol?.gagne ? `<div class="fin-xelor fin-vol"><span class="fin-xelor-titre">♛ Tu es le nouveau Champion</span><span>Tu as volé <b>Xelor Mordriss</b> à ${echapper(rec.vol.de)} : il est dans ta collection et dans ton deck.</span></div>` : ""}
+    ${rec?.vol?.refuse ? `<div class="fin-xelor fin-vol perdu"><span class="fin-xelor-titre">♛ Pas de couronne</span><span>Tu as battu le Champion en jouant toi-même <b>Xelor Mordriss</b> : ce n'est pas légitime, le titre ne change pas de main.</span></div>` : ""}
     ${rec?.vol?.perdu ? `<div class="fin-xelor fin-vol perdu"><span class="fin-xelor-titre">♛ Ton titre est tombé</span><span>${echapper(rec.vol.par)} t'a volé <b>Xelor Mordriss</b>. Reprends-le en le battant à son tour.</span></div>` : ""}
     ${partie.xelorVaincu === "moi" ? `<div class="fin-xelor"><span class="fin-xelor-titre">⌬ Xelor Mordriss est vaincu</span>
       <span>Badge exclusif obtenu : <b>⌬ Débogueur</b></span>
@@ -1648,6 +1662,7 @@ async function regarder(id){
     try{
       const p = (await api("/api/jcj/regarder?id=" + encodeURIComponent(id))).partie;
       if(p.seq !== P.seq){ occupe = true; try{ await transition(p); }catch{} P = p; occupe = false; dessiner(); }
+      majSpectateurs(p.spectateurs);
       if(p.fini && !fin){
         fin = true;
         const g = p.gagnant === "moi" ? P.moi.nom : p.gagnant === "adversaire" ? P.adversaire.nom : null;

@@ -3317,3 +3317,12 @@ html.reduit .fin-duel.bris-fin.colere .fin-boite, html.reduit .p3-titre{ animati
 @keyframes xj-releve{ 0%{ transform: translateY(40px) rotate(8deg); filter: grayscale(1) brightness(.35); } 40%{ transform: translateY(-6px) rotate(-3deg); filter: grayscale(1) brightness(.6) blur(1px); }
   70%{ transform: translateY(10px); } 100%{ transform: none; filter: hue-rotate(90deg) saturate(2) drop-shadow(0 0 14px #39ff6a); border-color: #39ff6a; } }
 .xj-rembobine{ font: 800 clamp(1rem, 2.4vw, 1.5rem) ui-monospace, Consolas, monospace; color: #fff; letter-spacing: .2em; animation: xj-clign .5s steps(1) infinite; }
+
+/* nombre de spectateurs d'un combat du Champion */
+.indic-spectateurs{ display: inline-flex; align-items: center; gap: 5px; margin: 2px 4px 0; padding: 3px 10px; border-radius: 99px; vertical-align: middle;
+  background: #c0283c22; border: 1px solid #ff5a6e88; color: #ffd0d6; font: 700 .78rem system-ui; letter-spacing: 0; text-transform: none; }
+.indic-spectateurs i{ font-style: normal; } .indic-spectateurs b{ font-size: .9rem; color: #fff; }
+.indic-spectateurs:not(.vide)::before{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff3b52; box-shadow: 0 0 8px #ff3b52; animation: spect-pulse 1.4s ease-in-out infinite; }
+.indic-spectateurs.vide{ background: #ffffff0a; border-color: #ffffff22; color: #b9ad90; }
+@keyframes spect-pulse{ 50%{ opacity: .3; } }
+html.reduit .indic-spectateurs::before{ animation: none; }

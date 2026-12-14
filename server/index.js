@@ -14,7 +14,7 @@ import { CARTES_DEPART, CARTES_ORIGINE } from "./cartes-depart.js";
 import { TEXTES_V2, TEXTES_PRECEDENTS, PASSIFS_V3, XONNOTH_NOEL , CARTES_JOUEURS_1 } from "./textes-cartes.js";
 import { routesDuel } from "./duel/routes.js";
 import { routesJcj } from "./duel/jcj.js";
-import { championActuel, verifierVols, historiqueChampion, routesChampion, volerXelor, oublierChampion } from "./champion.js";
+import { championActuel, verifierVols, historiqueChampion, routesChampion, volerXelor, oublierChampion, XELOR } from "./champion.js";
 import { routesPasse, etatPasse, reclamables, gagnerXP, XP_GAINS, PRIX_PASSE } from "./passe.js";
 import { routesProgression, etatJeu, POUSSIERE, RECOMPENSES_SERIE } from "./progression.js";
 import {
@@ -542,10 +542,11 @@ app.post("/api/admin/donner", admin, asyncRoute(async (req, res) => {
   let ids;
   if(req.body.tout === true || req.body.tout === "1"){
     const raretes = Array.isArray(req.body.raretes) ? req.body.raretes : null;
-    ids = catalogue.filter(c => c.actif && (!raretes || raretes.includes(c.rarete))).map(c => c._id);
+    ids = catalogue.filter(c => c.actif && c._id !== XELOR && (!raretes || raretes.includes(c.rarete))).map(c => c._id);
   }else{
     const c = catalogue.find(x => x._id === req.body.carteId);
     if(!c) return erreur(res, 404, "Carte introuvable.");
+    if(c._id === XELOR) return erreur(res, 400, "Xelor Mordriss est unique : il ne se donne pas, il passe par le titre de Champion.");
     ids = [c._id];
   }
   j.collection ||= {};
@@ -920,14 +921,15 @@ export async function demarrer(){
     for(const id of ids){ const j = await col("joueurs").get(id); if(!j) continue; j.stats ||= {}; j.stats.championRegnes = Math.max(1, j.stats.championRegnes || 0); await col("joueurs").put(j); }
     await col("reglages").put({ _id: "champion-badges-1", le: Date.now() });
   }
-  /* une seule fois : annule le dernier vol du titre (Voxaris l'a repris à Merydvia en test le 14/12/2026).
+  /* une seule fois chacun : annule un vol du titre fait en test entre Voxaris et Merydvia (14/12/2026).
      Ne fait rien si le titre a changé de main depuis : on ne touche qu'à ce vol précis. */
-  if(!(await col("reglages").get("champion-restaure-1"))){
+  for(const [cle, quand] of [["champion-restaure-1", 1797258319135], ["champion-restaure-2", 1797259291889]]){
+    if(await col("reglages").get(cle)) continue;
     const h = (await col("reglages").get("champion-historique"))?.liste || [];
     const r = await col("reglages").get("champion");
     const vol = h[0];
     let resultat = "rien à faire";
-    if(vol && vol.le === 1797258319135 && vol.gagnantId && vol.perdantId && r?.steamId === vol.gagnantId && !r.vacant){
+    if(vol && vol.le === quand && vol.gagnantId && vol.perdantId && r?.steamId === vol.gagnantId && !r.vacant){
       const rendu = await volerXelor({ col, obtenirJoueur, sousVerrou }, vol.gagnantId, vol.perdantId);
       if(rendu){
         /* le règne reprend là où il en était : depuis le moment où elle avait pris le titre */
@@ -947,7 +949,29 @@ export async function demarrer(){
         console.log(`Champion : ${resultat}.`);
       }
     }
-    await col("reglages").put({ _id: "champion-restaure-1", le: Date.now(), resultat });
+    await col("reglages").put({ _id: cle, le: Date.now(), resultat });
+  }
+  /* à chaque démarrage : un compte à boosters infinis (propriétaire, Merydvia…) ne garde Xelor que s'il est Champion,
+     et un seul exemplaire ; quand le trône est vacant, le propriétaire du site garde la carte en réserve. */
+  {
+    const r = await col("reglages").get("champion");
+    const gardien = r?.vacant ? proprietaires()[0] : r?.steamId;
+    if(gardien) for(const j of await col("joueurs").find()){
+      if(!boostersInfinis(j._id)) continue;
+      const cles = Object.keys(j.collection || {}).filter(k => k.startsWith(XELOR + "|") && j.collection[k] > 0);
+      if(!cles.length) continue;
+      const total = cles.reduce((t, k) => t + j.collection[k], 0);
+      if(j._id === gardien && total <= 1) continue;
+      await sousVerrou(j._id, async () => {
+        const x = await obtenirJoueur(j._id);
+        const garde = j._id === gardien ? (cles.find(k => k.endsWith("|obsidienne")) || cles[0]) : null;
+        for(const k of cles) delete x.collection[k];
+        if(garde) x.collection[garde] = 1;
+        else x.deck = (x.deck || []).filter(id => id !== XELOR);
+        await col("joueurs").put(x);
+      });
+      console.log(`Xelor : ${j.nom || j._id} ${j._id === gardien ? "garde un seul exemplaire" : "n'est pas Champion, la carte lui est retirée"}.`);
+    }
   }
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`${JEU.nom} — en écoute sur le port ${port}`));
