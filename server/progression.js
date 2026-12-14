@@ -5,6 +5,7 @@
 import { randomUUID, randomInt, createHash } from "crypto";
 import { RARETES, FINITIONS, FACTIONS, BOOSTER, GRANDES, rareteIds, finitionIds, ouvrirBooster } from "./regles.js";
 import { gagnerXP, XP_GAINS } from "./passe.js";
+import { boostersInfinis } from "./auth.js";
 
 /* ---------- économie de la poussière ---------- */
 export const POUSSIERE = {
@@ -385,7 +386,7 @@ export function routesProgression(app, { col, obtenirJoueur, sousVerrou, connect
   app.get("/api/classement", asyncRoute(async (req, res) => {
     const liste = await actives();
     const parId = parIdDe(liste);
-    const joueurs = (await col("joueurs").find()).filter(j => j.nom && ((j.ouverts || 0) > 0 || Object.keys(j.collection || {}).length));
+    const joueurs = (await col("joueurs").find()).filter(j => j.nom && !boostersInfinis(j._id) && ((j.ouverts || 0) > 0 || Object.keys(j.collection || {}).length));
     const lignes = joueurs.map(j => {
       const eues = [...possedeesDe(j.collection)].filter(id => parId[id]).length;
       return {
